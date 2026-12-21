@@ -1,1 +1,1 @@
-{"name":"Covenant.Integration","references":["Covenant.Combat","Covenant.Runtime","Covenant.Characters","Covenant.Core","Covenant.Persistence"],"autoReferenced":true}
+{"name":"Covenant.Integration","references":["Covenant.Combat","Covenant.Runtime","Covenant.Characters","Covenant.Core","Covenant.Persistence","Covenant.Quests"],"autoReferenced":true}
