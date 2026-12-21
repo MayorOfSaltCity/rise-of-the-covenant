@@ -14,6 +14,7 @@ namespace Covenant.Performance {
  void OnEnable(){Application.lowMemory+=LowMemory;Apply(initial);}
  void OnDisable(){Application.lowMemory-=LowMemory;}
  void LowMemory(){pressureUntil=Time.unscaledTime+60;Apply(PerformanceTier.Low);}
+ void OnApplicationPause(bool paused){elapsed=total=0;frames=0;if(paused)Application.targetFrameRate=15;else Apply(Tier);}
  void Update(){float dt=Time.unscaledDeltaTime;elapsed+=dt;total+=dt;frames++;if(elapsed<sampleSeconds)return;
  bool charging=SystemInfo.batteryStatus==BatteryStatus.Charging||SystemInfo.batteryStatus==BatteryStatus.Full;
  var next=PerformancePolicy.Evaluate(Tier,1000*total/Mathf.Max(1,frames),SystemInfo.batteryLevel,charging,Time.unscaledTime<pressureUntil||AllocatedBytes>(long)memoryBudgetMB*1024*1024,thermal);
