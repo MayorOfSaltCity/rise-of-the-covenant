@@ -25,6 +25,6 @@ namespace Covenant.Spawning {
  void Release(SpawnInstance instance){foreach(var loot in instance.GetComponentsInChildren<DefeatLoot>(true))loot.FlushDefeat();var d=instance.Definition;var prefab=d.Prefab!=null?d.Prefab:d.Item==null?null:d.Item.WorldPrefab; if(pool!=null&&prefab!=null&&instance.GetComponentInChildren<DefeatLoot>(true)==null&&instance.Definition.Kind!=SpawnKind.Npc&&instance.Definition.Kind!=SpawnKind.Creep)pool.Return(prefab,instance.gameObject);else Destroy(instance.gameObject);}
  public void Detach(SpawnInstance instance){if(instance!=null&&active.TryGetValue(instance.Id,out var current)&&current==instance)active.Remove(instance.Id);}
  public string Capture(){foreach(var instance in active.Values)foreach(var loot in instance.GetComponentsInChildren<DefeatLoot>(true))loot.FlushDefeat();var s=Registry.Capture();s.WorldSeconds=fallbackSeconds;return JsonUtility.ToJson(s);}public void Validate(string payload)=>Registry.Validate(JsonUtility.FromJson<SpawnSnapshot>(payload));
- public void Restore(string payload){var s=JsonUtility.FromJson<SpawnSnapshot>(payload);Registry.Restore(s);fallbackSeconds=s.WorldSeconds;foreach(var instance in new List<SpawnInstance>(active.Values))Unload(instance);}
+ public void Restore(string payload){var s=JsonUtility.FromJson<SpawnSnapshot>(payload);foreach(var instance in new List<SpawnInstance>(active.Values))Unload(instance);Registry.Restore(s);fallbackSeconds=s.WorldSeconds;}
  }
  }
