@@ -21,10 +21,11 @@ namespace Covenant.Quests {
  double? lastWorldSeconds;
  public QuestViewEntry[] Entries(){var list=new List<QuestViewEntry>();foreach(var s in states.Values){var d=Find(s.Id);var lines=new string[d.Objectives.Length];for(int i=0;i<lines.Length;i++)lines[i]=d.Objectives[i].Target+" "+s.Progress[i]+"/"+d.Objectives[i].Count;list.Add(new QuestViewEntry{Title=d.Title??d.Id,Status=s.Status,Objectives=lines,Remaining=s.Deadline>0&&(s.Status==QuestStatus.Active||s.Status==QuestStatus.Ready)?Math.Max(0,s.Deadline-clock):-1});}return list.ToArray();}
  double clock;
+ public static QuestJournal Instance{get;private set;}
  public string SaveKey=>"world:quests";
  public event Action Changed;
- void OnEnable(){if(service==null)service=WorldSaveService.Instance;service?.Register(this);}
- void OnDisable(){service?.Unregister(this);}
+ void OnEnable(){Instance=this;if(service==null)service=WorldSaveService.Instance;service?.Register(this);}
+ void OnDisable(){if(Instance==this)Instance=null;service?.Unregister(this);}
  void Update(){if(worldClock is IQuestClock source){double now=source.WorldSeconds;if(double.IsNaN(now)||double.IsInfinity(now))return;if(lastWorldSeconds.HasValue&&now>=lastWorldSeconds.Value)Advance(now-lastWorldSeconds.Value);lastWorldSeconds=now;}else Advance(Time.deltaTime);}
  public void Advance(double seconds){if(seconds<0||double.IsNaN(seconds)||double.IsInfinity(seconds))throw new ArgumentException();clock+=seconds;bool changed=false;foreach(var s in states.Values)if((s.Status==QuestStatus.Active||s.Status==QuestStatus.Ready)&&s.Deadline>0&&clock>=s.Deadline){s.Status=QuestStatus.Failed;changed=true;}if(changed)Changed?.Invoke();}
  QuestDefinition Find(string id)=>Array.Find(definitions??Array.Empty<QuestDefinition>(),d=>d!=null&&d.Id==id);
