@@ -4,7 +4,7 @@ namespace Covenant.WorldMemory;
 public enum FactKind { Harm, Aid, Threat, Loss, Betrayal, Opportunity }
 public sealed record MemoryFact(Guid MemoryId, FactKind Kind, string Actor, string Target, float Severity);
 public sealed record Relationship(string Entity, float Attachment, float Trust);
-public sealed record NpcSave(string Id, MindSnapshot Mind, Relationship[] Relationships);
+public sealed record NpcSave(string Id, MindSnapshot Mind, Relationship[] Relationships, EmotionalBelief[]? Beliefs = null);
 public sealed record WorldSave(MemorySnapshot Memory, MemoryFact[] Facts, NpcSave[] Npcs);
 
 public sealed class WorldMind
@@ -12,6 +12,14 @@ public sealed class WorldMind
     public MemoryModel Memory { get; }
     private readonly Dictionary<Guid,MemoryFact> facts=new();
     private readonly Dictionary<string,(NpcMind Mind,Relationship[] Relationships)> npcs=new();
+    private readonly Dictionary<string,List<EmotionalBelief>> beliefs=new();
+    public void Believe(string npc, EmotionalBelief belief)
+    {
+        if(!npcs.ContainsKey(npc)||!Memory.Knows(npc,belief.EvidenceId)||!Memory.Knows(npc,belief.AboutMemoryId)) throw new InvalidOperationException("Unknown evidence.");
+        if(!beliefs.TryGetValue(npc,out var list)) beliefs[npc]=list=new();
+        list.RemoveAll(b=>b.EvidenceId==belief.EvidenceId && b.AboutMemoryId==belief.AboutMemoryId);
+        list.Add(belief);
+    }
     public WorldMind(MemoryModel? memory=null) => Memory=memory??new();
     public void Register(string id,PersonalityProfile personality,Relationship[] relationships)
         => npcs.Add(id,(new NpcMind(Memory,id,personality),relationships.ToArray()));
@@ -30,28 +38,19 @@ public sealed class WorldMind
     {
         var entry=npcs[npc];
         var known=Infer(npc,actor);
-        var existing=entry.Mind.Snapshot().Associations.Select(a=>a.MemoryId).ToHashSet();
+        var existing=entry.Mind.Snapshot().Associations.ToDictionary(a=>a.MemoryId);
+        var evidence=beliefs.TryGetValue(npc,out var list)?list.ToArray():Array.Empty<EmotionalBelief>();
         foreach(var f in known)
         {
-            if(existing.Contains(f.MemoryId)) continue;
-            float attachment=f.Target==npc?1:entry.Relationships
-                .Where(r=>r.Entity==f.Target).Select(r=>Math.Clamp(r.Attachment,0,1)).DefaultIfEmpty(0).Max();
-            float severity=f.Severity, impact=severity*Math.Max(attachment,entry.Mind.Personality.Empathy*.5f);
-            var meaning=f.Kind switch {
-                FactKind.Harm => new MemoryMeaning(impact,f.Target==npc?severity:0,1,0,severity,0,0,0),
-                FactKind.Loss => new MemoryMeaning(impact,0,1,0,0,0,0,0),
-                FactKind.Threat => new MemoryMeaning(0,severity,1,0,severity,0,0,0),
-                FactKind.Betrayal => new MemoryMeaning(impact,0,1,0,severity,0,0,0),
-                FactKind.Aid => new MemoryMeaning(0,0,0,impact,0,0,0,impact),
-                _ => new MemoryMeaning(0,0,0,0,0,0,0,severity)
-            };
-            entry.Mind.Remember(new(f.MemoryId,meaning,1,now));
+            var inferred=EmotionalInference.Infer(Memory,npc,f,entry.Mind.Personality,entry.Relationships,evidence);
+            var remembered=existing.TryGetValue(f.MemoryId,out var old)?old.RememberedAt:now;
+            entry.Mind.Remember(new(f.MemoryId,inferred.Meaning,inferred.Salience,remembered));
         }
         return entry.Mind.Evaluate(now,elapsed,situation,known.Select(f=>f.MemoryId).ToArray());
     }
     public Response Choose(string npc,SituationalContext situation)=>npcs[npc].Mind.Choose(situation);
     public string Save()=>JsonSerializer.Serialize(new WorldSave(Memory.Snapshot(),facts.Values.ToArray(),
-        npcs.Select(n=>new NpcSave(n.Key,n.Value.Mind.Snapshot(),n.Value.Relationships)).ToArray()));
+        npcs.Select(n=>new NpcSave(n.Key,n.Value.Mind.Snapshot(),n.Value.Relationships,beliefs.TryGetValue(n.Key,out var list)?list.ToArray():[])).ToArray()));
     public static WorldMind Load(string json)
     {
         var save=JsonSerializer.Deserialize<WorldSave>(json)??throw new ArgumentException("Invalid save.");
@@ -62,6 +61,7 @@ public sealed class WorldMind
             world.Describe(origin,f);
         }
         foreach(var n in save.Npcs) world.npcs.Add(n.Id,(NpcMind.Restore(world.Memory,n.Id,n.Mind),n.Relationships));
+        foreach(var n in save.Npcs) foreach(var b in n.Beliefs??[]) world.Believe(n.Id,b);
         return world;
     }
 }
