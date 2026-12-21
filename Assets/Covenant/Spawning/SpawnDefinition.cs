@@ -10,6 +10,6 @@ namespace Covenant.Spawning {
  }
  public interface ISpawnEnvironment {double WorldSeconds{get;}bool Check(string condition);}
  public interface ISpawnInitialiser {void Initialise(string instanceId,SpawnDefinition definition,int quantity);}
- [Serializable] public sealed class SpawnRecord {public string Id,DefinitionId;public bool Consumed;public double EligibleAt;public int Generation;}
+ [Serializable] public sealed class SpawnRecord {public string Id,DefinitionId;public bool Consumed;public string PendingLoot;public double EligibleAt;public int Generation;}
  [Serializable] public sealed class SpawnSnapshot {public SpawnRecord[] Records;public double WorldSeconds;}
  }
