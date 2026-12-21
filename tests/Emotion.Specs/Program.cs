@@ -1,0 +1,24 @@
+using Covenant.WorldMemory;
+var model=new MemoryModel();
+var id=Guid.NewGuid();
+var time=DateTimeOffset.UnixEpoch;
+model.Add(new(id,"village","fighter","village",time,"Community lost"));
+model.Share("fighter","mourner",id,time);
+var fighter=new PersonalityProfile(1,1,.5f,.4f,.5f,1,1,.5f);
+var mourner=new PersonalityProfile(0,.2f,.5f,.2f,.2f,1,0,.5f);
+var situation=new SituationalContext(0,1,1,0);
+MemoryAppraisal[] input=[new(id,1,.3f,1,0,1,0,0,0,1)];
+void Check(bool ok,string name){if(!ok)throw new Exception(name);}
+var a=EmotionModel.Evaluate(model,"fighter",fighter,input,default,situation,60);
+var b=EmotionModel.Evaluate(model,"mourner",mourner,input,default,situation,60);
+var x=EmotionModel.Inclinations(fighter,a,situation);
+var y=EmotionModel.Inclinations(mourner,b,situation);
+Check(x.Confront>x.Withdraw,"Fighter confronts");
+Check(y.Withdraw>y.Confront,"Mourner withdraws");
+Check(a.Grief>0 && a.Anger>0,"Simultaneous emotions");
+Check(EmotionModel.Evaluate(model,"stranger",fighter,input,default,situation,60)==default,"No inaccessible memory response");
+Check(EmotionModel.Evaluate(model,"fighter",fighter,input,default,situation,60)==a,"Determinism");
+Check(EmotionModel.Evaluate(model,"fighter",fighter,[],a,situation,60).Anger<a.Anger,"Recovery without stimulus");
+Check(EmotionModel.Evaluate(model,"fighter",fighter,input,default,situation,0)==default,"Zero elapsed time");
+Check(EmotionModel.Inclinations(fighter,a,new(1,0,1,0)).Confront==0,"No feasible confrontation");
+Console.WriteLine("Emotion specifications passed.");
