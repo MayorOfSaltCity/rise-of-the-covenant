@@ -14,6 +14,7 @@ namespace Covenant.Combat {
  public string Faction=>faction;
  public CombatOutcome Outcome {get;private set;}
  public Defence Defence {get;private set;}
+ float? equipmentReduction;public void SetEquipmentReduction(float value){equipmentReduction=Mathf.Clamp01(value);}
  public float Health=>actions.Condition.Health;
  public bool Active=>actions!=null&&actions.Condition.Conscious&&Outcome==CombatOutcome.Active;
  float defenceUntil,staggerUntil; public float Injury{get;private set;} public bool Staggered=>Time.time<staggerUntil; public void Stagger(float seconds){if(!Active)return;staggerUntil=Mathf.Max(staggerUntil,Time.time+seconds);ClearDefence();actions.Cancel();}
@@ -29,7 +30,7 @@ namespace Covenant.Combat {
  var direction=attacker.transform.position-transform.position;
  bool facing=Vector3.Dot(transform.forward,direction.normalized)>=0;
  if(Defence==Defence.Dodge)return 0;if(facing&&Defence==Defence.Parry){attacker.Stagger(.4f);return 0;}
- float reduction=armour==null?0:Mathf.Clamp01(armour.Reduction-penetration);
+ float reduction=Mathf.Clamp01((equipmentReduction??(armour==null?0:armour.Reduction))-penetration);
  float amount=Mathf.Max(0,damage)*(1-reduction)*(facing&&Defence==Defence.Block?.25f:1);
  float before=Health;actions.Condition.Damage(amount);
  Injury=Mathf.Clamp01(Injury+(before-Health)/100f);if(amount>=20&&actions.Condition.Conscious)Stagger(.3f);GetComponent<CombatObservation>()?.RecordHit(attacker,before-Health);if(!actions.Condition.Conscious)Resolve(CombatOutcome.Defeated);
