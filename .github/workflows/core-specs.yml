@@ -11,3 +11,4 @@ jobs:
       - run: dotnet run --project tests/WorldMemory.Specs
       - run: dotnet run --project tests/Emotion.Specs
       - run: dotnet run --project tests/Mind.Specs
+      - run: dotnet run --project tests/Reasoning.Specs
