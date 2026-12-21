@@ -1,11 +1,13 @@
 using UnityEngine;
 using Covenant.Characters.Actions;
 namespace Covenant.Combat {
+ public interface ICombatConsequence {void Hit(Combatant attacker,Combatant victim,float damage,bool defeated);}
  public enum CombatRank { Creep,Civilian,Trained,Elite,MiniBoss,Boss }
  public enum CombatOutcome { Active,Defeated,Surrendered,Escaped }
  public enum Defence { None,Block,Parry,Dodge }
  public sealed class Combatant:MonoBehaviour {
  [SerializeField] CharacterActions actions;
+ [SerializeField] MonoBehaviour consequence;
  [SerializeField] CombatRank rank;
  [SerializeField] string faction;
  [SerializeField] ArmourDefinition armour;
@@ -34,6 +36,7 @@ namespace Covenant.Combat {
  float amount=Mathf.Max(0,damage)*(1-reduction)*(facing&&Defence==Defence.Block?.25f:1);
  float before=Health;actions.Condition.Damage(amount);
  Injury=Mathf.Clamp01(Injury+(before-Health)/100f);if(amount>=20&&actions.Condition.Conscious)Stagger(.3f);GetComponent<CombatObservation>()?.RecordHit(attacker,before-Health);if(!actions.Condition.Conscious)Resolve(CombatOutcome.Defeated);
+ if(before>Health)(consequence as ICombatConsequence)?.Hit(attacker,this,before-Health,!actions.Condition.Conscious);
  return before-Health;
  }
  public void RestoreOutcome(CombatOutcome outcome,float injury){actions.Cancel();ClearDefence();staggerUntil=0;Outcome=outcome;Injury=Mathf.Clamp01(injury);}
