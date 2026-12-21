@@ -1,1 +1,1 @@
-{"name":"Covenant.Audio","references":[],"autoReferenced":true}
+{"name":"Covenant.Audio","references":["Unity.Addressables","Unity.ResourceManager"],"autoReferenced":true}
