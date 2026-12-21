@@ -3,7 +3,7 @@ using UnityEngine;
 using Covenant.Characters.Actions;
 namespace Covenant.Combat {
  public sealed class AttackController:MonoBehaviour {
- [SerializeField] Combatant actor;
+ [SerializeField] Combatant actor; [SerializeField] MonoBehaviour emotionSource; AttackModifiers modifiers; float aimOffset;
  [SerializeField] WeaponDefinition weapon,unarmed;
  [SerializeField] Animator animator;
  [SerializeField] Transform strikeOrigin;
@@ -17,16 +17,16 @@ namespace Covenant.Combat {
  public bool Request(AttackDefinition value){if(value==null)return false;if(!Busy)return Begin(value);if(!hit||queued!=null)return false;queued=value;return true;}
  public bool Heavy()=>phaseAbilities!=null?Light():Request((weapon!=null?weapon:unarmed)?.Heavy);
  public bool Begin(AttackDefinition value){
- if(value==null||(phaseAbilities!=null&&System.Array.IndexOf(phaseAbilities,value)<0)||Busy||actor==null||!actor.Active||!actor.Actions.State.TryBody(BodyAction.Attacking))return false;
- if(!actor.Actions.Condition.Spend(value.Stamina)){actor.Actions.State.TryBody(BodyAction.None);return false;}
+ if(value==null||(phaseAbilities!=null&&System.Array.IndexOf(phaseAbilities,value)<0)||Busy||actor==null||!actor.Active||actor.Staggered||!actor.Actions.State.TryBody(BodyAction.Attacking))return false;
+ modifiers=CombatFerocity.Evaluate(emotionSource is ICombatEmotionSource source?source.ReadEmotion():default);aimOffset=CombatFerocity.AimOffset(modifiers,Random.Range(-1f,1f));if(!actor.Actions.Condition.Spend(value.Stamina*modifiers.Stamina)){actor.Actions.State.TryBody(BodyAction.None);return false;}
  attack=value;clock=0;hit=false;if(animator!=null&&!string.IsNullOrEmpty(value.AnimationTrigger))animator.SetTrigger(value.AnimationTrigger);return true;
  }
- void Update(){if(!Busy)return;if(!actor.Active||actor.Actions.State.Body!=BodyAction.Attacking){Cancel();return;}clock+=Time.deltaTime;if(!hit&&clock>=attack.Windup){hit=true;Strike();}if(clock>=attack.Windup+attack.Recovery){var next=queued;Cancel();if(next!=null)Begin(next);}}
+ void Update(){if(!Busy)return;if(!actor.Active||actor.Actions.State.Body!=BodyAction.Attacking){Cancel();return;}clock+=Time.deltaTime;if(!hit&&clock>=attack.Windup){hit=true;Strike();}if(clock>=attack.Windup+attack.Recovery*modifiers.Recovery){var next=queued;Cancel();if(next!=null)Begin(next);}}
  void Strike(){
  var origin=strikeOrigin==null?transform.position:strikeOrigin.position;
- var end=origin+transform.forward*attack.Reach;
+ var end=origin+Quaternion.AngleAxis(aimOffset,Vector3.up)*transform.forward*attack.Reach;
  int count=Physics.OverlapCapsuleNonAlloc(origin,end,attack.Radius,hits,targets,QueryTriggerInteraction.Ignore);struck.Clear();
- for(int i=0;i<count;i++){var target=hits[i].GetComponentInParent<Combatant>();if(target==null||target==actor||struck.Contains(target))continue;if(Physics.Linecast(origin,hits[i].ClosestPoint(origin),obstacles,QueryTriggerInteraction.Ignore))continue;struck.Add(target);target.Receive(actor,attack.Damage,attack.Penetration);}
+ for(int i=0;i<count;i++){var target=hits[i].GetComponentInParent<Combatant>();if(target==null||target==actor||struck.Contains(target))continue;if(Physics.Linecast(origin,hits[i].ClosestPoint(origin),obstacles,QueryTriggerInteraction.Ignore))continue;struck.Add(target);target.Receive(actor,attack.Damage*modifiers.Damage,attack.Penetration);}
  }
  public void Cancel(){attack=null;queued=null;if(actor!=null&&actor.Actions.State.Body==BodyAction.Attacking)actor.Actions.State.TryBody(BodyAction.None);}
  void OnDisable(){Cancel();}
