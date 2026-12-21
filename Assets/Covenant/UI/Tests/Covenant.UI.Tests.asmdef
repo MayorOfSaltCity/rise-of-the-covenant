@@ -1,0 +1,13 @@
+{
+  "name": "Covenant.UI.Tests",
+  "references": [
+    "Covenant.Core",
+    "Covenant.UI"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}
