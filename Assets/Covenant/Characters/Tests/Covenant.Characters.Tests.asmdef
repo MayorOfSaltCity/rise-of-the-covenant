@@ -1,0 +1,12 @@
+{
+  "name": "Covenant.Characters.Tests",
+  "references": [
+    "Covenant.Characters"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}
