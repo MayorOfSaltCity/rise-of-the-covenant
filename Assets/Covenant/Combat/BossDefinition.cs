@@ -15,7 +15,7 @@ namespace Covenant.Combat {
  [CreateAssetMenu(menuName="Covenant/Combat/Boss encounter")]
  public sealed class BossDefinition:ScriptableObject {
  public string EncounterId,SongTitle;
- public AudioClip Track;
+ public AudioClip Track; [Min(0)] public float LoopStart,LoopEnd;
  public MusicCue[] Cues;
  public BossPhase[] Phases;
  }
