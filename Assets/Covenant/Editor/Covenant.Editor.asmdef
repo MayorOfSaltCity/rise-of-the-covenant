@@ -1,9 +1,0 @@
-{
-  "name": "Covenant.Editor",
-  "references": [
-    "Covenant.Runtime"
-  ],
-  "includePlatforms": [
-    "Editor"
-  ]
-}
