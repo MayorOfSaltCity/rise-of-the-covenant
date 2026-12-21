@@ -12,7 +12,7 @@ namespace Covenant.Combat {
  readonly HashSet<Combatant> struck=new HashSet<Combatant>();
  AttackDefinition attack,queued; AttackDefinition[] phaseAbilities; int chainIndex; public void SetPhaseAbilities(AttackDefinition[] abilities){Cancel();phaseAbilities=abilities;} public void ClearPhaseAbilities(){Cancel();phaseAbilities=null;}float clock;bool hit;
  CombatEmotion ResolveEmotion(){if(emotionSource is ICombatEmotionSource configured)return configured.ReadEmotion();foreach(var component in GetComponents<MonoBehaviour>())if(component is ICombatEmotionSource source){emotionSource=component;return source.ReadEmotion();}return default;} public bool Busy=>attack!=null;
- public void Equip(WeaponDefinition value){if(!Busy)weapon=value;}
+ public void Equip(WeaponDefinition value){Cancel();weapon=value;}
  public bool Light(){var w=weapon!=null?weapon:unarmed;if(phaseAbilities!=null){if(phaseAbilities.Length==0)return false;return Request(phaseAbilities[chainIndex++%phaseAbilities.Length]);}if(w==null)return false;if(Busy&&w.Chain!=null&&w.Chain.Length>0)return Request(w.Chain[chainIndex++%w.Chain.Length]);chainIndex=0;return Request(w.Light);}
  public bool Request(AttackDefinition value){if(value==null)return false;if(!Busy)return Begin(value);if(!hit||queued!=null)return false;queued=value;return true;}
  public bool Heavy()=>phaseAbilities!=null?Light():Request((weapon!=null?weapon:unarmed)?.Heavy);
