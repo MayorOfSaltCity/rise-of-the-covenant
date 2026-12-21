@@ -1,0 +1,4 @@
+# Game framework — section 1
+GameModes is a deterministic, polled transition model. GameLifecycle owns the Unity lifetime and pause time scale. Boot completion is explicit; later service initialization will call CompleteBoot. Loading completion is not yet connected to scene loading. No gameplay scene is generated.
+## Animation requirement
+Use skeletal rigs and skinned meshes for primary movement, with layered animation and procedural IK for contact. Mesh deformation (blend shapes or bounded vertex deformation) handles facial expressions, lip articulation and fine details. Preserve shared mesh assets; per-character deformation must not mutate shared geometry. Animation is presentation, not authority for NPC memory or physical state. Implement in the character framework section, not in lifecycle.
