@@ -1,0 +1,15 @@
+using System;
+using UnityEngine;
+namespace Covenant.Quests {
+ public enum QuestStatus { Active, Ready, Completed, Failed }
+ public enum ObjectiveKind { Defeat, Collect, Talk, Visit, Interact, WorldEvent }
+ [Serializable] public sealed class QuestObjective {public string Id,Target;public ObjectiveKind Kind;[Min(1)]public int Count=1;}
+ [Serializable] public sealed class QuestReward {public string ItemId;[Min(1)]public int Quantity=1;}
+ [Serializable] public sealed class QuestOutcome {public string Id;public QuestReward[] Items;public long Gold;public string[] Unlocks;}
+ [CreateAssetMenu(menuName="Covenant/Quest")]
+ public sealed class QuestDefinition:ScriptableObject {
+ public string Id,GiverId,Title,Description;public string[] Prerequisites;public QuestObjective[] Objectives;public QuestOutcome[] Outcomes;[Min(0)]public float DeadlineSeconds;
+ }
+ [Serializable] public sealed class QuestState {public string Id,Outcome;public QuestStatus Status;public int[] Progress;public double Deadline;}
+ [Serializable] public sealed class QuestSnapshot {public QuestState[] States;public string[] EventIds;public double Clock;}
+}
