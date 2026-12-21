@@ -1,0 +1,26 @@
+using System;
+using UnityEngine;
+using Covenant.Quests;
+using Covenant.Persistence;
+namespace Covenant.Climate {
+ [Serializable]public sealed class ClimateSnapshot {public string Region;public int Seed;public bool Override;public double Until;public WeatherState Forced;}
+ public sealed class ClimateDirector:MonoBehaviour,ISaveParticipant {
+ [SerializeField] ClimateProfile[] profiles;[SerializeField] string initialRegion;[SerializeField] int seed=42;[SerializeField,Min(1)]int daysPerSeason=90;
+ [SerializeField] MonoBehaviour clockSource;[SerializeField] WorldSaveService service;
+ ClimateSnapshot state;public WeatherState Current{get;private set;}public event Action<WeatherState> Updated;
+ public string SaveKey=>"world:climate";
+ ClimateProfile Find(string id)=>Array.Find(profiles??Array.Empty<ClimateProfile>(),p=>p!=null&&p.Id==id);
+ void Awake(){state=new ClimateSnapshot{Region=initialRegion,Seed=seed};}
+ void OnEnable(){if(service==null)service=WorldSaveService.Instance;service?.Register(this);}
+ void OnDisable(){service?.Unregister(this);}
+ public bool SetRegion(string id){if(Find(id)==null)return false;state.Region=id;return true;}
+ public bool Force(WeatherState weather,double duration){if(!(clockSource is IQuestClock clock)||duration<=0||double.IsNaN(duration)||double.IsInfinity(duration)||!Valid(weather))return false;state.Override=true;state.Until=clock.WorldSeconds+duration;state.Forced=weather;return true;}
+ public void ClearOverride(){state.Override=false;}
+ static bool Finite(float f)=>!float.IsNaN(f)&&!float.IsInfinity(f);
+ static bool Valid(WeatherState w)=>Finite(w.Temperature)&&Finite(w.WindSpeed)&&w.WindSpeed>=0&&Finite(w.WindDirection)&&Finite(w.Intensity)&&w.Intensity>=0&&w.Intensity<=1&&Finite(w.CloudCover)&&w.CloudCover>=0&&w.CloudCover<=1&&Enum.IsDefined(typeof(Precipitation),w.Precipitation);
+ void Update(){if(!(clockSource is IQuestClock clock)||Find(state.Region)==null)return;double now=clock.WorldSeconds;if(now<0||double.IsNaN(now)||double.IsInfinity(now))return;var natural=ClimateSimulation.Evaluate(Find(state.Region),now,state.Seed,daysPerSeason);if(state.Override&&now>=state.Until)state.Override=false;var next=state.Override?state.Forced:natural;next.Hour=natural.Hour;next.Season=natural.Season;Current=next;Updated?.Invoke(next);}
+ public string Capture()=>JsonUtility.ToJson(state);
+ public void Validate(string payload){var s=JsonUtility.FromJson<ClimateSnapshot>(payload);if(s==null||Find(s.Region)==null||double.IsNaN(s.Until)||double.IsInfinity(s.Until)||s.Until<0||s.Override&&!Valid(s.Forced))throw new ArgumentException("Invalid climate snapshot");}
+ public void Restore(string payload){Validate(payload);state=JsonUtility.FromJson<ClimateSnapshot>(payload);}
+ }
+}
