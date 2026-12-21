@@ -6,6 +6,7 @@ namespace Covenant.Spawning {
  [DefaultExecutionOrder(-50)]
  public sealed class SpawnDirector:MonoBehaviour,ISaveParticipant {
  [SerializeField] WorldSaveService service;[SerializeField] MonoBehaviour environment;[SerializeField,Min(1)]int activeLimit=64;
+ [SerializeField] SpawnPool pool;
  readonly Dictionary<string,SpawnInstance> active=new Dictionary<string,SpawnInstance>();
  public SpawnRegistry Registry{get;}=new SpawnRegistry();public string SaveKey=>"world:spawns";
  double fallbackSeconds;public double Now=>environment is ISpawnEnvironment e?e.WorldSeconds:fallbackSeconds;void Update(){fallbackSeconds+=Time.deltaTime;}
@@ -18,9 +19,10 @@ namespace Covenant.Spawning {
  foreach(var condition in definition.RequiredConditions??Array.Empty<string>())if(!(environment is ISpawnEnvironment e)||!e.Check(condition))return false;
  if(definition.Respawn==RespawnPolicy.Conditional&&Registry.Get(id)?.Consumed==true&&!(environment is ISpawnEnvironment))return false;
  var prefab=definition.Prefab!=null?definition.Prefab:definition.Item==null?null:definition.Item.WorldPrefab;if(prefab==null)return false;
- var record=Registry.Activate(id,definition,Now);if(record==null)return false;var obj=Instantiate(prefab,position,rotation);var instance=obj.GetComponent<SpawnInstance>();if(instance==null)instance=obj.AddComponent<SpawnInstance>();instance.Bind(this,id,definition);active.Add(id,instance);foreach(var component in obj.GetComponentsInChildren<MonoBehaviour>(true))if(component is ISpawnInitialiser init)init.Initialise(id+":"+record.Generation,definition,definition.Quantity);return true;}
- public bool Consume(SpawnInstance instance){if(instance==null||!active.TryGetValue(instance.Id,out var current)||current!=instance||!Registry.Consume(instance.Id,instance.Definition,Now))return false;active.Remove(instance.Id);Destroy(instance.gameObject);return true;}
- public void Unload(SpawnInstance instance){if(instance!=null&&active.TryGetValue(instance.Id,out var current)&&current==instance){active.Remove(instance.Id);Destroy(instance.gameObject);}}
+ var record=Registry.Activate(id,definition,Now);if(record==null)return false;var obj=pool!=null?pool.Rent(prefab,position,rotation):Instantiate(prefab,position,rotation);var instance=obj.GetComponent<SpawnInstance>();if(instance==null)instance=obj.AddComponent<SpawnInstance>();instance.Bind(this,id,definition);active.Add(id,instance);foreach(var component in obj.GetComponentsInChildren<MonoBehaviour>(true))if(component is ISpawnInitialiser init)init.Initialise(id+":"+record.Generation,definition,definition.Quantity);obj.SetActive(true);return true;}
+ public bool Consume(SpawnInstance instance){if(instance==null||!active.TryGetValue(instance.Id,out var current)||current!=instance||!Registry.Consume(instance.Id,instance.Definition,Now))return false;active.Remove(instance.Id);Release(instance);return true;}
+ public void Unload(SpawnInstance instance){if(instance!=null&&active.TryGetValue(instance.Id,out var current)&&current==instance){active.Remove(instance.Id);Release(instance);}}
+ void Release(SpawnInstance instance){var d=instance.Definition;var prefab=d.Prefab!=null?d.Prefab:d.Item==null?null:d.Item.WorldPrefab; if(pool!=null&&prefab!=null&&instance.GetComponent<DefeatLoot>()==null)pool.Return(prefab,instance.gameObject);else Destroy(instance.gameObject);}
  public void Detach(SpawnInstance instance){if(instance!=null&&active.TryGetValue(instance.Id,out var current)&&current==instance)active.Remove(instance.Id);}
  public string Capture(){var s=Registry.Capture();s.WorldSeconds=fallbackSeconds;return JsonUtility.ToJson(s);}public void Validate(string payload)=>Registry.Validate(JsonUtility.FromJson<SpawnSnapshot>(payload));
  public void Restore(string payload){var s=JsonUtility.FromJson<SpawnSnapshot>(payload);Registry.Restore(s);fallbackSeconds=s.WorldSeconds;foreach(var instance in new List<SpawnInstance>(active.Values))Unload(instance);}
