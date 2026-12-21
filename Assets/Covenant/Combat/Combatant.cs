@@ -35,6 +35,7 @@ namespace Covenant.Combat {
  Injury=Mathf.Clamp01(Injury+(before-Health)/100f);if(amount>=20&&actions.Condition.Conscious)Stagger(.3f);GetComponent<CombatObservation>()?.RecordHit(attacker,before-Health);if(!actions.Condition.Conscious)Resolve(CombatOutcome.Defeated);
  return before-Health;
  }
+ public void RestoreOutcome(CombatOutcome outcome,float injury){actions.Cancel();ClearDefence();staggerUntil=0;Outcome=outcome;Injury=Mathf.Clamp01(injury);}
  public bool Resolve(CombatOutcome result){if(Outcome!=CombatOutcome.Active||result==CombatOutcome.Active)return false;Outcome=result;GetComponent<CombatObservation>()?.RecordOutcome(result);ClearDefence();actions.Cancel();return true;}
  }
 }
