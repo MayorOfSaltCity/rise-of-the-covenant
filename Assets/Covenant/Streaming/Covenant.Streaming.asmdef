@@ -1,1 +1,1 @@
-{"name":"Covenant.Streaming","references":["Covenant.Persistence","Covenant.Navigation","Covenant.Climate"],"autoReferenced":true}
+{"name":"Covenant.Streaming","references":["Covenant.Persistence","Covenant.Navigation","Covenant.Climate","Covenant.Quests"],"autoReferenced":true}
