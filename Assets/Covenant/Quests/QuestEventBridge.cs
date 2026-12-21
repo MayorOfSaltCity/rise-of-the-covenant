@@ -1,6 +1,7 @@
 using UnityEngine;
 namespace Covenant.Quests {
  public interface IQuestClock {double WorldSeconds{get;}}
+ public interface IAdvanceableQuestClock:IQuestClock {void AdvanceWorld(double seconds);}
  public sealed class QuestEventBridge:MonoBehaviour {
  [SerializeField] QuestJournal journal;public static QuestEventBridge Instance{get;private set;}void OnEnable(){Instance=this;}void OnDisable(){if(Instance==this)Instance=null;}
  public bool Defeated(string generationId,string target)=>Report("defeat:"+generationId,ObjectiveKind.Defeat,target,1);
