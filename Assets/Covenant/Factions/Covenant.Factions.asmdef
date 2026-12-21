@@ -1,1 +1,1 @@
-{"name":"Covenant.Factions","references":["Covenant.Persistence","Covenant.Quests","Covenant.Navigation","Covenant.Combat","Covenant.Characters"],"autoReferenced":true}
+{"name":"Covenant.Factions","references":["Covenant.Persistence","Covenant.Quests","Covenant.Navigation","Covenant.Combat","Covenant.Characters","Covenant.Inventory"],"autoReferenced":true}
