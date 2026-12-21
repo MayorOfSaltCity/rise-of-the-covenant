@@ -24,7 +24,8 @@ public sealed class WorldMind
         list.Add(belief);
     }
     public WorldMind(MemoryModel? memory=null) => Memory=memory??new();
-    public void Register(string id,PersonalityProfile personality,Relationship[] relationships)
+    public bool IsRegistered(string id)=>npcs.ContainsKey(id);
+ public void Register(string id,PersonalityProfile personality,Relationship[] relationships)
         => npcs.Add(id,(new NpcMind(Memory,id,personality),relationships.ToArray()));
     public void Describe(string witness,MemoryFact fact)
     {
