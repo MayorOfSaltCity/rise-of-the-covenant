@@ -16,9 +16,11 @@ namespace Covenant.Streaming {
  void LowMemory(){memoryPressure=true;next=0;}
  public event Action<string,bool> RegionChanged;
  public bool Busy=>busy;
+ public bool IsRegionLoaded(string id){foreach(var r in regions??Array.Empty<RegionDefinition>())if(r!=null&&r.Id==id)return SceneManager.GetSceneByName(r.Scene).isLoaded;return false;}
+ public void Adopt(string scene){foreach(var r in regions??Array.Empty<RegionDefinition>())if(r!=null&&r.Scene==scene&&SceneManager.GetSceneByName(scene).isLoaded){owned.Add(scene);return;}}
  bool travelLocked;
  public bool TryLock(){if(busy||travelLocked)return false;travelLocked=true;return true;}
- public void Unlock(){travelLocked=false;sampled=false;velocity=Vector3.zero;next=0;}
+ public void Unlock(){foreach(var r in regions??Array.Empty<RegionDefinition>())if(r!=null)Adopt(r.Scene);travelLocked=false;sampled=false;velocity=Vector3.zero;next=0;}
  public string CurrentRegion{get;private set;}
  public event Action<string> CurrentRegionChanged;
  void UpdateRegion(){foreach(var r in regions??Array.Empty<RegionDefinition>()){if(r==null||!r.WorldBounds.Contains(player.position))continue;if(CurrentRegion!=r.Id){CurrentRegion=r.Id;CurrentRegionChanged?.Invoke(r.Id);}return;}}
