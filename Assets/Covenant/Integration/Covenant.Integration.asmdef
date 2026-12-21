@@ -1,1 +1,16 @@
-{"name":"Covenant.Integration","references":["Covenant.Combat","Covenant.Runtime","Covenant.Characters","Covenant.Core","Covenant.Persistence","Covenant.Quests","Covenant.Factions","Covenant.Streaming"],"autoReferenced":true}
+{
+  "name": "Covenant.Integration",
+  "references": [
+    "Covenant.Combat",
+    "Covenant.Runtime",
+    "Covenant.Characters",
+    "Covenant.Core",
+    "Covenant.Persistence",
+    "Covenant.Quests",
+    "Covenant.Factions",
+    "Covenant.Streaming",
+    "Covenant.Performance",
+    "Covenant.Audio"
+  ],
+  "autoReferenced": true
+}
