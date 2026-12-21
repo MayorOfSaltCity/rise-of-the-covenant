@@ -1,1 +1,1 @@
-{"name":"Covenant.Climate","references":["Covenant.Persistence","Covenant.Quests"],"autoReferenced":true}
+{"name":"Covenant.Climate","references":["Covenant.Persistence","Covenant.Quests","Covenant.Navigation","Covenant.Characters"],"autoReferenced":true}
