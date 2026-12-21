@@ -11,7 +11,8 @@ namespace Covenant.Characters {
   [SerializeField] MonoBehaviour intentSource;
   [SerializeField] Transform movementReference;
   [SerializeField,Min(0)] float walkSpeed=2,runSpeed=4,sprintSpeed=6,jumpHeight=1.2f,gravity=20,turnSpeed=540;
-  CharacterController motor;float vertical;bool jumpHeld;
+  float environmentSpeed=1;public void SetEnvironmentSpeed(float value){environmentSpeed=Mathf.Clamp01(value);}
+ CharacterController motor;float vertical;bool jumpHeld;
   public Locomotion State {get;private set;}
   public Vector3 Velocity {get;private set;}
   public bool Grounded=>motor!=null&&motor.isGrounded;
@@ -25,6 +26,7 @@ namespace Covenant.Characters {
    var right=Vector3.Cross(Vector3.up,forward);
    var direction=forward*input.Move.y+right*input.Move.x;
    float speed=input.Sprint?sprintSpeed:input.Run?runSpeed:walkSpeed;
+   speed*=environmentSpeed;
    bool grounded=motor.isGrounded;
    if(grounded&&vertical<0)vertical=-2;
    if(grounded&&input.Jump&&!jumpHeld)vertical=Mathf.Sqrt(2*gravity*jumpHeight);
