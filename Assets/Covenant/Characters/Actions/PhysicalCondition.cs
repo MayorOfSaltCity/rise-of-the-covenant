@@ -13,6 +13,7 @@ namespace Covenant.Characters.Actions {
   public bool Spend(float amount){if(amount<0||float.IsNaN(amount)||float.IsInfinity(amount)||amount>stamina||!Conscious)return false;stamina-=amount;return true;}
   public void Nourish(float food,float water){if(!Conscious)return;hunger=Bound(hunger-Mathf.Max(0,food));thirst=Bound(thirst-Mathf.Max(0,water));}
   public void Rest(float amount){if(!Conscious)return;fatigue=Bound(fatigue-Mathf.Max(0,amount));stamina=Bound(stamina+Mathf.Max(0,amount));}
-  public void Damage(float amount){health=Bound(health-Mathf.Max(0,amount));}
+  public void Restore(float h,float s,float food,float water,float tired){health=Bound(h);stamina=Bound(s);hunger=Bound(food);thirst=Bound(water);fatigue=Bound(tired);}
+ public void Damage(float amount){health=Bound(health-Mathf.Max(0,amount));}
  }
 }
