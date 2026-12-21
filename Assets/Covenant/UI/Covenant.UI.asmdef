@@ -1,0 +1,7 @@
+{
+  "name": "Covenant.UI",
+  "references": [
+    "Covenant.Core"
+  ],
+  "autoReferenced": true
+}
