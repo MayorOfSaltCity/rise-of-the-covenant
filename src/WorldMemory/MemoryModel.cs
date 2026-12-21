@@ -6,7 +6,7 @@ public sealed record KnowledgeLink(string Knower, Guid MemoryId, string? SharedB
     DateTimeOffset AcquiredAt);
 public sealed record MemoryConnection(Guid From, Guid To, string Relation);
 
-public sealed class MemoryModel
+public sealed partial class MemoryModel
 {
     private readonly Dictionary<Guid, Memory> memories = new();
     private readonly Dictionary<(string, Guid), KnowledgeLink> knowledge = new();
@@ -58,6 +58,7 @@ public sealed class MemoryModel
     {
         Add(new(id, subject, recipient, location, at, $"Inquiry by {asker}"));
         Share(recipient, asker, id, at);
+        inquiries.Add(id, new(id, asker, recipient));
     }
 
     // Valuation policy is supplied by the consumer, not hardcoded in memory.
