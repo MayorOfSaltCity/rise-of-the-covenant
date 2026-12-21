@@ -2,9 +2,10 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 namespace Covenant.Inventory {
- [Serializable] public sealed class InventorySnapshot {public ItemStack[] Stacks;public Func<float> EquippedWeight=()=>0;public Func<string,int> EquippedQuantity=id=>0;
+ [Serializable] public sealed class InventorySnapshot {public ItemStack[] Stacks;
  public long Gold;}
  public sealed class InventoryModel {
+ public Func<float> EquippedWeight=()=>0;public Func<string,int> EquippedQuantity=id=>0;
  readonly ItemCatalogue catalogue;readonly int slots;readonly float capacity;readonly List<ItemStack> stacks=new List<ItemStack>();
  public long Gold{get;private set;} public int Count=>stacks.Count;
  public InventoryModel(ItemCatalogue catalogue,int slots,float capacity){this.catalogue=catalogue??throw new ArgumentNullException(nameof(catalogue));this.slots=Math.Max(1,slots);this.capacity=Mathf.Max(0,capacity);}
