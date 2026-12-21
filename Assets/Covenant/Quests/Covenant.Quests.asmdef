@@ -1,0 +1,1 @@
+{"name":"Covenant.Quests","references":["Covenant.Persistence","Covenant.Inventory","Covenant.Characters"],"autoReferenced":true}
