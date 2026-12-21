@@ -11,14 +11,14 @@ namespace Covenant.Combat {
  readonly Collider[] hits=new Collider[32];
  readonly HashSet<Combatant> struck=new HashSet<Combatant>();
  AttackDefinition attack,queued; AttackDefinition[] phaseAbilities; int chainIndex; public void SetPhaseAbilities(AttackDefinition[] abilities){Cancel();phaseAbilities=abilities;} public void ClearPhaseAbilities(){Cancel();phaseAbilities=null;}float clock;bool hit;
- public bool Busy=>attack!=null;
+ CombatEmotion ResolveEmotion(){if(emotionSource is ICombatEmotionSource configured)return configured.ReadEmotion();foreach(var component in GetComponents<MonoBehaviour>())if(component is ICombatEmotionSource source){emotionSource=component;return source.ReadEmotion();}return default;} public bool Busy=>attack!=null;
  public void Equip(WeaponDefinition value){if(!Busy)weapon=value;}
  public bool Light(){var w=weapon!=null?weapon:unarmed;if(phaseAbilities!=null){if(phaseAbilities.Length==0)return false;return Request(phaseAbilities[chainIndex++%phaseAbilities.Length]);}if(w==null)return false;if(Busy&&w.Chain!=null&&w.Chain.Length>0)return Request(w.Chain[chainIndex++%w.Chain.Length]);chainIndex=0;return Request(w.Light);}
  public bool Request(AttackDefinition value){if(value==null)return false;if(!Busy)return Begin(value);if(!hit||queued!=null)return false;queued=value;return true;}
  public bool Heavy()=>phaseAbilities!=null?Light():Request((weapon!=null?weapon:unarmed)?.Heavy);
  public bool Begin(AttackDefinition value){
  if(value==null||(phaseAbilities!=null&&System.Array.IndexOf(phaseAbilities,value)<0)||Busy||actor==null||!actor.Active||actor.Staggered||!actor.Actions.State.TryBody(BodyAction.Attacking))return false;
- modifiers=CombatFerocity.Evaluate(emotionSource is ICombatEmotionSource source?source.ReadEmotion():default);aimOffset=CombatFerocity.AimOffset(modifiers,Random.Range(-1f,1f));if(!actor.Actions.Condition.Spend(value.Stamina*modifiers.Stamina)){actor.Actions.State.TryBody(BodyAction.None);return false;}
+ modifiers=CombatFerocity.Evaluate(ResolveEmotion());aimOffset=CombatFerocity.AimOffset(modifiers,Random.Range(-1f,1f));if(!actor.Actions.Condition.Spend(value.Stamina*modifiers.Stamina)){actor.Actions.State.TryBody(BodyAction.None);return false;}
  attack=value;clock=0;hit=false;if(animator!=null&&!string.IsNullOrEmpty(value.AnimationTrigger))animator.SetTrigger(value.AnimationTrigger);return true;
  }
  void Update(){if(!Busy)return;if(!actor.Active||actor.Actions.State.Body!=BodyAction.Attacking){Cancel();return;}clock+=Time.deltaTime;if(!hit&&clock>=attack.Windup){hit=true;Strike();}if(clock>=attack.Windup+attack.Recovery*modifiers.Recovery){var next=queued;Cancel();if(next!=null)Begin(next);}}
