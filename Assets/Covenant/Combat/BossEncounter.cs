@@ -36,6 +36,10 @@ namespace Covenant.Combat {
  }
  previousPosition=position;previousCycle=cycle;
  }
+ [Serializable] public sealed class SavedEncounter {public int Phase,Cycle;public float Elapsed,Position;public bool Armed;public CombatOutcome Outcome;public string[] Conditions;}
+ public SavedEncounter Capture()=>new SavedEncounter{Phase=index,Cycle=music==null?0:music.Cycle,Elapsed=elapsed,Position=music==null?0:music.Position,Armed=armed,Outcome=Outcome,Conditions=new List<string>(conditions).ToArray()};
+ public void Validate(SavedEncounter s){if(s==null||s.Phase< -1||s.Cycle<0||float.IsNaN(s.Elapsed)||float.IsInfinity(s.Elapsed)||s.Elapsed<0||float.IsNaN(s.Position)||float.IsInfinity(s.Position)||s.Position<0||!Enum.IsDefined(typeof(CombatOutcome),s.Outcome)||s.Phase>=0&&(definition==null||definition.Phases==null||s.Phase>=definition.Phases.Length||definition.Track==null||s.Position>=definition.Track.length||music==null||s.Outcome!=CombatOutcome.Active))throw new ArgumentException("Invalid encounter snapshot");}
+ public void Restore(SavedEncounter s){Validate(s);music?.StopTrack();attacks?.ClearPhaseAbilities();index=s.Phase;elapsed=s.Elapsed;armed=s.Armed;Outcome=s.Outcome;conditions.Clear();foreach(var c in s.Conditions??Array.Empty<string>())conditions.Add(c);if(Running){if(!music.StartTrack(definition.Track,definition.LoopStart,definition.LoopEnd))throw new InvalidOperationException("Cannot restore boss track");music.RestorePosition(s.Position,s.Cycle);previousPosition=s.Position;previousCycle=s.Cycle;attacks?.SetPhaseAbilities(Current.Abilities??Array.Empty<AttackDefinition>());}}
  public bool Finish(CombatOutcome outcome){if(!Running||outcome==CombatOutcome.Active)return false;Outcome=outcome;index=-1;if(attacks!=null)attacks.ClearPhaseAbilities();music.StopTrack();(presentation as IEncounterPresentation)?.Resolve(outcome);return true;}
  void OnDisable(){if(Running)Finish(CombatOutcome.Escaped);}
  }
