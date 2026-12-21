@@ -16,9 +16,9 @@ namespace Covenant.Combat {
  public Defence Defence {get;private set;}
  public float Health=>actions.Condition.Health;
  public bool Active=>actions!=null&&actions.Condition.Conscious&&Outcome==CombatOutcome.Active;
- float defenceUntil;
+ float defenceUntil,staggerUntil; public float Injury{get;private set;} public bool Staggered=>Time.time<staggerUntil; public void Stagger(float seconds){if(!Active)return;staggerUntil=Mathf.Max(staggerUntil,Time.time+seconds);ClearDefence();actions.Cancel();}
  public bool Defend(Defence kind,float duration,float cost){
- if(!Active||kind==Defence.None||Defence!=Defence.None||!actions.State.TryBody(BodyAction.Defending))return false;
+ if(!Active||Staggered||kind==Defence.None||Defence!=Defence.None||!actions.State.TryBody(BodyAction.Defending))return false;
  if(!actions.Condition.Spend(cost)){actions.State.TryBody(BodyAction.None);return false;}
  Defence=kind;defenceUntil=Time.time+Mathf.Max(.01f,duration);return true;
  }
@@ -28,13 +28,13 @@ namespace Covenant.Combat {
  if(!Active||attacker==null||attacker==this||!attacker.Active)return 0;
  var direction=attacker.transform.position-transform.position;
  bool facing=Vector3.Dot(transform.forward,direction.normalized)>=0;
- if(Defence==Defence.Dodge||(facing&&Defence==Defence.Parry))return 0;
+ if(Defence==Defence.Dodge)return 0;if(facing&&Defence==Defence.Parry){attacker.Stagger(.4f);return 0;}
  float reduction=armour==null?0:Mathf.Clamp01(armour.Reduction-penetration);
  float amount=Mathf.Max(0,damage)*(1-reduction)*(facing&&Defence==Defence.Block?.25f:1);
  float before=Health;actions.Condition.Damage(amount);
- if(!actions.Condition.Conscious)Resolve(CombatOutcome.Defeated);
+ Injury=Mathf.Clamp01(Injury+(before-Health)/100f);if(amount>=20&&actions.Condition.Conscious)Stagger(.3f);GetComponent<CombatObservation>()?.RecordHit(attacker,before-Health);if(!actions.Condition.Conscious)Resolve(CombatOutcome.Defeated);
  return before-Health;
  }
- public bool Resolve(CombatOutcome result){if(Outcome!=CombatOutcome.Active||result==CombatOutcome.Active)return false;Outcome=result;ClearDefence();actions.Cancel();return true;}
+ public bool Resolve(CombatOutcome result){if(Outcome!=CombatOutcome.Active||result==CombatOutcome.Active)return false;Outcome=result;GetComponent<CombatObservation>()?.RecordOutcome(result);ClearDefence();actions.Cancel();return true;}
  }
 }
