@@ -1,1 +1,1 @@
-{"name":"Covenant.Spawning","references":["Covenant.Inventory","Covenant.Persistence","Covenant.Characters","Covenant.Combat"],"autoReferenced":true}
+{"name":"Covenant.Spawning","references":["Covenant.Inventory","Covenant.Persistence","Covenant.Characters","Covenant.Combat","Covenant.Integration"],"autoReferenced":true}
