@@ -1,1 +1,1 @@
-{"name":"Covenant.Animation","references":["Covenant.Streaming"],"autoReferenced":true}
+{"name":"Covenant.Animation","references":["Covenant.Streaming","Covenant.Combat"],"autoReferenced":true}
