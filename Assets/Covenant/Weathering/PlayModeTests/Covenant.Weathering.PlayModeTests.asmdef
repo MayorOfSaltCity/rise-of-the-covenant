@@ -1,0 +1,12 @@
+{
+  "name": "Covenant.Weathering.PlayModeTests",
+  "references": [
+    "Covenant.Weathering",
+    "Covenant.Performance",
+    "Covenant.Climate"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
+}

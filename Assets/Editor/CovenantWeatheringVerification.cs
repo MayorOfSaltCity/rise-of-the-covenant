@@ -1,0 +1,113 @@
+using System;
+using System.IO;
+using System.Linq;
+using Covenant.Weathering;
+using Covenant.WorldBuilding;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+public static class CovenantWeatheringVerification
+{
+    const string WorldScene = "Assets/Scenes/GameWorld.unity";
+    const string Generated = "Assets/World/Generated";
+    static readonly string[] ShaderResources = {
+        "CovenantBuildingWear", "CovenantGroundWear", "CovenantDebris", "CovenantVineLeaves"
+    };
+    static readonly string[] ExpectedMaterials = {
+        "ashlar","basalt","sandstone","marble","brick","ruinstone","cobble","plaster",
+        "whitewash","ochre","timber","darktimber","charred","slate","blueslate",
+        "terracotta","greentile","thatch"
+    };
+
+    // Called by the local PowerShell gate. The receipt is written only on success.
+    public static void VerifyAndBake()
+    {
+        try
+        {
+            string receipt = Argument("-covenantReceipt");
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+                throw new InvalidOperationException("Use a graphics-enabled Unity run; -nographics cannot verify shader support.");
+            foreach (string key in ShaderResources)
+            {
+                string path = "Assets/Covenant/Weathering/Resources/" + key + ".shader";
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+                Shader shader = Resources.Load<Shader>(key);
+                Require(shader != null, "Missing shader: " + key);
+                Require(shader.isSupported, "Unsupported shader: " + key);
+                Require(!ShaderUtil.ShaderHasError(shader), "Shader compile error: " + key);
+            }
+
+            var scene = EditorSceneManager.OpenScene(WorldScene, OpenSceneMode.Single);
+            var world = scene.GetRootGameObjects().SingleOrDefault(g => g.name == "Trivium World");
+            Require(world != null, "Assembled Trivium World root missing.");
+            Require(world.GetComponentsInChildren<Terrain>(true).Length == 24, "Expected 24 terrain tiles.");
+            Require(world.transform.Find("C01 Ember hearth-clans/Hearthspire (Ember city)") != null, "Hearthspire is missing.");
+            var buildingShader = Resources.Load<Shader>("CovenantBuildingWear");
+
+            // Keep asset GUIDs and current scene unchanged; only update weathering assets.
+            var paving = AssetDatabase.LoadAssetAtPath<TerrainLayer>(Generated + "/Layers/paving.terrainlayer");
+            Require(paving != null && paving.diffuseTexture != null && paving.normalMapTexture != null,
+                "Expected paving layer or its original textures are missing.");
+            var originalLayerGuid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(paving));
+            var originalAlbedoGuid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(paving.diffuseTexture));
+            var originalNormalGuid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(paving.normalMapTexture));
+            foreach (string name in ExpectedMaterials)
+            {
+                var material = AssetDatabase.LoadAssetAtPath<Material>(Generated+"/Materials/"+name+".mat");
+                Require(material != null && WorldWearPolicy.EligibleMaterial(material.name), "Missing eligible material: " + name);
+                Require(material.GetTexture("_MainTex") != null && material.GetTexture("_BumpMap") != null,
+                    "Original texture references missing: " + name);
+            }
+
+            WorldTextures.ApplySurfaceWeathering();
+            foreach (string name in ExpectedMaterials)
+            {
+                var material = AssetDatabase.LoadAssetAtPath<Material>(Generated+"/Materials/"+name+".mat");
+                Require(material != null && material.shader == buildingShader, "Weathering shader not assigned: " + name);
+                Require(material.GetTexture("_MainTex") != null && material.GetTexture("_BumpMap") != null,
+                    "Weathering lost original texture references: " + name);
+                foreach (string property in new[] {"_Grime","_Moss","_Vines"})
+                    Require(material.HasProperty(property), "Weathering property missing: " + name + "/" + property);
+            }
+
+            paving = AssetDatabase.LoadAssetAtPath<TerrainLayer>(Generated + "/Layers/paving.terrainlayer");
+            Require(paving != null && paving.diffuseTexture != null && paving.normalMapTexture != null, "Paving bake failed.");
+            Require(originalLayerGuid == AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(paving)), "Paving layer GUID changed.");
+            Require(originalAlbedoGuid == AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(paving.diffuseTexture)), "Paving albedo GUID changed.");
+            Require(originalNormalGuid == AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(paving.normalMapTexture)), "Paving normal GUID changed.");
+            Require(paving.diffuseTexture.width == 512 && paving.diffuseTexture.height == 512, "Paving texture has unexpected dimensions.");
+            Require(!scene.isDirty, "Unexpected scene modification. Scene has not been saved.");
+            AssetDatabase.SaveAssets();
+            Directory.CreateDirectory(Path.GetDirectoryName(receipt));
+            File.WriteAllText(receipt, "COVENANT_WEATHERING_VERIFIED\n" + Application.unityVersion + "\n");
+            Debug.Log("COVENANT_WEATHERING_VERIFIED");
+        }
+        catch (Exception exception)
+        {
+            Debug.LogException(exception);
+            EditorApplication.Exit(1);
+        }
+    }
+
+    // Interactive review deliberately does not save or rebuild the world scene.
+    public static void OpenForReview()
+    {
+        EditorSceneManager.OpenScene(WorldScene, OpenSceneMode.Single);
+    }
+
+    static string Argument(string name)
+    {
+        string[] args = Environment.GetCommandLineArgs();
+        int i = Array.IndexOf(args, name);
+        if (i < 0 || i + 1 >= args.Length || string.IsNullOrWhiteSpace(args[i+1]))
+            throw new ArgumentException("Missing command-line argument " + name);
+        return Path.GetFullPath(args[i+1]);
+    }
+
+    static void Require(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException(message);
+    }
+}

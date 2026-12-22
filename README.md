@@ -46,3 +46,38 @@ In Play Mode inspect Hearthspire, a river settlement and a harbour on Low,
 Medium and High quality. Confirm that the world stays weathered at Low,
 airborne sand/dust appear only at High in dry wind, and rain suppresses them.
 Profile CPU, GPU and overdraw on actual target mobile devices before release.
+
+## Local verification and publishing (PowerShell)
+
+Close Unity, including any instance that has this checkout open. Restore the
+local licensed UMA and Fantasy Garment packages, have the .NET SDK installed,
+and select the `feature/lived-in-world` branch. Run from the repository root:
+
+```powershell
+git fetch origin
+git switch feature/lived-in-world
+git pull --ff-only origin feature/lived-in-world
+.\scripts\Verify-LivedInWorld.ps1
+```
+
+If the Hub installation is elsewhere, pass `-UnityPath 'C:\path\to\Unity.exe'`.
+The script uses the exact editor version in ProjectSettings, validates shaders
+with graphics enabled, bakes the existing paving without altering the scene,
+runs all six core specification projects and all Unity Edit Mode tests, and
+requires the real GameWorld Play Mode smoke test to pass. Logs and NUnit XML
+remain under ignored `Logs/LivedInVerification/<timestamp>/`.
+
+After the automated gate passes, Unity opens GameWorld for visual inspection.
+Close it after reviewing the weathering at Low and High quality and type
+`PASS` only if it looks correct and the Console has no new errors. The script
+checks that the reviewed assets still match the tested files, stages only the
+explicitly listed generated weathering materials and paving textures, commits
+them if changed, and pushes to `origin/feature/lived-in-world` without forcing.
+Any source edits must already be committed on that branch before verification;
+other uncommitted changes stop publishing. Previously modified allowlisted
+baked assets can be reverified after a failed run.
+
+Use `-VerifyOnly` to run automated checks without opening the interactive
+review, committing, or pushing. It still bakes the paving, leaving any generated
+changes in the working tree. On failure the script preserves existing work
+and logs. The local checks do not replace profiling on target mobile hardware.
