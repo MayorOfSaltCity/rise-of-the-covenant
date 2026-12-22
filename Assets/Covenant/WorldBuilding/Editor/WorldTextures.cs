@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
+using Covenant.Weathering;
 
 namespace Covenant.WorldBuilding
 {
@@ -76,8 +77,62 @@ namespace Covenant.WorldBuilding
             Ground(root, "ash", 9f, Grain(Hex("514944"), Hex("2a2523"), 7, 33));
             Ground(root, "soil", 6f, Furrows(Hex("6d5033"), Hex("82793c"), 34));
             Ground(root, "dirt", 4f, Grain(Hex("91765189"), Hex("6b5437"), 16, 35));
-            Ground(root, "paving", 3f, Cobble(11, Hex("877d6e"), Hex("443e36"), 36));
+            Ground(root, "paving", 3f, WornPaving());
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>Update the existing world without deleting terrain, changing roads or rebuilding settlements.</summary>
+        [MenuItem("Covenant/World/Apply Surface Weathering")]
+        public static void ApplySurfaceWeathering()
+        {
+            const string root = "Assets/World/Generated";
+            if (!AssetDatabase.IsValidFolder(root + "/Materials"))
+            {
+                Debug.LogWarning("Covenant weathering: assemble or import the world first.");
+                return;
+            }
+            Shader shader = Resources.Load<Shader>("CovenantBuildingWear");
+            if (shader == null || !shader.isSupported)
+            {
+                Debug.LogError("Covenant weathering: building weathering shader unavailable.");
+                return;
+            }
+            int count = 0;
+            foreach (string guid in AssetDatabase.FindAssets("t:Material", new[] { root + "/Materials" }))
+            {
+                Material mat = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid));
+                if (!WorldWearPolicy.Configure(mat, shader)) continue;
+                EditorUtility.SetDirty(mat);
+                count++;
+            }
+            var paving = AssetDatabase.LoadAssetAtPath<TerrainLayer>(root + "/Layers/paving.terrainlayer");
+            if (paving != null)
+            {
+                // Reuse the original names, preserving texture GUIDs and every terrain reference.
+                folder = root + "/Textures";
+                var (albedo, normal) = Bake("ground_paving", WornPaving(), 1.5f, false);
+                paving.diffuseTexture = albedo;
+                paving.normalMapTexture = normal;
+                EditorUtility.SetDirty(paving);
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log($"Covenant weathering: {count} building materials and paving updated, without moving the world.");
+        }
+
+        static Pattern WornPaving()
+        {
+            Pattern stone = Cobble(11, Hex("877d6e"), Hex("443e36"), 36);
+            return (u, v) =>
+            {
+                var (c, h) = stone(u, v);
+                float stain = Fbm(u,v,4,301), grit = Fbm(u,v,27,302);
+                float joints = 1 - Mathf.SmoothStep(.15f,.65f,h);
+                float mud = Mathf.SmoothStep(.49f,.78f,stain*.74f + grit*.26f + joints*.12f);
+                float moss = Mathf.SmoothStep(.42f,.75f,Fbm(u,v,9,303)*.65f + joints*.35f);
+                c = Color.Lerp(c, Hex("63482e"), mud*.65f);
+                c = Color.Lerp(c, Color.Lerp(Hex("394423"),Hex("637041"),grit), moss*.65f);
+                return (c, h - mud*.06f + moss*.07f);
+            };
         }
 
         static Color Hex(string hex)
@@ -321,6 +376,7 @@ namespace Covenant.WorldBuilding
             material.EnableKeyword("_NORMALMAP");
             material.SetFloat("_Glossiness", smoothness);
             material.SetFloat("_Metallic", metallic);
+            WorldWearPolicy.Configure(material, Resources.Load<Shader>("CovenantBuildingWear"));
             return material;
         }
 
