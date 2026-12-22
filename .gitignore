@@ -1,0 +1,54 @@
+# Unity generated directories
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Bb]uild/
+/[Bb]uilds/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+/[Aa]ssets/StreamingAssets/aa/
+/[Aa]ssets/StreamingAssets/aa.meta
+
+# C# / IDE generated files
+**/[Bb]in/
+**/[Oo]bj/
+.vs/
+.idea/
+*.csproj
+*.sln
+*.slnx
+*.unityproj
+*.user
+*.userprefs
+*.suo
+*.pidb
+*.booproj
+*.svd
+*.csproj.user
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.cache
+*.rsuser
+TestResults/
+*.trx
+
+# Unity build outputs and crash reports
+*.apk
+*.aab
+*.app
+*.unitypackage
+*.log
+sysinfo.txt
+/[Cc]rash[Rr]eports/
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Preserve authored Unity assets, .meta files, scenes,
+# ProjectSettings, Packages/manifest.json and packages-lock.json.
