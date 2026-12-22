@@ -42,7 +42,7 @@ public sealed class NpcMind
             if(now<a.RememberedAt || !memory.Knows(npc,a.MemoryId)) continue;
             float days=(float)(now-a.RememberedAt).TotalDays;
             float salience=a.Importance*MathF.Exp(-days/30f);
-            if(cues.Contains(a.MemoryId)) salience=a.Importance;
+            if(cues.IndexOf(a.MemoryId) >= 0) salience=a.Importance;
             var m=a.Meaning;
             scratch[count++]=new(a.MemoryId,m.Loss,m.Threat,m.Blame,m.Benefit,
                 m.Violation,m.Responsibility,m.Novelty,m.Opportunity,salience);
