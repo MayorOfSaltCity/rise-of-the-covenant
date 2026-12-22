@@ -6,7 +6,7 @@ namespace Covenant.WorldMemory {
 // Subjective beliefs are separate from objective facts. Evidence must be accessible.
 public sealed record EmotionalBelief(Guid EvidenceId, Guid AboutMemoryId,
     float Justification, float Confidence);
-public readonly struct EmotionalInferenceResult { public MemoryMeaning Meaning { get; } public float Salience { get; } [Newtonsoft.Json.JsonConstructor] public EmotionalInferenceResult(MemoryMeaning Meaning, float Salience) { this.Meaning=Meaning; this.Salience=Salience; }
+public readonly struct EmotionalInferenceResult { public MemoryMeaning Meaning { get; } public float Salience { get; } [Newtonsoft.Json.JsonConstructor] public EmotionalInferenceResult(MemoryMeaning Meaning, float Salience) { this.Meaning=Meaning; this.Salience=Salience; } }
 public static class EmotionalInference
 {
     private static float U(float x)=>(!float.IsNaN(x) && !float.IsInfinity(x))?Math.Clamp(x,0,1):throw new ArgumentOutOfRangeException(nameof(x));
