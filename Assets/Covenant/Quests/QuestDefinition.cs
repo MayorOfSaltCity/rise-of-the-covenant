@@ -8,8 +8,8 @@ namespace Covenant.Quests {
  [Serializable] public sealed class QuestOutcome {public string Id;public QuestReward[] Items;public long Gold;public string[] Unlocks,Locks,RequiredFlags,ForbiddenFlags,SetFlags,ClearFlags;}
  [CreateAssetMenu(menuName="Covenant/Quest")]
  public sealed class QuestDefinition:ScriptableObject {
- public string Id,GiverId,Title,Description;public string[] Prerequisites,RequiredFlags,ForbiddenFlags;public bool RequiresUnlock;public QuestObjective[] Objectives;public QuestOutcome[] Outcomes;[Min(0)]public float DeadlineSeconds;
+ public string Id,GiverId,Title,Description;public string[] Prerequisites,RequiredFlags,ForbiddenFlags;public bool RequiresUnlock;public QuestObjective[] Objectives;public QuestOutcome[] Outcomes;public QuestOutcome UnsuccessfulOutcome;public string ContinuationQuestId;[Min(0)]public float DeadlineSeconds;
  }
- [Serializable] public sealed class QuestState {public string Id,Outcome;public QuestStatus Status;public int[] Progress;public double Deadline;}
+ [Serializable] public sealed class QuestState {public string Id,Outcome;public QuestStatus Status;public int[] Progress;public double Deadline,ResolvedAt;public string ResolutionReason;}
  [Serializable] public sealed class QuestSnapshot {public QuestState[] States;public string[] EventIds,Unlocked,Locked,Flags;public double Clock;}
 }
