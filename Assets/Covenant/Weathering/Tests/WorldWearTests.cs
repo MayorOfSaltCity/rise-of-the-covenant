@@ -56,7 +56,7 @@ public sealed class WorldWearTests
         try
         {
             Assert.IsTrue(WorldWearPolicy.Configure(material,shader));
-            foreach(string prop in new[]{"_MainTex","_BumpMap","_Grime","_Moss","_Vines"})
+            foreach(string prop in new[]{"_MainTex","_BumpMap","_SurfaceMask","_UseSurfaceMask","_Roughness","_MicroStrength","_Grime","_Moss","_Vines"})
                 Assert.IsTrue(material.HasProperty(prop),prop);
         }
         finally { Object.DestroyImmediate(material); }

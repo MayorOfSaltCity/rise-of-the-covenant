@@ -32,6 +32,17 @@ $Generated = @(
 $MaterialNames = @('ashlar', 'basalt', 'sandstone', 'marble', 'brick', 'ruinstone', 'cobble', 'plaster',
     'whitewash', 'ochre', 'timber', 'darktimber', 'charred', 'slate', 'blueslate', 'terracotta', 'greentile', 'thatch')
 $Generated += @($MaterialNames | ForEach-Object { "Assets/World/Generated/Materials/$_.mat" })
+$NewMaps = @($MaterialNames | ForEach-Object {
+    "Assets/World/Generated/Textures/${_}_pbr.png"
+    "Assets/World/Generated/Textures/${_}_pbr.png.meta"
+})
+$Generated += $NewMaps
+$Generated += @($MaterialNames | ForEach-Object {
+    "Assets/World/Generated/Textures/$_.png"
+    "Assets/World/Generated/Textures/$_.png.meta"
+    "Assets/World/Generated/Textures/${_}_n.png"
+    "Assets/World/Generated/Textures/${_}_n.png.meta"
+})
 
 function Invoke-Git {
     param([Parameter(Mandatory)][string[]] $Arguments)
@@ -50,8 +61,7 @@ function Current-Branch {
 }
 
 function Allowed-PendingChanges {
-    # Accept only unstaged modifications to the exact generated assets. No source,
-    # scene, package, third-party, untracked or staged work can be silently committed.
+    # Accept only unstaged modifications to exact generated assets or new packed maps.
     $status = @(Invoke-Git -Arguments @('-c', 'core.quotePath=false', 'status', '--porcelain=v1', '--untracked-files=all'))
     $paths = @()
     $unexpected = @()
@@ -59,13 +69,15 @@ function Allowed-PendingChanges {
         if ($line -cmatch '^ M (.+)$' -and $Generated -ccontains $Matches[1]) {
             $paths += $Matches[1]
         }
+        elseif ($line -cmatch '^\?\? (.+)$' -and $NewMaps -ccontains $Matches[1]) {
+            $paths += $Matches[1]
+        }
         else {
             $unexpected += $line
         }
     }
-    
-    
-    return $paths
+    if ($unexpected.Count -gt 0) { throw ('Unexpected working tree changes: ' + ($unexpected -join '; ')) }
+    return @($paths | Sort-Object)
 }
 
 function Assert-EditorClosed {
@@ -224,7 +236,7 @@ try {
     )
     $playXml = Join-Path $LogRoot 'playmode.xml'
     Invoke-UnityBatch -Name 'playmode' -Arguments @('-runTests', '-testPlatform', 'playmode', '-assemblyNames', 'Covenant.Weathering.PlayModeTests', '-testResults', $playXml)
-    Assert-NUnitResults -Path $playXml -Expected @('WorldWeatheringSmokeTests.AssembledWorldInstallsWeatheringAndKeepsLowTierCleanOfAirborneDust')
+    Assert-NUnitResults -Path $playXml -Expected @('WorldWeatheringSmokeTests.AssembledWorldInstallsWeatheringAndKeepsLowTierCleanOfAirborneDust', 'WorldWeatheringSmokeTests.HearthspirePopulationWalksOnNavigableGroundAndLightingHasContrast')
 
     Current-Branch
     if (@(Invoke-Git -Arguments @('rev-parse', 'HEAD'))[0] -cne $RunHead) { throw 'HEAD changed during verification; rerun.' }
@@ -238,6 +250,7 @@ try {
     Write-Host ''
     Write-Host 'AUTOMATED VERIFICATION PASSED. Opening GameWorld for your visual review.' -ForegroundColor Green
     Write-Host 'In Play Mode: inspect Hearthspire and a river/harbour settlement on Low and High quality.'
+    Write-Host 'Verify physical material relief, foot planting, purposeful NPC travel, forge light, shaded walls and day/night contrast.'
     Write-Host 'Verify mud, moss, grime, raised foliage, grounded leaves/pebbles, and high-only dry-wind sand/dust.'
     Write-Host 'Check there are no magenta shaders or new console errors. Rain should suppress airborne dust.'
     Write-Host 'Do not save scene/source/quality-setting changes. Close Unity when finished.'
@@ -278,7 +291,7 @@ try {
         Write-Host 'Verified generated asset changes:'
         Invoke-Git -Arguments (@('diff', '--stat', '--') + $changed) | Out-Host
         Invoke-Git -Arguments (@('add', '--') + $changed) | Out-Host
-        Invoke-Git -Arguments @('commit', '-m', 'Bake and locally verify lived-in world weathering') | Out-Host
+        Invoke-Git -Arguments @('commit', '-m', 'Bake and locally verify lived-in world physical materials') | Out-Host
     }
     else {
         Write-Host 'No generated asset changes; publishing the verified branch head.'

@@ -81,6 +81,16 @@ namespace Covenant.Weathering
             material.SetFloat("_Grime", wear.x);
             material.SetFloat("_Moss", wear.y);
             material.SetFloat("_Vines", wear.z);
+            float roughness = material.name switch
+            {
+                "marble" => .56f, "slate" or "blueslate" or "greentile" => .68f,
+                "timber" or "darktimber" => .81f, "thatch" or "charred" => .96f,
+                "terracotta" => .8f, "plaster" or "whitewash" or "ochre" => .91f, _ => .86f
+            };
+            material.SetFloat("_Roughness", roughness);
+            material.SetFloat("_MicroStrength", material.name is "marble" or "greentile" ? .22f : .55f);
+            material.SetFloat("_UseSurfaceMask", material.GetTexture("_SurfaceMask") != null
+                && material.GetTexture("_SurfaceMask").name == material.name + "_pbr" ? 1 : 0);
             material.enableInstancing = true;
             return true;
         }

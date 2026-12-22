@@ -1,5 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
+using UnityEngine.AI;
 using Covenant.Weathering;
 using NUnit.Framework;
 using UnityEngine;
@@ -71,6 +73,68 @@ public sealed class WorldWeatheringSmokeTests
             QualitySettings.SetQualityLevel(previousQuality,true);
             if (reviewCamera != null) { reviewCamera.tag = "Untagged"; Object.Destroy(reviewCamera); }
             foreach(Camera camera in originalMainCameras) if(camera != null) camera.tag = "MainCamera";
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator HearthspirePopulationWalksOnNavigableGroundAndLightingHasContrast()
+    {
+        int previousQuality=QualitySettings.GetQualityLevel();
+        GameObject reviewCamera=null;
+        var originalMainCameras=new List<Camera>();
+        try
+        {
+            var load=SceneManager.LoadSceneAsync("GameWorld",LoadSceneMode.Single);
+            Assert.NotNull(load);yield return load;
+            var world=GameObject.Find("Trivium World");
+            var people=GameObject.Find("Trivium People");
+            Assert.NotNull(world);Assert.NotNull(people,"Authored population missing.");
+            var market=world.transform.Find("C01 Ember hearth-clans/Hearthspire (Ember city)/Market arch");
+            Assert.NotNull(market);
+            foreach(var cam in Object.FindObjectsByType<Camera>(FindObjectsInactive.Exclude,FindObjectsSortMode.None))
+                if(cam.CompareTag("MainCamera")){originalMainCameras.Add(cam);cam.tag="Untagged";}
+            reviewCamera=new GameObject("Life test camera"){tag="MainCamera"};
+            reviewCamera.AddComponent<Camera>();
+            reviewCamera.transform.position=market.position+new Vector3(0,3,-8);
+            reviewCamera.transform.LookAt(market.position+Vector3.up);
+            int medium=System.Array.IndexOf(QualitySettings.names,"Medium");
+            Assert.GreaterOrEqual(medium,0);QualitySettings.SetQualityLevel(medium,true);
+
+            // Population is in Assembly-CSharp (UMA package dependency); this assembly checks the real scene
+            // components by their public contract rather than creating fake stand-ins.
+            bool Flag(MonoBehaviour component,string property)=>
+                component.GetType().GetProperty(property)?.GetValue(component) is bool b && b;
+            MonoBehaviour[] ready=System.Array.Empty<MonoBehaviour>();
+            float deadline=Time.realtimeSinceStartup+45;
+            while(Time.realtimeSinceStartup<deadline)
+            {
+                ready=people.GetComponentsInChildren<MonoBehaviour>(false)
+                    .Where(b=>b!=null && b.GetType().Name=="PopulationLife" && Flag(b,"HasLocomotion") && Flag(b,"HasRoutine")).ToArray();
+                if(ready.Length>=3)break;
+                yield return null;
+            }
+            Assert.GreaterOrEqual(ready.Length,3,"Hearthspire inhabitants did not receive locomotion and reachable routines. Check local UMA controller clips and NavMesh.");
+            Assert.That(ready.Any(n=>NavMesh.SamplePosition(n.transform.position,out _,2,NavMesh.AllAreas)),
+                "No active inhabitants on a navigation mesh.");
+            var positions=ready.ToDictionary(n=>n,n=>n.transform.position);
+            yield return new WaitForSecondsRealtime(6);
+            int moving=ready.Count(n=>n!=null && n.gameObject.activeInHierarchy
+                && Vector3.Distance(n.transform.position,positions[n])>1.0f);
+            Assert.GreaterOrEqual(moving,1,"No resident travelled at least one metre; the world still behaves like a line-up.");
+
+            Assert.NotNull(world.GetComponent<WorldLighting>(),"Runtime lighting did not install.");
+            Assert.AreEqual(ColorSpace.Linear,QualitySettings.activeColorSpace,"Linear lighting is required.");
+            Assert.NotNull(RenderSettings.sun);
+            Assert.AreNotEqual(LightShadows.None,RenderSettings.sun.shadows);
+            Assert.Greater(RenderSettings.ambientSkyColor.grayscale,RenderSettings.ambientGroundColor.grayscale,
+                "Expected differentiated sky and ground fill.");
+            Assert.GreaterOrEqual(world.GetComponentsInChildren<Light>(true).Count(l=>l.name.StartsWith("Pooled settlement light")),2);
+        }
+        finally
+        {
+            QualitySettings.SetQualityLevel(previousQuality,true);
+            if(reviewCamera!=null){reviewCamera.tag="Untagged";Object.Destroy(reviewCamera);}
+            foreach(var cam in originalMainCameras)if(cam!=null)cam.tag="MainCamera";
         }
     }
 }

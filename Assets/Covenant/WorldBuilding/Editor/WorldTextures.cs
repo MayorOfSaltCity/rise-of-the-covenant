@@ -11,6 +11,7 @@ namespace Covenant.WorldBuilding
     public static class WorldTextures
     {
         const int Size = 512;
+        public const int PhysicalSize = 1024;
         delegate (Color color, float height) Pattern(float u, float v);
 
         static string folder;
@@ -78,6 +79,15 @@ namespace Covenant.WorldBuilding
             Ground(root, "soil", 6f, Furrows(Hex("6d5033"), Hex("82793c"), 34));
             Ground(root, "dirt", 4f, Grain(Hex("91765189"), Hex("6b5437"), 16, 35));
             Ground(root, "paving", 3f, WornPaving());
+            var physicalShader=Resources.Load<Shader>("CovenantBuildingWear");
+            if(physicalShader!=null && physicalShader.isSupported)
+            {
+                BakePhysicalSurfaces(root,physicalShader);
+                var (pavingAlbedo,pavingNormal,_)=BakePhysical("ground_paving",WornPaving(),1.5f,.87f,false);
+                layers["paving"].diffuseTexture=pavingAlbedo;
+                layers["paving"].normalMapTexture=pavingNormal;
+                EditorUtility.SetDirty(layers["paving"]);
+            }
             AssetDatabase.SaveAssets();
         }
 
@@ -97,6 +107,7 @@ namespace Covenant.WorldBuilding
                 Debug.LogError("Covenant weathering: building weathering shader unavailable.");
                 return;
             }
+            BakePhysicalSurfaces(root, shader);
             int count = 0;
             foreach (string guid in AssetDatabase.FindAssets("t:Material", new[] { root + "/Materials" }))
             {
@@ -110,13 +121,94 @@ namespace Covenant.WorldBuilding
             {
                 // Reuse the original names, preserving texture GUIDs and every terrain reference.
                 folder = root + "/Textures";
-                var (albedo, normal) = Bake("ground_paving", WornPaving(), 1.5f, false);
+                var (albedo, normal, _) = BakePhysical("ground_paving", WornPaving(), 1.5f, .87f, false);
                 paving.diffuseTexture = albedo;
                 paving.normalMapTexture = normal;
                 EditorUtility.SetDirty(paving);
             }
             AssetDatabase.SaveAssets();
             Debug.Log($"Covenant weathering: {count} building materials and paving updated, without moving the world.");
+        }
+
+        // Upgrade the existing material assets by name, preserving GUIDs and mesh references.
+        // These are deterministic synthetic PBR maps, not photographic scans; importing verified artist-authored maps remains supported.
+        static void BakePhysicalSurfaces(string root, Shader shader)
+        {
+            folder = root + "/Textures";
+            void BakeOne(string path,string key,float metres,float smoothness,float relief,Pattern pattern)
+            {
+                var material=AssetDatabase.LoadAssetAtPath<Material>(path+"/Materials/"+key+".mat");
+                if(material==null)throw new InvalidOperationException("Missing authored material "+key);
+                WorldWearPolicy.Configure(material,shader);
+                var (albedo,normal,mask)=BakePhysical(key,pattern,relief,material.GetFloat("_Roughness"),true);
+                material.SetTexture("_MainTex",albedo);
+                material.SetTexture("_BumpMap",normal);
+                material.SetTexture("_SurfaceMask",mask);
+                material.SetFloat("_UseSurfaceMask",1);
+                EditorUtility.SetDirty(material);
+            }
+            BakeOne(root, "ashlar", 4f, .1f, 2.5f, Masonry(8, 5, Hex("8d8272"), Hex("4a4239"), 1));
+            BakeOne(root, "basalt", 4f, .15f, 3f, Masonry(7, 4, Hex("46403d"), Hex("1f1b1a"), 2));
+            BakeOne(root, "sandstone", 4f, .08f, 2f, Masonry(9, 5, Hex("c8a878"), Hex("8d714c"), 3));
+            BakeOne(root, "marble", 5f, .35f, 1f, Masonry(5, 3, Hex("ddd8cc"), Hex("a8a295"), 4));
+            BakeOne(root, "brick", 2.5f, .08f, 2f, Masonry(14, 7, Hex("8e4535"), Hex("b5a392"), 5));
+            BakeOne(root, "ruinstone", 4f, .05f, 3f, Mossy(Masonry(6, 4, Hex("8a8676"), Hex("45463a"), 6)));
+            BakeOne(root, "cobble", 3f, .18f, 3f, Cobble(11, Hex("807668"), Hex("39342d"), 7));
+            BakeOne(root, "plaster", 4f, .05f, .6f, Grain(Hex("c3ad88"), Hex("a48d69"), 8, 8));
+            BakeOne(root, "whitewash", 4f, .08f, .5f, Grain(Hex("e4ded0"), Hex("c4bcaa"), 6, 9));
+            BakeOne(root, "ochre", 4f, .05f, .6f, Grain(Hex("b98a4e"), Hex("936b3a"), 8, 10));
+            BakeOne(root, "timber", 2f, .15f, 1.5f, Planks(8, Hex("5c3f29"), 11));
+            BakeOne(root, "darktimber", 2f, .2f, 1.5f, Planks(8, Hex("35251b"), 12));
+            BakeOne(root, "charred", 2f, .05f, 2f, Planks(6, Hex("1c1917"), 13));
+            BakeOne(root, "slate", 3f, .25f, 2.5f, Shingles(10, 9, Hex("45474f"), false, 14));
+            BakeOne(root, "blueslate", 3f, .35f, 2.5f, Shingles(10, 9, Hex("2f466b"), false, 15));
+            BakeOne(root, "terracotta", 3f, .2f, 3f, Shingles(8, 12, Hex("b35b38"), true, 16));
+            BakeOne(root, "greentile", 3f, .35f, 3f, Shingles(8, 12, Hex("3f7168"), true, 17));
+            BakeOne(root, "thatch", 2.5f, .02f, 2.5f, Thatch(Hex("a58a4f"), 18));
+        }
+
+        static (Texture2D albedo,Texture2D normal,Texture2D mask) BakePhysical(string key,Pattern pattern,float relief,float roughness,bool packed)
+        {
+            int size=PhysicalSize, count=size*size;
+            var colors=new Color[count];var height=new float[count];
+            var normals=new Color[count];var masks=packed?new Color[count]:null;
+            int salt=0;unchecked{foreach(char ch in key)salt=salt*31+ch;}
+            bool timber=key.Contains("timber")||key=="charred";
+            for(int y=0;y<size;y++)for(int x=0;x<size;x++)
+            {
+                float u=(x+.5f)/size,v=(y+.5f)/size;
+                var (color,h)=pattern(u,v);
+                // Fine grain and coarse erosion are decorrelated from stone/block IDs and remain tileable.
+                float fine=Noise(u,v,timber?320:192,timber?24:192,salt+21);
+                float grain=Noise(u,v,timber?74:72,timber?8:72,salt+22);
+                float pit=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.63f,.94f,fine*.7f+grain*.3f));
+                float stain=Fbm(u,v,7,salt+23);
+                float heightDetail=(fine-.5f)*.045f+(grain-.5f)*.085f-pit*.09f;
+                int i=y*size+x;
+                height[i]=Mathf.Clamp01(h+heightDetail);
+                colors[i]=Shade(color,Mathf.Lerp(.86f,1.13f,stain)*Mathf.Lerp(.91f,1.08f,fine)*(1-pit*.15f));
+            }
+            for(int y=0;y<size;y++)for(int x=0;x<size;x++)
+            {
+                int i=y*size+x;float here=height[i];
+                float left=height[y*size+Wrap(x-1,size)],right=height[y*size+Wrap(x+1,size)];
+                float bottom=height[Wrap(y-1,size)*size+x],top=height[Wrap(y+1,size)*size+x];
+                float strength=relief*size/512f;
+                var n=new Vector3(-(right-left)*strength,-(top-bottom)*strength,1).normalized;
+                normals[i]=new Color(n.x*.5f+.5f,n.y*.5f+.5f,n.z*.5f+.5f,1);
+                if(packed)
+                {
+                    // Cavity estimate from local raised neighbours, with broad depression from the height field.
+                    const int r=5;
+                    float horizon=(height[y*size+Wrap(x-r,size)]+height[y*size+Wrap(x+r,size)]
+                        +height[Wrap(y-r,size)*size+x]+height[Wrap(y+r,size)*size+x])*.25f;
+                    float occlusion=Mathf.Clamp(1-Mathf.Max(0,horizon-here)*.8f-(1-here)*.16f,.45f,1);
+                    float surfaceRoughness=Mathf.Clamp01(roughness+(1-here)*.12f+(Mathf.Abs(right-left)+Mathf.Abs(top-bottom))*.22f-.055f);
+                    masks[i]=new Color(surfaceRoughness,occlusion,here,1);
+                }
+            }
+            return (Save(key,colors,false,false,size),Save(key+"_n",normals,true,false,size),
+                packed?Save(key+"_pbr",masks,false,false,size,true):null);
         }
 
         static Pattern WornPaving()
@@ -317,9 +409,9 @@ namespace Covenant.WorldBuilding
             material.mainTextureScale = Vector2.one;
         }
 
-        static Texture2D Save(string name, Color[] pixels, bool normal, bool clamp)
+        static Texture2D Save(string name, Color[] pixels, bool normal, bool clamp, int size=Size, bool linear=false)
         {
-            var texture = new Texture2D(Size, Size, TextureFormat.RGBA32, false);
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false, linear || normal);
             texture.SetPixels(pixels);
             var path = folder + "/" + name + ".png";
             File.WriteAllBytes(path, texture.EncodeToPNG());
@@ -328,8 +420,12 @@ namespace Covenant.WorldBuilding
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             importer.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
             importer.wrapMode = clamp ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
-            importer.anisoLevel = 4;
-            importer.maxTextureSize = Size;
+            importer.sRGBTexture = !normal && !linear;
+            importer.anisoLevel = size > Size ? 8 : 4;
+            importer.maxTextureSize = size;
+            var platform=importer.GetDefaultPlatformTextureSettings();
+            platform.maxTextureSize=size;
+            importer.SetPlatformTextureSettings(platform);
             importer.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }

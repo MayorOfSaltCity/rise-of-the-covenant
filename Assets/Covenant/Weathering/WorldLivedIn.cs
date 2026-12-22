@@ -56,6 +56,7 @@ namespace Covenant.Weathering
             {
                 if (root.name != "Trivium World") continue;
                 if (root.GetComponent<WorldLivedIn>() == null) root.AddComponent<WorldLivedIn>();
+                if (root.GetComponent<WorldLighting>() == null) root.AddComponent<WorldLighting>();
                 return;
             }
         }
@@ -127,7 +128,7 @@ namespace Covenant.Weathering
                 for (int i = 0; i < materials.Length; i++)
                 {
                     Material original = materials[i];
-                    if (original == null || !WorldWearPolicy.EligibleMaterial(original.name) || original.shader == shader) continue;
+                    if (original == null || !WorldWearPolicy.EligibleMaterial(original.name)) continue;
                     if (!weathered.TryGetValue(original, out Material worn))
                     {
                         worn = Own(new Material(original) { name = original.name });

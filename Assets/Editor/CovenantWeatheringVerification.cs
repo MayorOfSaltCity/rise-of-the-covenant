@@ -39,6 +39,7 @@ public static class CovenantWeatheringVerification
                 Require(!ShaderUtil.ShaderHasError(shader), "Shader compile error: " + key);
             }
 
+            Require(PlayerSettings.colorSpace == ColorSpace.Linear, "World rendering must use Linear colour space.");
             var scene = EditorSceneManager.OpenScene(WorldScene, OpenSceneMode.Single);
             var world = scene.GetRootGameObjects().SingleOrDefault(g => g.name == "Trivium World");
             Require(world != null, "Assembled Trivium World root missing.");
@@ -68,7 +69,11 @@ public static class CovenantWeatheringVerification
                 Require(material != null && material.shader == buildingShader, "Weathering shader not assigned: " + name);
                 Require(material.GetTexture("_MainTex") != null && material.GetTexture("_BumpMap") != null,
                     "Weathering lost original texture references: " + name);
-                foreach (string property in new[] {"_Grime","_Moss","_Vines"})
+                Require(material.GetTexture("_SurfaceMask") != null && material.GetFloat("_UseSurfaceMask") == 1, "Missing packed physical maps: " + name);
+                Require(material.GetTexture("_MainTex").width == WorldTextures.PhysicalSize && material.GetTexture("_BumpMap").width == WorldTextures.PhysicalSize && material.GetTexture("_SurfaceMask").width == WorldTextures.PhysicalSize, "Incorrect physical texture size: " + name);
+                var maskImporter = AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(material.GetTexture("_SurfaceMask"))) as TextureImporter;
+                Require(maskImporter != null && !maskImporter.sRGBTexture, "Packed surface map must be linear: " + name);
+                foreach (string property in new[] {"_Grime","_Moss","_Vines","_Roughness","_MicroStrength"})
                     Require(material.HasProperty(property), "Weathering property missing: " + name + "/" + property);
             }
 
@@ -77,7 +82,7 @@ public static class CovenantWeatheringVerification
             Require(originalLayerGuid == AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(paving)), "Paving layer GUID changed.");
             Require(originalAlbedoGuid == AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(paving.diffuseTexture)), "Paving albedo GUID changed.");
             Require(originalNormalGuid == AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(paving.normalMapTexture)), "Paving normal GUID changed.");
-            Require(paving.diffuseTexture.width == 512 && paving.diffuseTexture.height == 512, "Paving texture has unexpected dimensions.");
+            Require(paving.diffuseTexture.width == WorldTextures.PhysicalSize && paving.diffuseTexture.height == WorldTextures.PhysicalSize, "Paving texture has unexpected dimensions.");
             Require(!scene.isDirty, "Unexpected scene modification. Scene has not been saved.");
             AssetDatabase.SaveAssets();
             Directory.CreateDirectory(Path.GetDirectoryName(receipt));

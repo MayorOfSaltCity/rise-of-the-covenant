@@ -47,6 +47,47 @@ Medium and High quality. Confirm that the world stays weathered at Low,
 airborne sand/dust appear only at High in dry wind, and rain suppresses them.
 Profile CPU, GPU and overdraw on actual target mobile devices before release.
 
+## Vertical slice: Hearthspire physical materials and living population
+
+The current quality pass preserves the authored settlements and UMA characters.
+On opening GameWorld in Play Mode, the population streamer builds a bounded
+near-camera NavMesh asynchronously from the existing terrain/building colliders.
+Only reachable paths are accepted; no teleporting through buildings. Existing
+NpcRoutine, NpcAutonomy, CharacterActions and CharacterMotion now drive the
+streamed inhabitants. The playable protagonist (CH001) is left alone. The
+population generator records occupation and landmark metadata when repopulated;
+old scenes use known story-cast metadata and settlement-based background
+fallbacks. Do not repopulate solely to try this pass.
+
+The UMA locomotion controller must supply idle and walk clips; the driver selects
+actual clips from the controller, disables root motion and blends according to
+motor velocity. Role-specific task clips are used when present; otherwise NPCs
+use idle poses and small purposeful destination changes. Artist-authored
+occupation performances (including tool props, conversations and foot IK) still
+need dedicated clips/content. This is not a replacement for quest/combat brains.
+
+The Built-in pipeline now uses Linear colour space and runtime WorldLighting;
+the active climate supplies weather and time of day if present. Standalone
+review uses daylight, warm key/cooler ambient fill, fog, and a bounded pool of
+lights at emissive forge/lamp geometry. Medium and High retain directional
+shadows; the light pool is capped by actual quality and adaptive performance.
+No URP migration, light probe bake or screen-space AO has been performed.
+
+Run **Covenant > World > Apply Surface Weathering** to bake 1024-square albedo,
+normal and linear packed roughness/AO/height maps for 18 existing architecture
+materials and higher-resolution paving while retaining texture/material GUIDs.
+The textures are upgraded deterministic synthetic maps, not photographic PBR
+scans. Existing scene materials also get immediate shader-side relief, cavity
+and weather response before this bake. The bake creates exact named `*_pbr.png`
+assets and metas; the verification script fingerprints and allowlists these.
+The scene itself is neither regenerated nor saved.
+
+The acceptance target is a walking review of Hearthspire at Medium and High:
+NPCs take actual routes, animate and pause at plausible destinations; sunlight
+sculpts the architecture; materials retain believable detail at street distance.
+Test on target devices and supply real art-directed textures and occupation
+animations before considering the slice production-ready.
+
 ## Local verification and publishing (PowerShell)
 
 Close Unity, including any instance that has this checkout open. Restore the
@@ -62,9 +103,9 @@ git pull --ff-only origin feature/lived-in-world
 
 If the Hub installation is elsewhere, pass `-UnityPath 'C:\path\to\Unity.exe'`.
 The script uses the exact editor version in ProjectSettings, validates shaders
-with graphics enabled, bakes the existing paving without altering the scene,
+with graphics enabled, bakes physical architecture maps and paving without altering the scene,
 runs all six core specification projects and all Unity Edit Mode tests, and
-requires the real GameWorld Play Mode smoke test to pass. Logs and NUnit XML
+requires the real GameWorld weathering and population/lighting Play Mode smoke tests to pass. Logs and NUnit XML
 remain under ignored `Logs/LivedInVerification/<timestamp>/`.
 
 After the automated gate passes, Unity opens GameWorld for visual inspection.

@@ -1,0 +1,80 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.AI;
+
+/// <summary>One asynchronous, camera-local navigation mesh. Only authored world colliders
+/// contribute; UMA bodies, weather debris and the player never become static obstacles.</summary>
+public sealed class PopulationNavigation : MonoBehaviour
+{
+    const float BuildRadius = 120f, MoveThreshold = 42f;
+    readonly List<NavMeshBuildSource> sources = new();
+    readonly List<NavMeshBuildMarkup> markups = new();
+    Transform world;
+    NavMeshData active, pending;
+    NavMeshDataInstance instance;
+    AsyncOperation operation;
+    Vector3 target, builtAt;
+    bool hasCentre, disposed;
+    public bool Ready => instance.valid;
+    public Transform World => world;
+    public int Revision { get; private set; }
+
+    public void Track(Vector3 position)
+    {
+        if (disposed || operation != null || (hasCentre && HorizontalDistance(position,builtAt) < MoveThreshold)) return;
+        if (world == null)
+        {
+            var root = GameObject.Find("Trivium World");
+            if (root == null) return;
+            world = root.transform;
+        }
+        if (NavMesh.GetSettingsCount() == 0) return;
+        target = new Vector3(position.x, 90, position.z);
+        var bounds = new Bounds(target, new Vector3(BuildRadius*2, 240, BuildRadius*2));
+        sources.Clear();
+        NavMeshBuilder.CollectSources(bounds, ~0, NavMeshCollectGeometry.PhysicsColliders, 0, markups, sources);
+        sources.RemoveAll(s => s.component == null || !s.component.transform.IsChildOf(world));
+        if (sources.Count == 0) return;
+        var settings = NavMesh.GetSettingsByIndex(0);
+        settings.overrideTileSize = true;
+        settings.tileSize = 128;
+        pending = new NavMeshData(settings.agentTypeID);
+        operation = NavMeshBuilder.UpdateNavMeshDataAsync(pending, settings, sources, bounds);
+        operation.completed += Finished;
+    }
+
+    void Finished(AsyncOperation _)
+    {
+        operation = null;
+        if (disposed) { if (pending != null) Destroy(pending); return; }
+        if (instance.valid) instance.Remove();
+        if (active != null) Destroy(active);
+        active = pending; pending = null;
+        instance = NavMesh.AddNavMeshData(active);
+        builtAt = target; hasCentre = true; Revision++;
+    }
+
+    static float HorizontalDistance(Vector3 a, Vector3 b)
+    { a.y = b.y = 0; return Vector3.Distance(a,b); }
+
+    public bool TryReachable(Vector3 from, Vector3 desired, out Vector3 destination)
+    {
+        destination = default;
+        if (!Ready || !NavMesh.SamplePosition(from,out var start,1.8f,NavMesh.AllAreas)) return false;
+        if (!Physics.Raycast(desired + Vector3.up*8, Vector3.down,out var floor, 35,~0,QueryTriggerInteraction.Ignore)
+            || !floor.collider.transform.IsChildOf(world) || floor.point.y < 18.4f || floor.normal.y < .75f) return false;
+        if (!NavMesh.SamplePosition(floor.point, out var end, 1.5f, NavMesh.AllAreas) || Mathf.Abs(end.position.y-floor.point.y) > .7f) return false;
+        var path = new NavMeshPath();
+        if (!NavMesh.CalculatePath(start.position,end.position,NavMesh.AllAreas,path) || path.status != NavMeshPathStatus.PathComplete) return false;
+        destination = end.position; return true;
+    }
+
+    void OnDestroy()
+    {
+        disposed = true;
+        if (instance.valid) instance.Remove();
+        if (active != null) Destroy(active);
+        if (operation == null && pending != null) Destroy(pending);
+        // A running build owns its data until Finished; the completion handler disposes it.
+    }
+}
