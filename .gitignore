@@ -11,6 +11,18 @@
 /[Aa]ssets/StreamingAssets/aa/
 /[Aa]ssets/StreamingAssets/aa.meta
 
+# Locally imported third-party packages (restore separately; see README).
+/Assets/UMA/
+/Assets/UMA.meta
+/Assets/FantasyGarment/
+/Assets/FantasyGarment.meta
+/Assets/Synty/
+/Assets/Synty.meta
+/Assets/Standard Assets/
+/Assets/Standard Assets.meta
+/Assets/DownloadCache/
+/Assets/DownloadCache.meta
+
 # C# / IDE generated files
 **/[Bb]in/
 **/[Oo]bj/

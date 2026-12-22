@@ -1,0 +1,13 @@
+{
+  "width": 3072,
+  "length": 2048,
+  "height_scale": 180,
+  "sea_level": 18,
+  "resolution": [
+    1537,
+    1025
+  ],
+  "tile_resolution": 257,
+  "encoding": "unsigned 16-bit little endian, rows south to north",
+  "walkable_slope_degrees": 25
+}

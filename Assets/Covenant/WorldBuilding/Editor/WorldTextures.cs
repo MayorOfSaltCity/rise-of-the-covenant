@@ -1,0 +1,366 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+namespace Covenant.WorldBuilding
+{
+    /// <summary>Generates the tileable textures and materials used by the world.</summary>
+    public static class WorldTextures
+    {
+        const int Size = 512;
+        delegate (Color color, float height) Pattern(float u, float v);
+
+        static string folder;
+        static readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
+        static readonly Dictionary<string, TerrainLayer> layers = new Dictionary<string, TerrainLayer>();
+
+        public static Material Mat(string key) => materials[key];
+        public static TerrainLayer Layer(string key) => layers[key];
+
+        public static void Build(string root)
+        {
+            folder = root + "/Textures";
+            Directory.CreateDirectory(folder);
+            Directory.CreateDirectory(root + "/Materials");
+            Directory.CreateDirectory(root + "/Layers");
+            AssetDatabase.Refresh();
+            materials.Clear();
+            layers.Clear();
+
+            // Masonry
+            Surface(root, "ashlar", 4f, .1f, 2.5f, Masonry(8, 5, Hex("8d8272"), Hex("4a4239"), 1));
+            Surface(root, "basalt", 4f, .15f, 3f, Masonry(7, 4, Hex("46403d"), Hex("1f1b1a"), 2));
+            Surface(root, "sandstone", 4f, .08f, 2f, Masonry(9, 5, Hex("c8a878"), Hex("8d714c"), 3));
+            Surface(root, "marble", 5f, .35f, 1f, Masonry(5, 3, Hex("ddd8cc"), Hex("a8a295"), 4));
+            Surface(root, "brick", 2.5f, .08f, 2f, Masonry(14, 7, Hex("8e4535"), Hex("b5a392"), 5));
+            Surface(root, "ruinstone", 4f, .05f, 3f, Mossy(Masonry(6, 4, Hex("8a8676"), Hex("45463a"), 6)));
+            Surface(root, "cobble", 3f, .18f, 3f, Cobble(11, Hex("807668"), Hex("39342d"), 7));
+            // Walls and timber
+            Surface(root, "plaster", 4f, .05f, .6f, Grain(Hex("c3ad88"), Hex("a48d69"), 8, 8));
+            Surface(root, "whitewash", 4f, .08f, .5f, Grain(Hex("e4ded0"), Hex("c4bcaa"), 6, 9));
+            Surface(root, "ochre", 4f, .05f, .6f, Grain(Hex("b98a4e"), Hex("936b3a"), 8, 10));
+            Surface(root, "timber", 2f, .15f, 1.5f, Planks(8, Hex("5c3f29"), 11));
+            Surface(root, "darktimber", 2f, .2f, 1.5f, Planks(8, Hex("35251b"), 12));
+            Surface(root, "charred", 2f, .05f, 2f, Planks(6, Hex("1c1917"), 13));
+            // Roofs
+            Surface(root, "slate", 3f, .25f, 2.5f, Shingles(10, 9, Hex("45474f"), false, 14));
+            Surface(root, "blueslate", 3f, .35f, 2.5f, Shingles(10, 9, Hex("2f466b"), false, 15));
+            Surface(root, "terracotta", 3f, .2f, 3f, Shingles(8, 12, Hex("b35b38"), true, 16));
+            Surface(root, "greentile", 3f, .35f, 3f, Shingles(8, 12, Hex("3f7168"), true, 17));
+            Surface(root, "thatch", 2.5f, .02f, 2.5f, Thatch(Hex("a58a4f"), 18));
+            // Details
+            Surface(root, "bronze", 2f, .6f, .5f, Grain(Hex("9a6b35"), Hex("5d4a2c"), 6, 19), .8f);
+            Surface(root, "gilt", 2f, .75f, .3f, Grain(Hex("d7ae4a"), Hex("a67f2c"), 6, 20), .9f);
+            Surface(root, "iron", 2f, .45f, .8f, Grain(Hex("3c3c3e"), Hex("232325"), 16, 21), .7f);
+            Surface(root, "glass", 2f, .8f, .2f, Grain(Hex("1b2730"), Hex("10181f"), 4, 22));
+            Surface(root, "crops", 4f, .02f, 3f, Furrows(Hex("7a5c38"), Hex("7f9a3a"), 23));
+            Surface(root, "cloth_red", 2f, .05f, .7f, Weave(Hex("8c2a24"), 24));
+            Surface(root, "cloth_blue", 2f, .05f, .7f, Weave(Hex("2c5d7c"), 25));
+            Surface(root, "cloth_ochre", 2f, .05f, .7f, Weave(Hex("b58a35"), 26));
+            Glow("fire", Hex("ff8a24"), 2.2f, root);
+            Glow("lamp", Hex("ffc56a"), 1.3f, root);
+
+            Banner(root, "banner_ember", Hex("7c1f1c"), Hammers);
+            Banner(root, "banner_river", Hex("1f5f5a"), Drop);
+            Banner(root, "banner_strait", Hex("243f70"), TwinTides);
+            Banner(root, "banner_highland", Hex("4b2a66"), SunStar);
+            Banner(root, "banner_free", Hex("9a6425"), Flame);
+            Water(root, "sea", new Color(.07f, .25f, .34f, .88f), 14f);
+            Water(root, "river", new Color(.14f, .36f, .39f, .8f), 7f);
+
+            Ground(root, "grass", 6f, Grain(Hex("6f8245"), Hex("4c602e"), 8, 30));
+            Ground(root, "sand", 5f, Grain(Hex("cdb783"), Hex("ad9663"), 24, 31));
+            Ground(root, "rock", 12f, Grain(Hex("857b6e"), Hex("524a43"), 5, 32));
+            Ground(root, "ash", 9f, Grain(Hex("514944"), Hex("2a2523"), 7, 33));
+            Ground(root, "soil", 6f, Furrows(Hex("6d5033"), Hex("82793c"), 34));
+            Ground(root, "dirt", 4f, Grain(Hex("91765189"), Hex("6b5437"), 16, 35));
+            Ground(root, "paving", 3f, Cobble(11, Hex("877d6e"), Hex("443e36"), 36));
+            AssetDatabase.SaveAssets();
+        }
+
+        static Color Hex(string hex)
+        {
+            ColorUtility.TryParseHtmlString("#" + hex.Substring(0, 6), out var color);
+            return color;
+        }
+
+        static float Hash(int x, int y, int seed)
+        {
+            unchecked
+            {
+                uint h = (uint)(x * 374761393 + y * 668265263 + seed * 1442695041);
+                h = (h ^ (h >> 13)) * 1274126177u;
+                return ((h ^ (h >> 16)) & 0xffffff) / 16777215f;
+            }
+        }
+
+        static int Wrap(int i, int period) => (i % period + period) % period;
+
+        static float Noise(float u, float v, int px, int py, int seed)
+        {
+            float x = u * px, y = v * py;
+            int ix = Mathf.FloorToInt(x), iy = Mathf.FloorToInt(y);
+            float fx = Mathf.SmoothStep(0, 1, x - ix), fy = Mathf.SmoothStep(0, 1, y - iy);
+            float a = Hash(Wrap(ix, px), Wrap(iy, py), seed), b = Hash(Wrap(ix + 1, px), Wrap(iy, py), seed);
+            float c = Hash(Wrap(ix, px), Wrap(iy + 1, py), seed), d = Hash(Wrap(ix + 1, px), Wrap(iy + 1, py), seed);
+            return Mathf.Lerp(Mathf.Lerp(a, b, fx), Mathf.Lerp(c, d, fx), fy);
+        }
+
+        static float Fbm(float u, float v, int period, int seed)
+        {
+            float sum = 0, amp = .5f;
+            for (int o = 0; o < 5; o++, period *= 2, amp *= .5f) sum += Noise(u, v, period, period, seed + o) * amp;
+            return sum / .96875f;
+        }
+
+        static Color Shade(Color c, float f) => new Color(c.r * f, c.g * f, c.b * f, 1);
+
+        static Pattern Grain(Color light, Color dark, int period, int seed) => (u, v) =>
+        {
+            float n = Fbm(u, v, period, seed), speck = Hash((int)(u * Size), (int)(v * Size), seed + 9);
+            return (Shade(Color.Lerp(dark, light, Mathf.InverseLerp(.28f, .72f, n)), .92f + speck * .16f), n + speck * .08f);
+        };
+
+        static Pattern Masonry(int rows, int cols, Color stone, Color mortar, int seed) => (u, v) =>
+        {
+            float y = v * rows;
+            int row = Mathf.FloorToInt(y);
+            float x = u * cols + (row % 2) * .5f + Hash(Wrap(row, rows), 0, seed) * .2f;
+            int col = Mathf.FloorToInt(x);
+            float wear = Fbm(u, v, 16, seed + 3);
+            float edgeX = Mathf.Min(x - col, 1 - (x - col)) / cols, edgeY = Mathf.Min(y - row, 1 - (y - row)) / rows;
+            float edge = Mathf.Min(edgeX, edgeY) + (wear - .5f) * .012f;
+            float face = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.004f, .016f, edge));
+            float tint = .78f + Hash(Wrap(col, cols), Wrap(row, rows), seed + 1) * .4f;
+            var color = Color.Lerp(Shade(mortar, .85f + wear * .3f), Shade(stone, tint * (.75f + wear * .5f)), face);
+            return (color, face * .8f + wear * .4f);
+        };
+
+        static Pattern Mossy(Pattern inner) => (u, v) =>
+        {
+            var (color, height) = inner(u, v);
+            float moss = Mathf.InverseLerp(.52f, .66f, Fbm(u, v, 5, 91));
+            return (Color.Lerp(color, Hex("4f5e33"), moss * .85f), height + moss * .15f);
+        };
+
+        static Pattern Cobble(int cells, Color stone, Color gap, int seed) => (u, v) =>
+        {
+            float x = u * cells, y = v * cells, f1 = 9, f2 = 9;
+            int ix = Mathf.FloorToInt(x), iy = Mathf.FloorToInt(y), id = 0;
+            for (int j = -1; j <= 1; j++)
+                for (int i = -1; i <= 1; i++)
+                {
+                    int cx = Wrap(ix + i, cells), cy = Wrap(iy + j, cells);
+                    float dx = ix + i + .15f + Hash(cx, cy, seed) * .7f - x;
+                    float dy = iy + j + .15f + Hash(cx, cy, seed + 1) * .7f - y;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    if (d < f1) { f2 = f1; f1 = d; id = cy * cells + cx; }
+                    else if (d < f2) f2 = d;
+                }
+            float wear = Fbm(u, v, 24, seed + 4);
+            float face = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.03f, .2f, f2 - f1));
+            var color = Color.Lerp(Shade(gap, .8f + wear * .4f), Shade(stone, .75f + Hash(id, 0, seed + 2) * .4f + (wear - .5f) * .5f), face);
+            return (color, face * (1 - f1 * .35f) + wear * .15f);
+        };
+
+        static Pattern Planks(int count, Color wood, int seed) => (u, v) =>
+        {
+            float x = u * count;
+            int plank = Mathf.FloorToInt(x);
+            float grain = Noise(u, v, count * 9, 4, seed) * .6f + Noise(u, v, count * 23, 9, seed + 1) * .4f;
+            float groove = Mathf.InverseLerp(0, .07f, Mathf.Min(x - plank, 1 - (x - plank)));
+            float tint = .8f + Hash(Wrap(plank, count), 0, seed) * .35f;
+            return (Shade(wood, tint * (.65f + grain * .7f) * (.45f + .55f * groove)), groove * .7f + grain * .3f);
+        };
+
+        static Pattern Shingles(int rows, int cols, Color tile, bool rounded, int seed) => (u, v) =>
+        {
+            float y = v * rows;
+            int row = Mathf.FloorToInt(y);
+            float x = u * cols + (rounded ? 0 : (row % 2) * .5f);
+            int col = Mathf.FloorToInt(x);
+            float fx = x - col, fy = y - row, wear = Fbm(u, v, 16, seed + 2);
+            float lip = 1 - fy;
+            float profile = rounded ? Mathf.Sin(fx * Mathf.PI) : Mathf.InverseLerp(0, .06f, Mathf.Min(fx, 1 - fx));
+            float shade = (.55f + .45f * Mathf.InverseLerp(0, .25f, fy)) * (.6f + .4f * profile);
+            float tint = .8f + Hash(Wrap(col, cols), Wrap(row, rows), seed) * .35f + (wear - .5f) * .4f;
+            return (Shade(tile, tint * (.45f + .7f * shade)), lip * .6f + profile * .4f);
+        };
+
+        static Pattern Thatch(Color straw, int seed) => (u, v) =>
+        {
+            float strand = Noise(u, v, 160, 12, seed) * .65f + Noise(u, v, 70, 30, seed + 1) * .35f;
+            float layer = Mathf.Repeat(v * 6 + Noise(u, v, 30, 6, seed + 2) * .4f, 1);
+            return (Shade(straw, (.4f + strand * .95f) * (.7f + .3f * layer)), strand * .6f + (1 - layer) * .4f);
+        };
+
+        static Pattern Furrows(Color soil, Color crop, int seed) => (u, v) =>
+        {
+            float ridge = Mathf.Sin(u * Mathf.PI * 16) * .5f + .5f, n = Fbm(u, v, 32, seed);
+            float plant = Mathf.InverseLerp(.45f, .75f, ridge * .55f + n * .6f);
+            return (Shade(Color.Lerp(soil, crop, plant), .7f + n * .6f), ridge * .7f + plant * .3f);
+        };
+
+        static Pattern Weave(Color dye, int seed) => (u, v) =>
+        {
+            float thread = (Mathf.Sin(u * Mathf.PI * 256) * Mathf.Sin(v * Mathf.PI * 256)) * .5f + .5f;
+            float fold = Fbm(u, v, 4, seed);
+            return (Shade(dye, .65f + fold * .55f + thread * .12f), fold + thread * .1f);
+        };
+
+        static float Segment(Vector2 p, float ax, float ay, float bx, float by)
+        {
+            Vector2 a = new Vector2(ax, ay), ab = new Vector2(bx, by) - a;
+            return (p - a - ab * Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude)).magnitude;
+        }
+
+        static bool Hammers(Vector2 p) =>
+            Segment(p, .28f, .3f, .68f, .68f) < .028f || Segment(p, .72f, .3f, .32f, .68f) < .028f ||
+            Segment(p, .6f, .76f, .76f, .6f) < .055f || Segment(p, .4f, .76f, .24f, .6f) < .055f;
+
+        static bool Drop(Vector2 p)
+        {
+            var q = p - new Vector2(.5f, .43f);
+            bool body = q.magnitude < .17f || (q.y > 0 && q.y < .34f && Mathf.Abs(q.x) < .158f * (1 - q.y / .34f) + .004f);
+            return body || (Mathf.Abs(p.y - .18f - Mathf.Sin(p.x * 25) * .025f) < .022f && Mathf.Abs(p.x - .5f) < .3f);
+        }
+
+        static bool TwinTides(Vector2 p)
+        {
+            if (Mathf.Abs(p.x - .5f) > .32f) return false;
+            float wave = Mathf.Sin(p.x * 20) * .06f;
+            return Mathf.Abs(p.y - .6f - wave) < .035f || Mathf.Abs(p.y - .4f + wave) < .035f;
+        }
+
+        static bool SunStar(Vector2 p)
+        {
+            var q = p - new Vector2(.5f, .52f);
+            float r = q.magnitude, a = Mathf.Atan2(q.y, q.x);
+            return r < .11f || (r < .16f + .17f * Mathf.Pow(Mathf.Abs(Mathf.Cos(a * 4)), 8) && r > .135f);
+        }
+
+        static bool Flame(Vector2 p)
+        {
+            var q = p - new Vector2(.5f, .42f);
+            float sway = Mathf.Sin(q.y * 14) * .05f * Mathf.Clamp01(q.y * 5);
+            bool outer = q.magnitude < .18f || (q.y > 0 && q.y < .38f && Mathf.Abs(q.x - sway) < .17f * (1 - q.y / .38f));
+            return outer && !((q - new Vector2(0, -.04f)).magnitude < .075f);
+        }
+
+        static void Banner(string root, string key, Color field, Func<Vector2, bool> emblem)
+        {
+            var cloth = Weave(field, 40);
+            var gold = Weave(Hex("d9b25a"), 41);
+            Pattern pattern = (u, v) =>
+            {
+                bool border = u < .07f || u > .93f || v < .05f || v > .95f;
+                return border || emblem(new Vector2(u, v)) ? gold(u, v) : cloth(u, v);
+            };
+            var material = Surface(root, key, 1f, .05f, .5f, pattern);
+            material.mainTextureScale = Vector2.one;
+        }
+
+        static Texture2D Save(string name, Color[] pixels, bool normal, bool clamp)
+        {
+            var texture = new Texture2D(Size, Size, TextureFormat.RGBA32, false);
+            texture.SetPixels(pixels);
+            var path = folder + "/" + name + ".png";
+            File.WriteAllBytes(path, texture.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(texture);
+            AssetDatabase.ImportAsset(path);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+            importer.wrapMode = clamp ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+            importer.anisoLevel = 4;
+            importer.maxTextureSize = Size;
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        static (Texture2D albedo, Texture2D normal) Bake(string key, Pattern pattern, float relief, bool clamp)
+        {
+            var color = new Color[Size * Size];
+            var height = new float[Size * Size];
+            for (int y = 0; y < Size; y++)
+                for (int x = 0; x < Size; x++)
+                {
+                    var (c, h) = pattern((x + .5f) / Size, (y + .5f) / Size);
+                    c.a = 1;
+                    color[y * Size + x] = c;
+                    height[y * Size + x] = h;
+                }
+            var normals = new Color[Size * Size];
+            for (int y = 0; y < Size; y++)
+                for (int x = 0; x < Size; x++)
+                {
+                    float dx = height[y * Size + Wrap(x + 1, Size)] - height[y * Size + Wrap(x - 1, Size)];
+                    float dy = height[Wrap(y + 1, Size) * Size + x] - height[Wrap(y - 1, Size) * Size + x];
+                    var n = new Vector3(-dx * relief, -dy * relief, 1).normalized;
+                    normals[y * Size + x] = new Color(n.x * .5f + .5f, n.y * .5f + .5f, n.z * .5f + .5f, 1);
+                }
+            return (Save(key, color, false, clamp), Save(key + "_n", normals, true, clamp));
+        }
+
+        static Material Create(string root, string key)
+        {
+            var material = new Material(Shader.Find("Standard")) { name = key, enableInstancing = true };
+            AssetDatabase.CreateAsset(material, root + "/Materials/" + key + ".mat");
+            materials[key] = material;
+            return material;
+        }
+
+        static Material Surface(string root, string key, float metres, float smoothness, float relief, Pattern pattern, float metallic = 0)
+        {
+            var (albedo, normal) = Bake(key, pattern, relief, key.StartsWith("banner"));
+            var material = Create(root, key);
+            material.mainTexture = albedo;
+            material.mainTextureScale = Vector2.one / metres;
+            material.SetTexture("_BumpMap", normal);
+            material.EnableKeyword("_NORMALMAP");
+            material.SetFloat("_Glossiness", smoothness);
+            material.SetFloat("_Metallic", metallic);
+            return material;
+        }
+
+        static void Glow(string key, Color color, float intensity, string root)
+        {
+            var material = Create(root, key);
+            material.color = color;
+            material.EnableKeyword("_EMISSION");
+            material.SetColor("_EmissionColor", color * intensity);
+            material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+        }
+
+        static void Water(string root, string key, Color tint, float metres)
+        {
+            var ripples = Grain(Color.white, new Color(.8f, .86f, .9f), 10, 50);
+            var material = Surface(root, key, metres, .86f, 2f, ripples);
+            material.color = tint;
+            material.SetFloat("_Mode", 3);
+            material.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.One);
+            material.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            material.SetInt("_ZWrite", 0);
+            material.EnableKeyword("_ALPHAPREMULTIPLY_ON");
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.renderQueue = 3000;
+        }
+
+        static void Ground(string root, string key, float metres, Pattern pattern)
+        {
+            var (albedo, normal) = Bake("ground_" + key, pattern, 1.5f, false);
+            var layer = new TerrainLayer
+            {
+                diffuseTexture = albedo,
+                normalMapTexture = normal,
+                tileSize = Vector2.one * metres,
+                smoothness = 0,
+                metallic = 0,
+                smoothnessSource = TerrainLayerSmoothnessSource.Constant
+            };
+            AssetDatabase.CreateAsset(layer, root + "/Layers/" + key + ".terrainlayer");
+            layers[key] = layer;
+        }
+    }
+}
