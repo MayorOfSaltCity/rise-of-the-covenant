@@ -1,0 +1,25 @@
+using UnityEngine;
+using UnityEngine.AI;
+using Covenant.Characters;
+using Covenant.Characters.Actions;
+using Covenant.Combat;
+namespace Covenant.Integration {
+ public sealed class NpcAutonomy:MonoBehaviour,IMotionSource {
+ [SerializeField] NpcRoutine routine;[SerializeField] CharacterActions actions;[SerializeField] Combatant actor;[SerializeField] CombatTargeting targeting;[SerializeField] CombatNpcMotion combat;
+ [SerializeField] MonoBehaviour activitySource; [SerializeField] NpcSimulationBudget budget; [SerializeField] bool acquireHostiles; [SerializeField] Transform foodDestination,waterDestination,restDestination;
+ [SerializeField,Min(.1f)] float interval=.5f,arrivalDistance=1;
+ readonly NavMeshPath path=new NavMeshPath();float next;MotionIntent intent;NpcActivity? current;
+ public MotionIntent ReadMotion(){
+ if(actions==null||!actions.Condition.Conscious||(actor!=null&&(!actor.Active||actor.Staggered)))return default;
+ if(acquireHostiles&&actor!=null&&targeting!=null&&targeting.Target==null&&Time.time>=next)targeting.Acquire();
+ if(targeting!=null&&targeting.Target!=null&&combat!=null){if(current.HasValue){(activitySource as INpcActivityExecutor)?.End(current.Value);current=null;}return combat.ReadMotion();}
+ if(Time.time<next)return intent;next=Time.time+interval*(budget==null?1:budget.IntervalMultiplier);intent=default;
+ var slot=routine==null?null:routine.Current();if(actions.Condition.Thirst>=75&&waterDestination!=null)slot=new RoutineSlot{Activity=NpcActivity.Drink,Destination=waterDestination};else if(actions.Condition.Hunger>=75&&foodDestination!=null)slot=new RoutineSlot{Activity=NpcActivity.Eat,Destination=foodDestination};else if(actions.Condition.Fatigue>=80&&restDestination!=null)slot=new RoutineSlot{Activity=NpcActivity.Rest,Destination=restDestination};if(slot==null)return intent;
+ if(slot.Destination!=null&&Vector3.Distance(transform.position,slot.Destination.position)>arrivalDistance){if(current.HasValue){(activitySource as INpcActivityExecutor)?.End(current.Value);current=null;}if(NavMesh.CalculatePath(transform.position,slot.Destination.position,NavMesh.AllAreas,path)&&path.corners.Length>1){var d=path.corners[1]-transform.position;intent=new MotionIntent(new Vector2(d.x,d.z).normalized,false,false,false);}return intent;}
+ if(current!=slot.Activity){if(current.HasValue)(activitySource as INpcActivityExecutor)?.End(current.Value);current=slot.Activity;(activitySource as INpcActivityExecutor)?.Begin(slot.Activity);}(activitySource as INpcActivityTick)?.Tick(slot.Activity);return intent;
+ }
+ void OnDisable(){if(current.HasValue)(activitySource as INpcActivityExecutor)?.End(current.Value);current=null;intent=default;}
+ }
+ public interface INpcActivityTick {void Tick(NpcActivity activity);}
+ public interface INpcActivityExecutor {void Begin(NpcActivity activity);void End(NpcActivity activity);}
+}

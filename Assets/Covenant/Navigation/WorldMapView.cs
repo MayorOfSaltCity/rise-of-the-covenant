@@ -1,0 +1,9 @@
+using UnityEngine;
+namespace Covenant.Navigation {
+ public sealed class WorldMapView:MonoBehaviour {
+ [SerializeField] WorldMap map;[SerializeField] Texture2D artwork;[SerializeField] bool visible;
+ float zoom=1;Vector2 pan;public void Toggle()=>visible=!visible;
+ void Update(){if(!visible)return;if(Input.touchCount==2){var a=Input.GetTouch(0);var b=Input.GetTouch(1);float old=(a.position-a.deltaPosition-b.position+b.deltaPosition).magnitude;float now=(a.position-b.position).magnitude;if(old>1)zoom=Mathf.Clamp(zoom*now/old,1,4);pan+=(a.deltaPosition+b.deltaPosition)*.5f;pan.x=Mathf.Clamp(pan.x,-Screen.width*(zoom-1)/2,Screen.width*(zoom-1)/2);pan.y=Mathf.Clamp(pan.y,-Screen.height*(zoom-1)/2,Screen.height*(zoom-1)/2);}}
+ void OnGUI(){if(!visible||map==null)return;var area=new Rect(Screen.width*.08f,Screen.height*.08f,Screen.width*.84f,Screen.height*.84f);GUI.Box(area,"World map");var plot=new Rect(area.x+16,area.y+40,area.width-32,area.height-100);GUI.BeginGroup(plot);plot=new Rect((1-zoom)*plot.width/2+pan.x,(1-zoom)*plot.height/2-pan.y,plot.width*zoom,plot.height*zoom);if(artwork!=null)GUI.DrawTexture(plot,artwork,ScaleMode.StretchToFill);foreach(var p in map.Locations){if(p==null||!map.Known(p.Id))continue;var x=plot.x+Mathf.Clamp01(p.Position.x)*plot.width;var y=plot.y+(1-Mathf.Clamp01(p.Position.y))*plot.height;if(GUI.Button(new Rect(x-48,y-16,96,32),(p.Id==map.Current?"● ":p.Id==map.Waypoint?"◆ ":"")+ (map.QuestMarker(p.Id)?"! ":"")+p.Name))map.SetWaypoint(p.Id);}GUI.EndGroup();var route=map.Route(map.Current,map.Waypoint);GUI.Label(new Rect(area.x+16,area.yMax-52,area.width-140,40),route.Length==0?"Select a destination":string.Join(" → ",route));if(GUI.Button(new Rect(area.xMax-100,area.yMax-48,84,36),"Close"))visible=false;}
+ }
+}

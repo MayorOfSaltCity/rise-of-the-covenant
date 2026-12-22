@@ -1,0 +1,1 @@
+{"name":"Covenant.Inventory","references":["Covenant.Persistence","Covenant.Characters","Covenant.Combat"],"autoReferenced":true}

@@ -1,0 +1,2 @@
+# Section 10 spawning
+Data-driven spawn definitions and points, persistent consumption and respawn records, conditional eligibility, unique spawn definition restriction, active budget, inventory pickup and seeded loot tables. No authored world content. Remaining: actual pooling, NPC identity registration before activation, combat death and loot delivery, resource harvesting, regional unloading, global item uniqueness across inventories, persistent clock binding, population quotas and tests. Unity compilation unverified.

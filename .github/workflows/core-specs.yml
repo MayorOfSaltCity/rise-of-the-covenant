@@ -1,0 +1,16 @@
+name: Core specifications
+on: [push, pull_request]
+jobs:
+  specs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project tests/WorldMemory.Specs
+      - run: dotnet run --project tests/Emotion.Specs
+      - run: dotnet run --project tests/Mind.Specs
+      - run: dotnet run --project tests/Reasoning.Specs
+      - run: dotnet run --project tests/Integration.Specs
+      - run: dotnet run --project tests/Dialogue.Specs

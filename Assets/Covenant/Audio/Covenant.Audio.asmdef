@@ -1,0 +1,1 @@
+{"name":"Covenant.Audio","references":["Unity.Addressables","Unity.ResourceManager","Covenant.Streaming","Covenant.Climate","Covenant.Combat"],"autoReferenced":true}

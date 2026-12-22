@@ -1,0 +1,2 @@
+# Section 9 inventory
+Data-driven item catalogue, stack and weight limits, atomic transfers, gold balances, equipment slots, consumption and container access, persistence adapters. No item content authored. Equipment presentation contract requires combat and mesh attachment adapters; UI, unique-item constraints, equipped weight, consumable selection locking, transaction tests and Unity verification remain outstanding. Spawning belongs to section 10.

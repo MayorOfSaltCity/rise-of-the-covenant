@@ -1,0 +1,7 @@
+{
+  "name": "Covenant.Characters",
+  "references": [
+    "Covenant.Core"
+  ],
+  "autoReferenced": true
+}

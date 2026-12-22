@@ -1,0 +1,1 @@
+{"name":"Covenant.Persistence.Tests","references":["Covenant.Persistence"],"optionalUnityReferences":["TestAssemblies"],"includePlatforms":["Editor"]}

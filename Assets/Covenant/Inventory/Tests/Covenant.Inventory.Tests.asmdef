@@ -1,0 +1,1 @@
+{"name":"Covenant.Inventory.Tests","references":["Covenant.Inventory"],"optionalUnityReferences":["TestAssemblies"],"includePlatforms":["Editor"]}

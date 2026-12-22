@@ -1,0 +1,2 @@
+# Section 8 persistence foundation
+Versioned participant snapshots, SHA256 integrity checks, temporary file writes and backup recovery, manual save/load API, transform adapter and exploration-only autosave. Same-scene restore only. Memory, physical condition, boss outcomes, inactive entities, cross-scene loading, menu wiring, migration and mobile filesystem verification remain outstanding. Checksums detect corruption, not malicious modification. File.Replace support requires device verification.

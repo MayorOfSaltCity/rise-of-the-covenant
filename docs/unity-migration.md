@@ -1,0 +1,2 @@
+# Unity migration
+Unity 6000.0.58f2 is provisionally pinned. Assets/Covenant contains the Unity-specific source port; src retains the original .NET implementation. These are separate copies and must be consolidated after Unity verification. The GameCI workflow requires Unity licensing secrets and has not been verified. The local dialogue model still requires a separately running compatible inference server. No trained model is bundled.
