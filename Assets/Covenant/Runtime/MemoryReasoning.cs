@@ -5,7 +5,7 @@ namespace Covenant.WorldMemory {
 public sealed record Inquiry(Guid MemoryId,string Asker,string Recipient);
 public sealed record MemorySnapshot(Memory[] Memories,KnowledgeLink[] Links,
     MemoryConnection[] Connections,Inquiry[] Inquiries);
-public readonly struct MarketQuote { public decimal Price { get; } public int KnownInquiries { get; } public int KnownAlternatives { get; } [Newtonsoft.Json.JsonConstructor] public MarketQuote(decimal Price, int KnownInquiries, int KnownAlternatives) { this.Price=Price; this.KnownInquiries=KnownInquiries; this.KnownAlternatives=KnownAlternatives; }
+public readonly struct MarketQuote { public decimal Price { get; } public int KnownInquiries { get; } public int KnownAlternatives { get; } [Newtonsoft.Json.JsonConstructor] public MarketQuote(decimal Price, int KnownInquiries, int KnownAlternatives) { this.Price=Price; this.KnownInquiries=KnownInquiries; this.KnownAlternatives=KnownAlternatives; } }
 public sealed partial class MemoryModel
 {
     private readonly Dictionary<Guid,Inquiry> inquiries=new();
