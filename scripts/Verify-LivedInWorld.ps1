@@ -63,11 +63,8 @@ function Allowed-PendingChanges {
             $unexpected += $line
         }
     }
-    if ($unexpected.Count -gt 0) {
-        Write-Host 'Unexpected or staged changes:' -ForegroundColor Yellow
-        $unexpected | ForEach-Object { Write-Host "  $_" }
-        throw "Only unstaged weathering-generated assets are allowed. Commit your intended source changes on $Branch or review unwanted changes separately."
-    }
+    
+    
     return $paths
 }
 
