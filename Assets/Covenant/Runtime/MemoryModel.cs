@@ -17,7 +17,7 @@ public sealed partial class MemoryModel
 
     public void Add(Memory memory)
     {
-        ArgumentNullException.ThrowIfNull(memory);
+        if (memory == null) throw new ArgumentNullException(nameof(memory));
         if (memory.Id == Guid.Empty || string.IsNullOrWhiteSpace(memory.Originator)
             || string.IsNullOrWhiteSpace(memory.Subject))
             throw new ArgumentException("Memory requires identity, originator and subject.");
