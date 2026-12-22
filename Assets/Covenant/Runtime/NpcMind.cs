@@ -4,7 +4,7 @@ using System.Linq;
 namespace Covenant.WorldMemory {
 
 // Structured subjective meaning, never inferred from free-form prose.
-public readonly struct MemoryMeaning { public float Loss { get; } public float Threat { get; } public float Blame { get; } public float Benefit { get; } public float Violation { get; } public float Responsibility { get; } public float Novelty { get; } public float Opportunity { get; } [Newtonsoft.Json.JsonConstructor] public MemoryMeaning(float Loss, float Threat, float Blame, float Benefit, float Violation, float Responsibility, float Novelty, float Opportunity) { this.Loss=Loss; this.Threat=Threat; this.Blame=Blame; this.Benefit=Benefit; this.Violation=Violation; this.Responsibility=Responsibility; this.Novelty=Novelty; this.Opportunity=Opportunity; }
+public readonly struct MemoryMeaning { public float Loss { get; } public float Threat { get; } public float Blame { get; } public float Benefit { get; } public float Violation { get; } public float Responsibility { get; } public float Novelty { get; } public float Opportunity { get; } [Newtonsoft.Json.JsonConstructor] public MemoryMeaning(float Loss, float Threat, float Blame, float Benefit, float Violation, float Responsibility, float Novelty, float Opportunity) { this.Loss=Loss; this.Threat=Threat; this.Blame=Blame; this.Benefit=Benefit; this.Violation=Violation; this.Responsibility=Responsibility; this.Novelty=Novelty; this.Opportunity=Opportunity; } }
 public sealed record EmotionalAssociation(Guid MemoryId, MemoryMeaning Meaning,
     float Importance, DateTimeOffset RememberedAt);
 public sealed record MindSnapshot(PersonalityProfile Personality, EmotionalState State,
