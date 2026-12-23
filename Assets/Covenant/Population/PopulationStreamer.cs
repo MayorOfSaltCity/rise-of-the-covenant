@@ -24,6 +24,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
     bool ownsHost;
     int reflectedRevision=-1, successionRevision=-1;
     string initialPayload;
+    public PopulationConversations Social {get;private set;}
     public ConversationMind Conversations {get;}=new ConversationMind();
     public FreeWillController FreeWill { get; private set; }
     public PopulationRoster Roster { get; private set; }
@@ -100,6 +101,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             life.SetConstruction(Construction);
             life.SetIndustry(Industry);
         }
+        Social=gameObject.AddComponent<PopulationConversations>();Social.Configure(this,host,members);
         Roster.CareerChanged+=RememberCareer;
         Covenant.Inventory.ItemContainer.ProtectedItemTaken+=ReportTheft;
         ReflectAssignments();
