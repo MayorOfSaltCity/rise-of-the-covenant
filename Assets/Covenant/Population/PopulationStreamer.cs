@@ -310,7 +310,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         if(state==null)throw new ArgumentException("Invalid population save");
         Roster.Validate(state.Roster);
         if(state.Will!=null)FreeWill.Validate(state.Will);
-        Government.Validate(state.Government??initialGovernment);
+        Conversations.Validate(state.Conversations);Government.Validate(state.Government??initialGovernment);
         Construction.Validate(state.Construction);
         Industry.Validate(state.Industry);
         if(ownsHost){if(string.IsNullOrEmpty(state.Mind))throw new ArgumentException("Missing population mind");WorldMind.Load(state.Mind);}
