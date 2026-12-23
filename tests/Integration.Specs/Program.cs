@@ -13,4 +13,5 @@ Check(w.Choose("survivor",s)==Response.Confront);
 var copy=WorldMind.Load(w.Save());
 Check(copy.Choose("survivor",s)==Response.Confront);
 Check(copy.Infer("stranger","Iren").Length==0);
+PopulationRosterSpecs.Run();
 Console.WriteLine("Integration specifications passed.");
