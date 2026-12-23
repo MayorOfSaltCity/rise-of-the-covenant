@@ -14,7 +14,7 @@ namespace Covenant.UI {
  static void Install(){var life=GameLifecycle.Instance;if(life!=null&&life.GetComponent<RuntimeRpgMenus>()==null)life.gameObject.AddComponent<RuntimeRpgMenus>();}
  void Start(){menu=GetComponent<GameMenu>();if(menu==null)menu=gameObject.AddComponent<GameMenu>();loader=GetComponent<WorldLoadCoordinator>();if(loader==null)loader=gameObject.AddComponent<WorldLoadCoordinator>();save=WorldSaveService.Instance;if(save==null)save=new GameObject("World Save Service").AddComponent<WorldSaveService>();scene=SceneManager.GetActiveScene().path;menu.ConfigureNewGameScene(scene);bootUntil=Time.unscaledTime;}
  void Update(){if(menu==null)return;var life=GameLifecycle.Instance;if(life.Modes.Current==GameMode.Boot)return;
- if(FindFirstObjectByType<IrenInteraction>()?.PanelOpen==true)return;
+ if(PlayerInteractionState.PanelOpen)return;
  if(Input.GetKeyDown(KeyCode.Escape)){if(life.Modes.AcceptsMovement)menu.Pause();else if(menu.Mode==GameMode.Pause){if(menu.Page==MenuPage.Pause)menu.Resume();else menu.Back();}}
  if(Input.GetKeyDown(KeyCode.I))Open(MenuPage.Inventory);if(Input.GetKeyDown(KeyCode.J))Open(MenuPage.Journal);}
  void Open(MenuPage page){if(GameLifecycle.Instance.Modes.AcceptsMovement)menu.Pause();if(menu.Mode==GameMode.Pause){menu.Open(page);scroll=Vector2.zero;}}
