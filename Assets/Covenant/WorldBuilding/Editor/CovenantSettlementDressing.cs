@@ -130,6 +130,25 @@ public static class CovenantSettlementDressing
 
 
     // Terrain instances, not thousands of individual scene objects.
+    public static void GenerateForests(Scene scene)
+    {
+        world=scene.GetRootGameObjects().Single(g=>g.name=="Trivium World").transform;
+        terrains=world.GetComponentsInChildren<Terrain>(true);
+        var sites=new List<Transform>();
+        foreach(Transform civ in world)if(civ.name.StartsWith("C0",StringComparison.Ordinal))foreach(Transform site in civ)sites.Add(site);
+        prefabs.Clear();
+        Forests(sites);
+    }
+
+    [MenuItem("Covenant/World/Regenerate Forests")]
+    public static void RegenerateForests()
+    {
+        if(!Application.isBatchMode&&!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
+        var scene=EditorSceneManager.OpenScene(ScenePath,OpenSceneMode.Single);
+        GenerateForests(scene);
+        EditorSceneManager.MarkSceneDirty(scene);EditorSceneManager.SaveScene(scene);AssetDatabase.SaveAssets();
+    }
+
     static void Forests(List<Transform> settlements)
     {
         var sites = new List<Bounds>();
@@ -144,6 +163,7 @@ public static class CovenantSettlementDressing
         var prototypes = TreeSpecies.SelectMany(species=>Enumerable.Range(1,3)
             .Select(variant=>new TreePrototype{prefab=Load(TreePath(species,variant))})).ToArray();
         // Explicit local prefab bindings; do not discover arbitrary vendor assets.
+        int total=0;
         foreach(var terrain in terrains)
         {
             var data=terrain.terrainData;var origin=terrain.transform.position;var size=data.size;
@@ -151,6 +171,7 @@ public static class CovenantSettlementDressing
             var weights=data.GetAlphamaps(0,0,data.alphamapWidth,data.alphamapHeight);
             var localSites=sites.Where(q=>q.max.x>origin.x-350&&q.min.x<origin.x+size.x+350&&q.max.z>origin.z-350&&q.min.z<origin.z+size.z+350).ToArray();
             var instances=new List<TreeInstance>();
+            terrain.drawTreesAndFoliage=true;
             // Jittered 4m lattice; continuous world-space noise creates stands and clearings.
             for(float z=2;z<size.z;z+=4)
             for(float x=2;x<size.x;x+=4)
@@ -165,8 +186,8 @@ public static class CovenantSettlementDressing
                 {
                     var layer=data.terrainLayers[k];if(layer==null)continue;
                     string name=layer.name.ToLowerInvariant();
-                    if(name=="grass")grass+=weights[iz,ix,k];
-                    if(name=="paving"||name=="dirt"||name=="soil"||name=="sand"||name=="ash")blocked+=weights[iz,ix,k];
+                    if(name.Contains("grass"))grass+=weights[iz,ix,k];
+                    if(name.Contains("paving")||name.Contains("dirt")||name.Contains("soil")||name.Contains("sand")||name.Contains("ash"))blocked+=weights[iz,ix,k];
                 }
                 if(blocked>.15f||grass<.35f)continue;
                 float distance=350;
@@ -202,8 +223,11 @@ public static class CovenantSettlementDressing
             data.treePrototypes=merged.ToArray();data.SetTreeInstances(retained.ToArray(),true);
             terrain.treeDistance=1100;terrain.treeBillboardDistance=100;terrain.treeMaximumFullLODCount=150;
             EditorUtility.SetDirty(data);EditorUtility.SetDirty(terrain);
-            Debug.Log($"Forest {terrain.name}: {instances.Count} ecological trees");
+            total+=instances.Count;
+            Debug.Log($"Forest {terrain.name}: {instances.Count} ecological trees; layers: {string.Join(", ",data.terrainLayers.Select(l=>l==null?"null":l.name))}");
         }
+        if(total==0)throw new InvalidOperationException("Forest generation produced zero trees. Inspect terrain layer names and tile diagnostics in Console.");
+        Debug.Log($"COVENANT_FORESTS_GENERATED: {total} trees");
     }
 
     static bool Generated(Transform transform)
