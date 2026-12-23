@@ -144,6 +144,7 @@ public static class CovenantPopulation
     /// <summary>Puts the garments into UMA's library and restores material references UMA content ships without.</summary>
     static void Prepare()
     {
+        CovenantGarmentIndexBuilder.Build();
         var index = UMAAssetIndexer.Instance;
         index.AddEverything(false);
         foreach (var type in new[] { typeof(SlotDataAsset), typeof(OverlayDataAsset), typeof(UMAWardrobeRecipe) })
@@ -442,7 +443,7 @@ public static class CovenantPopulation
         avatar.activeRace.name = person.Female ? "HumanFemale" : "HumanMale";
         avatar.raceAnimationControllers.defaultAnimationController = idle;
 
-        foreach (var garment in Outfit(person.Outfit)) Wear(avatar, Recipe(garment + (person.Female ? "F" : "M") + "_Recipe", "Assets/FantasyGarment"));
+        ApplyIndexedOutfit(avatar, person.Outfit);
         if (person.Style > 0 && !Outfit(person.Outfit).Any(g => g.StartsWith("Helmet")))
             Wear(avatar, Recipe((person.Female ? "FemaleHair" : "MaleHair") + person.Style, "Assets/UMA/Content/Example"));
 
@@ -466,6 +467,85 @@ public static class CovenantPopulation
         member.OutfitKey = person.Outfit; // employment comes from PopulationCharacterSheets, not garments
         member.SettlementPath = person.Settlement;
         member.Landmark = person.Landmark;
+    }
+
+    static string[] IndexedOutfit(DynamicCharacterAvatar avatar, string outfit)
+    {
+        var index = Covenant.Wardrobe.GarmentIndex.Load();
+        if (index == null) throw new System.InvalidOperationException("Build garment index first.");
+        var race = avatar.activeRace.name;
+        var suffix = race == "HumanFemale" ? "F" : race == "HumanMale" ? "M" :
+            throw new System.InvalidOperationException("Unsupported avatar race: " + race);
+        return Outfit(outfit).Select(name =>
+        {
+            var expected = name + suffix + "_Recipe";
+            var matches = index.Garments.Where(g => g.Name == expected &&
+                g.Recipe != null && g.CompatibleRaces.Contains(race)).ToArray();
+            if (matches.Length != 1)
+                throw new System.InvalidOperationException("Expected one compatible indexed garment: " + expected);
+            return matches[0].Id;
+        }).ToArray();
+    }
+
+    static void ApplyIndexedOutfit(DynamicCharacterAvatar avatar, string outfit)
+    {
+        var ids = IndexedOutfit(avatar, outfit);
+        Covenant.Wardrobe.GarmentIndex.Load().ApplyPreload(avatar, ids);
+        var binding = avatar.GetComponent<Covenant.Wardrobe.GarmentBinding>();
+        if (binding == null) binding = avatar.gameObject.AddComponent<Covenant.Wardrobe.GarmentBinding>();
+        binding.GarmentIds = ids;
+    }
+
+    [MenuItem("Covenant/Wardrobe/Migrate Existing Population")]
+    public static void MigrateExistingPopulation()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        CovenantGarmentIndexBuilder.Build();
+        var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        var people = scene.GetRootGameObjects().SelectMany(root =>
+            root.GetComponentsInChildren<PopulationMember>(true)).ToArray();
+        if (people.Length == 0) throw new System.InvalidOperationException("No population found.");
+        var index = Covenant.Wardrobe.GarmentIndex.Load();
+        // Preflight every character before changing any scene object.
+        var plan = people.Select(member =>
+        {
+            var avatar = member.GetComponent<DynamicCharacterAvatar>();
+            if (avatar == null) throw new System.InvalidOperationException("Missing avatar: " + member.name);
+            return new { avatar, ids = IndexedOutfit(avatar, member.OutfitKey) };
+        }).ToArray();
+        foreach (var entry in plan)
+        {
+            var avatar = entry.avatar;
+            // Preserve hair and other non-garment recipes. Remove indexed garments by recipe reference.
+            var serialized = new SerializedObject(avatar);
+            var recipesProperty = serialized.FindProperty("preloadWardrobeRecipes.recipes");
+            if (recipesProperty == null || !recipesProperty.isArray)
+                throw new System.InvalidOperationException("UMA preload serialization changed.");
+            var indexedRecipes = new HashSet<UnityEngine.Object>(index.Garments.Select(g => (UnityEngine.Object)g.Recipe));
+            for (int i = recipesProperty.arraySize - 1; i >= 0; i--)
+            {
+                var element = recipesProperty.GetArrayElementAtIndex(i);
+                var cursor = element.Copy();
+                var end = element.GetEndProperty();
+                bool remove = false;
+                while (cursor.Next(true) && !SerializedProperty.EqualContents(cursor, end))
+                {
+                    if (cursor.propertyType == SerializedPropertyType.ObjectReference &&
+                        indexedRecipes.Contains(cursor.objectReferenceValue)) { remove = true; break; }
+                }
+                if (remove) recipesProperty.DeleteArrayElementAtIndex(i);
+            }
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            index.ApplyPreload(avatar, entry.ids);
+            var binding = avatar.GetComponent<Covenant.Wardrobe.GarmentBinding>();
+            if (binding == null) binding = avatar.gameObject.AddComponent<Covenant.Wardrobe.GarmentBinding>();
+            binding.GarmentIds = entry.ids;
+            EditorUtility.SetDirty(binding);
+            EditorUtility.SetDirty(avatar);
+        }
+        EditorSceneManager.MarkSceneDirty(scene);
+        if (!EditorSceneManager.SaveScene(scene)) throw new System.InvalidOperationException("Could not save wardrobe migration.");
+        Debug.Log("Migrated wardrobe for " + plan.Length + " population members.");
     }
 
     static void Wear(DynamicCharacterAvatar avatar, UMATextRecipe recipe)
