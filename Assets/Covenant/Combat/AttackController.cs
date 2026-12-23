@@ -12,8 +12,8 @@ namespace Covenant.Combat {
  readonly HashSet<Combatant> struck=new HashSet<Combatant>();
  AttackDefinition attack,queued; AttackDefinition[] phaseAbilities; int chainIndex; public void SetPhaseAbilities(AttackDefinition[] abilities){Cancel();phaseAbilities=abilities;} public void ClearPhaseAbilities(){Cancel();phaseAbilities=null;}float clock;bool hit;
  CombatEmotion ResolveEmotion(){if(emotionSource is ICombatEmotionSource configured)return configured.ReadEmotion();foreach(var component in GetComponents<MonoBehaviour>())if(component is ICombatEmotionSource source){emotionSource=component;return source.ReadEmotion();}return default;} public bool Busy=>attack!=null;
- Combatant intendedTarget;
- public void ConfigurePopulation(Combatant owner,Combatant target){actor=owner;intendedTarget=target;targets=~0;obstacles=0;}
+ Combatant intendedTarget; bool nonlethal;
+ public void ConfigurePopulation(Combatant owner,Combatant target,bool restraint=false){actor=owner;intendedTarget=target;nonlethal=restraint;targets=~0;}
  public void Equip(WeaponDefinition value){Cancel();weapon=value;}
  public bool Light(){var w=weapon!=null?weapon:unarmed;if(phaseAbilities!=null){if(phaseAbilities.Length==0)return false;return Request(phaseAbilities[chainIndex++%phaseAbilities.Length]);}if(w==null)return false;if(Busy&&w.Chain!=null&&w.Chain.Length>0)return Request(w.Chain[chainIndex++%w.Chain.Length]);chainIndex=0;return Request(w.Light);}
  public bool Request(AttackDefinition value){if(value==null)return false;if(!Busy)return Begin(value);if(!hit||queued!=null)return false;queued=value;return true;}
@@ -28,7 +28,7 @@ namespace Covenant.Combat {
  var origin=strikeOrigin==null?transform.position+Vector3.up:strikeOrigin.position;
  var end=origin+Quaternion.AngleAxis(aimOffset,Vector3.up)*transform.forward*attack.Reach;
  int count=Physics.OverlapCapsuleNonAlloc(origin,end,attack.Radius,hits,targets,QueryTriggerInteraction.Ignore);struck.Clear();
- for(int i=0;i<count;i++){var target=hits[i].GetComponentInParent<Combatant>();if(target==null||target==actor||(intendedTarget!=null&&target!=intendedTarget)||struck.Contains(target))continue;if(Physics.Linecast(origin,hits[i].ClosestPoint(origin),obstacles,QueryTriggerInteraction.Ignore))continue;struck.Add(target);target.Receive(actor,attack.Damage*modifiers.Damage,attack.Penetration);}
+ for(int i=0;i<count;i++){var target=hits[i].GetComponentInParent<Combatant>();if(target==null||target==actor||(intendedTarget!=null&&target!=intendedTarget)||struck.Contains(target))continue;if(Physics.Linecast(origin,hits[i].ClosestPoint(origin),obstacles,QueryTriggerInteraction.Ignore))continue;struck.Add(target);float damage=attack.Damage*modifiers.Damage;if(nonlethal)damage=Mathf.Min(damage,Mathf.Max(0,target.Health-10));if(damage>0)target.Receive(actor,damage,attack.Penetration);}
  }
  public void Cancel(){attack=null;queued=null;if(actor!=null&&actor.Actions.State.Body==BodyAction.Attacking)actor.Actions.State.TryBody(BodyAction.None);}
  void OnDisable(){Cancel();}
