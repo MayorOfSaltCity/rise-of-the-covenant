@@ -26,6 +26,7 @@ Shader "Covenant/Building Wear"
   #pragma multi_compile_instancing
   #include "UnityCG.cginc"
   #include "UnityStandardUtils.cginc"
+  #include "SurfaceBounce.cginc"
   sampler2D _MainTex, _BumpMap, _SurfaceMask;
   fixed4 _Color;
   half _Metallic, _Glossiness, _BumpScale, _Grime, _Moss, _Vines;
@@ -102,6 +103,7 @@ Shader "Covenant/Building Wear"
    half wet=saturate(_CovenantWetness)*lerp(.35,.85,cavity);
    o.Smoothness=lerp(1-roughness,.57,wet)*(1-.65*max(moss,vine));
    o.Occlusion=saturate(cavity*(1-grime*.23));
+   o.Emission=o.Albedo*CovenantSurfaceBounce(i.worldPos);
    o.Alpha=1;
   }
   ENDCG

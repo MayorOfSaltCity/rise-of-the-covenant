@@ -39,6 +39,13 @@ public static class CovenantWeatheringVerification
                 Require(!ShaderUtil.ShaderHasError(shader), "Shader compile error: " + key);
             }
 
+            foreach (var item in new[] {
+                "Assets/Resources/Covenant/WorldSky.shader", "Assets/Covenant/Weathering/Resources/CovenantGrassBlades.shader" })
+            {
+                AssetDatabase.ImportAsset(item, ImportAssetOptions.ForceSynchronousImport);
+                var shader=AssetDatabase.LoadAssetAtPath<Shader>(item);
+                Require(shader!=null && shader.isSupported && !ShaderUtil.ShaderHasError(shader), "Lighting shader failed: "+item);
+            }
             Require(PlayerSettings.colorSpace == ColorSpace.Linear, "World rendering must use Linear colour space.");
             var scene = EditorSceneManager.OpenScene(WorldScene, OpenSceneMode.Single);
             var world = scene.GetRootGameObjects().SingleOrDefault(g => g.name == "Trivium World");

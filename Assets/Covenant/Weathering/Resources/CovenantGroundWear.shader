@@ -9,6 +9,7 @@ Shader "Covenant/Ground Wear"
   CGPROGRAM
   #pragma surface surf Lambert alpha:fade
   #pragma target 3.0
+  #include "SurfaceBounce.cginc"
   struct Input { float2 uv_Wear; float4 color : COLOR; float3 worldPos; };
   float _CovenantWetness;
   float hash21(float2 p) { p=frac(p*float2(.1031,.1030)); p+=dot(p,p.yx+33.33); return frac((p.x+p.y)*p.x); }
@@ -24,6 +25,7 @@ Shader "Covenant/Ground Wear"
    float edge=1-smoothstep(.38,.98,length(uv)+(n-.5)*.48);
    float patch=smoothstep(.19,.62,n*.8+detail*.2);
    o.Albedo=i.color.rgb*lerp(.62,1.23,detail)*(1-saturate(_CovenantWetness)*.27);
+   o.Emission=o.Albedo*CovenantSurfaceBounce(i.worldPos);
    o.Alpha=edge*patch*i.color.a;
   }
   ENDCG

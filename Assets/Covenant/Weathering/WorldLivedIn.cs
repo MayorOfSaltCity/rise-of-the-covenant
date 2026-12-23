@@ -55,7 +55,10 @@ namespace Covenant.Weathering
             foreach (var root in scene.GetRootGameObjects())
             {
                 if (root.name != "Trivium World") continue;
+                WorldClimateBinding.Ensure(root);
                 if (root.GetComponent<WorldLivedIn>() == null) root.AddComponent<WorldLivedIn>();
+                if (root.GetComponent<WorldGrass>() == null) root.AddComponent<WorldGrass>();
+                if (root.GetComponent<SurfaceBounceField>() == null) root.AddComponent<SurfaceBounceField>();
                 if (root.GetComponent<WorldLighting>() == null) root.AddComponent<WorldLighting>();
                 return;
             }

@@ -157,6 +157,12 @@ public sealed class WorldWeatheringSmokeTests
             Assert.NotNull(world.GetComponent<WorldLighting>(),"Runtime lighting did not install.");
             Assert.AreEqual(ColorSpace.Linear,QualitySettings.activeColorSpace,"Linear lighting is required.");
             Assert.NotNull(RenderSettings.sun);
+            Assert.NotNull(RenderSettings.skybox,"The gameplay camera must have a climate sky.");
+            Assert.AreEqual("Covenant/Climate Sky",RenderSettings.skybox.shader.name);
+            Assert.AreEqual(CameraClearFlags.Skybox,reviewCamera.GetComponent<Camera>().clearFlags);
+            Assert.AreEqual(1,world.GetComponentsInChildren<Light>(true).Count(l=>l.type==LightType.Directional&&l.name=="Covenant reflected directional fill"));
+            Assert.NotNull(world.GetComponent<WorldGrass>(),"Physical grass streaming not installed.");
+            Assert.NotNull(world.GetComponent<SurfaceBounceField>(),"Calculated surface bounce not installed.");
             Assert.AreNotEqual(LightShadows.None,RenderSettings.sun.shadows);
             Assert.Greater(RenderSettings.ambientSkyColor.grayscale,RenderSettings.ambientGroundColor.grayscale,
                 "Expected differentiated sky and ground fill.");

@@ -8,10 +8,22 @@ namespace Covenant.Climate {
  [SerializeField] ClimateProfile[] profiles;[SerializeField] string initialRegion;[SerializeField] int seed=42;[SerializeField,Min(1)]int daysPerSeason=90;
  [SerializeField] MonoBehaviour clockSource;[SerializeField] WorldSaveService service;
  [SerializeField,Min(.1f)]float transitionSeconds=5;bool initialized;
- ClimateSnapshot state;public WeatherState Current{get;private set;}public event Action<WeatherState> Updated;
+ ClimateSnapshot state;ClimateProfile ownedFallback;public WeatherState Current{get;private set;}public event Action<WeatherState> Updated;
  public string SaveKey=>"world:climate";
  ClimateProfile Find(string id)=>Array.Find(profiles??Array.Empty<ClimateProfile>(),p=>p!=null&&p.Id==id);
  void Awake(){state=new ClimateSnapshot{Region=initialRegion,Seed=seed};}
+ // Existing authored bindings take precedence. Older assembled scenes may have no climate profile or clock.
+ public void EnsureRuntimeBinding(MonoBehaviour clock){
+  if(!(clockSource is IQuestClock)&&clock is IQuestClock)clockSource=clock;
+  if(!string.IsNullOrEmpty(state.Region)&&Find(state.Region)!=null)return;
+  var first=Array.Find(profiles??Array.Empty<ClimateProfile>(),p=>p!=null&&!string.IsNullOrEmpty(p.Id));
+  if(first==null){
+   ownedFallback=ScriptableObject.CreateInstance<ClimateProfile>();ownedFallback.name="Covenant default climate (runtime)";ownedFallback.Id="world-default";
+   ownedFallback.hideFlags=HideFlags.DontSave;profiles=new[]{ownedFallback};first=ownedFallback;
+  }
+  state.Region=first.Id;initialized=false;
+ }
+ void OnDestroy(){if(ownedFallback!=null)Destroy(ownedFallback);}
  void OnEnable(){if(service==null)service=WorldSaveService.Instance;service?.Register(this);}
  void OnDisable(){service?.Unregister(this);}
  public bool SetRegion(string id){if(Find(id)==null)return false;state.Region=id;return true;}

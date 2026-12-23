@@ -2,7 +2,10 @@
   "name": "Covenant.Weathering",
   "references": [
     "Covenant.Climate",
-    "Covenant.Performance"
+    "Covenant.Performance",
+    "Covenant.Integration",
+    "Covenant.Quests",
+    "Covenant.Persistence"
   ],
   "autoReferenced": true
 }
