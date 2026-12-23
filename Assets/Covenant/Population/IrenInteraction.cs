@@ -91,7 +91,7 @@ public sealed class IrenInteraction : MonoBehaviour
     bool Permit(NpcIdentity npc,string message)
     {
         var mind=streamer?.Conversations;if(mind==null)return false;
-        var decision=mind.Assess(npc,"CH001",Now,partner.GetComponent<PopulationLife>()?.IndustryWorking==true,turns,turns==0);
+        var decision=mind.Assess(npc,"CH001",Now,partner.GetComponent<PopulationLife>()?.IndustryWorking==true,turns,turns==0,FindFirstObjectByType<NpcWorldHost>()?.World);
         if(decision==ConversationMind.Decision.Continue){turns++;return true;}
         var host=FindFirstObjectByType<NpcWorldHost>();
         if(decision!=ConversationMind.Decision.Refuse)
@@ -123,6 +123,7 @@ public sealed class IrenInteraction : MonoBehaviour
                 reply=message=="Hello."?"Greetings. I am "+npc.DisplayName+".":"I have nothing more to say right now.";
                 status="Local dialogue model not configured; basic greetings only.";return;
             }
+            streamer.Conversations.Reinforce(npc.Id,"CH001",host.World);
             var engine=new DialogueEngine(host.World.Memory,new LocalLanguageModel(http,new Uri(endpoint),model));
             var request=new DialogueRequest(npc.Id,"CH001",npc.Occupation,
                 new EnvironmentContext(npc.HomeSettlement,"","","",""),npc.Personality,npc.Emotion,
@@ -137,6 +138,14 @@ public sealed class IrenInteraction : MonoBehaviour
         catch(OperationCanceledException){}
         catch(Exception e){if(!token.IsCancellationRequested)status="Dialogue unavailable: "+e.Message;}
         finally{if(pending==token)pending=null;token.Dispose();}
+    }
+    void Trade(Good good,int price,bool buy)
+    {
+        if(!Reach(partner)||!Merchant(partner)){status="Merchant unavailable.";return;}
+        if(!streamer.Industry.PlayerTrade(partner.Sheet.Settlement,good,owner.Inventory,price,buy)){status="Trade refused";return;}
+        var npc=partner.GetComponent<NpcIdentity>();
+        if(npc!=null)streamer.Conversations.CompleteTrade(FindFirstObjectByType<NpcWorldHost>()?.World,npc.Id,"CH001",npc.HomeSettlement,Now,good.ToString(),price,buy);
+        status=buy?"Purchased":"Sold";
     }
     void Attack()
     {
@@ -175,8 +184,8 @@ public sealed class IrenInteraction : MonoBehaviour
                 int stock=streamer.Industry.QuantityAt(partner.Sheet.Settlement,good);
                 int price=Mathf.Max(1,item.BaseValue+(stock<10?3:0));
                 GUILayout.BeginHorizontal();GUILayout.Label(good+" | Stock "+stock+" | Owned "+owner.Inventory.Quantity(id));
-                if(GUILayout.Button("Buy "+price))status=streamer.Industry.PlayerTrade(partner.Sheet.Settlement,good,owner.Inventory,price,true)?"Purchased":"Trade refused";
-                if(GUILayout.Button("Sell "+Mathf.Max(1,price-2)))status=streamer.Industry.PlayerTrade(partner.Sheet.Settlement,good,owner.Inventory,Mathf.Max(1,price-2),false)?"Sold":"Trade refused";
+                if(GUILayout.Button("Buy "+price))Trade(good,price,true);
+                if(GUILayout.Button("Sell "+Mathf.Max(1,price-2)))Trade(good,Mathf.Max(1,price-2),false);
                 GUILayout.EndHorizontal();
             }
             GUILayout.EndScrollView();
