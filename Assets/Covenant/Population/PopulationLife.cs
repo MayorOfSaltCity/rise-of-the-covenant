@@ -2,6 +2,7 @@ using System;
 using Covenant.Characters;
 using Covenant.Characters.Actions;
 using Covenant.Integration;
+using Covenant.Combat;
 using UnityEngine;
 
 /// <summary>Connects the existing routine, autonomy and character motor to streamed UMA inhabitants.
@@ -9,6 +10,13 @@ using UnityEngine;
 public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcActivityTick
 {
     PopulationMember member;
+    FreeWillController freeWill;
+    AttackDefinition fist;
+    AttackController voluntaryAttack;
+    public void SetFreeWill(FreeWillController controller){freeWill=controller;}
+    RoutineSlot OverrideDuty(RoutineSlot slot){var p=freeWill?.Get(member.Sheet.StableId);if(p==null||points==null)return slot;switch(p.Action){case FreeWillController.Intent.Break:return new RoutineSlot{Activity=NpcActivity.Rest,Destination=points.Find("Public")};case FreeWillController.Intent.Socialise:return new RoutineSlot{Activity=NpcActivity.Socialise,Destination=points.Find("Public")};case FreeWillController.Intent.ReturnHome:return new RoutineSlot{Activity=NpcActivity.Rest,Destination=points.Find("Home")};default:return slot;}}
+    Covenant.Characters.MotionIntent? VoluntaryFight(){var p=freeWill?.Get(member.Sheet.StableId);if(p==null||p.Action!=FreeWillController.Intent.Fight){if(voluntaryAttack!=null&&voluntaryAttack.Busy)voluntaryAttack.Cancel();return null;}var actor=GetComponent<Combatant>();if(actor==null||!actor.Active)return null;Combatant opponent=null;int count=Physics.OverlapSphereNonAlloc(transform.position,18,watchBuffer);for(int i=0;i<count;i++){var candidate=watchBuffer[i].GetComponentInParent<Combatant>();if(candidate!=null&&candidate.Active&&candidate.GetComponent<NpcIdentity>()?.Id==p.Opponent){opponent=candidate;break;}}if(opponent==null)return null;var d=opponent.transform.position-transform.position;d.y=0;if(d.sqrMagnitude>2.25f){if(navigation.TryReachable(transform.position,opponent.transform.position,out var next)){var step=next-transform.position;return new Covenant.Characters.MotionIntent(new Vector2(step.x,step.z).normalized,false,false,false);}return default(Covenant.Characters.MotionIntent);}if(d.sqrMagnitude>.01f)transform.rotation=Quaternion.LookRotation(d);if(voluntaryAttack==null){voluntaryAttack=GetComponent<AttackController>();if(voluntaryAttack==null)voluntaryAttack=gameObject.AddComponent<AttackController>();}if(fist==null){fist=ScriptableObject.CreateInstance<AttackDefinition>();fist.Damage=5;fist.Reach=1.3f;fist.Radius=.35f;}voluntaryAttack.ConfigurePopulation(actor,opponent);if(!voluntaryAttack.Busy&&opponent.Health>10)voluntaryAttack.Begin(fist);return default(Covenant.Characters.MotionIntent);}
+
     PopulationNavigation navigation;
     PopulationClock clock;
     Vector3 home;
@@ -251,7 +259,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
             if(!TryGetComponent<CharacterMotion>(out motion))motion=gameObject.AddComponent<CharacterMotion>();
             motion.SetSource(autonomy);
         }
-        routine.Configure(clock,slots);autonomy.Configure(routine,actions,this);
+        routine.Configure(clock,slots);autonomy.Configure(routine,actions,this);autonomy.OverrideRoutine=OverrideDuty;autonomy.VoluntaryCombat=VoluntaryFight;
         configured=true;revision=navigation.Revision;current=NpcActivity.Travel;motion.enabled=true;
     }
 
@@ -350,5 +358,5 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         current=NpcActivity.Travel;
     }
     void OnDisable(){if(motion!=null)motion.enabled=false;animation.Dispose();configured=false;}
-    void OnDestroy(){if(points!=null)Destroy(points.gameObject);animation.Dispose();}
+    void OnDestroy(){if(fist!=null)Destroy(fist);if(points!=null)Destroy(points.gameObject);animation.Dispose();}
 }
