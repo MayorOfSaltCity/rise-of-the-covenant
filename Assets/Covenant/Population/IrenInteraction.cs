@@ -83,7 +83,7 @@ public sealed class IrenInteraction : MonoBehaviour
     {
         if(!Reach(target)){status="Move closer to a resident.";return;}
         if(kind=="Trade"&&!Merchant(target)){status="This resident is not a merchant.";return;}
-        partner=target;panel=kind;status="";input="";reply="";session=new ConversationSession();
+        partner=target;panel=kind;PlayerInteractionState.PanelOpen=true;status="";input="";reply="";session=new ConversationSession();
         if(kind=="Talk")Speak("Hello.");
     }
     async void Speak(string message)
@@ -123,7 +123,7 @@ public sealed class IrenInteraction : MonoBehaviour
         attacks.ConfigurePopulation(actor,enemy);
         status=attacks.Begin(fist)?"Attacking "+target.DisplayName:"Cannot attack now.";
     }
-    void Close(){pending?.Cancel();pending=null;panel="";partner=null;}
+    void Close(){pending?.Cancel();pending=null;panel="";partner=null;PlayerInteractionState.PanelOpen=false;}
     void OnGUI()
     {
         if(actions==null||GameLifecycle.Instance==null||!GameLifecycle.Instance.Modes.AcceptsMovement)return;
