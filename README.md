@@ -122,3 +122,28 @@ Use `-VerifyOnly` to run automated checks without opening the interactive
 review, committing, or pushing. It still bakes the paving, leaving any generated
 changes in the working tree. On failure the script preserves existing work
 and logs. The local checks do not replace profiling on target mobile hardware.
+
+
+## Finalise the merged population and government (PowerShell)
+
+On the desired branch containing the animation, occupation, soldiery and government changes,
+close Unity and retain your existing local UMA and Fantasy Garment imports. Run:
+
+```powershell
+.\scripts\Finalize-WorldPopulation.ps1
+```
+
+The script reads the required Unity version (currently 6000.0.85f2), backs up the
+existing GameWorld scene under ignored `Logs/WorldPopulationFinalization/`, runs the
+six core specifications, adds **only the missing** personnel to the three inhabited
+controlled settlements, verifies actual authored character identities, animation library,
+2:1 ratios and government office landmarks, and runs Unity Edit Mode plus the real
+world Play Mode smoke tests. Use `-UnityPath` for a different install location and
+`-VerifyOnly` after the scene is already expanded. Logs and NUnit XML stay local.
+The expected baseline is 311 bodies including Iren after adding 91 personnel to the
+original 220-body scene; the actual additive calculation uses the existing residents.
+Use a new game/save for the expanded roster. Open GameWorld to review movement,
+guard posts, character appearances and Console before publishing the scene.
+The script never rebuilds the terrain, runs the old scene assembler, commits or pushes.
+Do not run the branch-specific lived-in publishing script on main. Review and commit
+only the intended generated scene changes after visual acceptance.

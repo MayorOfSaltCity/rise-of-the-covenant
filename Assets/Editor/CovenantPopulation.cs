@@ -311,7 +311,7 @@ public static class CovenantPopulation
     [MenuItem("Covenant/World/Add Controlled Settlement Soldiery")]
     public static void AddControlledSettlementSoldiery()
     {
-        if(!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
+        if(!Application.isBatchMode&&!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
         var scene=EditorSceneManager.OpenScene(ScenePath,OpenSceneMode.Single);
         var root=scene.GetRootGameObjects().Single(o=>o.name==RootName);
         world=scene.GetRootGameObjects().Single(o=>o.name=="Trivium World").transform;
@@ -323,7 +323,15 @@ public static class CovenantPopulation
         Physics.SyncTransforms();
         AddSoldiery(root.transform,new Random(8841));
         EditorSceneManager.MarkSceneDirty(scene);
-        EditorSceneManager.SaveScene(scene);
+        if(!EditorSceneManager.SaveScene(scene))throw new System.InvalidOperationException("Could not save additive population upgrade.");
+    }
+
+    // Batch entry point: add missing personnel first, then validate the resulting authored scene.
+    public static void FinalizeWorldPopulation()
+    {
+        AddControlledSettlementSoldiery();
+        CovenantPopulationRoleVerification.Verify();
+        Debug.Log("COVENANT_WORLD_POPULATION_FINALIZED");
     }
 
     static void AddSoldiery(Transform root,Random random)

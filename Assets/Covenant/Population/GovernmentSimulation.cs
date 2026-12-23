@@ -5,7 +5,6 @@ using System.Linq;
 /// <summary>Institutions own offices and standing orders. Characters hold posts, never become institutions.</summary>
 public enum GovernmentSelection { ClanCouncil, ElectedSteward, PortCouncil, DynasticAppointment, ElectedAssembly }
 public enum MilitaryStandingOrder { RoutinePatrol, HoldCheckpoints, ReinforcedPatrol, InvestigateReports, ProtectAssembly, StandDown }
-public enum CivicIncidentKind { Assault, CivilianDeath, ServiceDeath, Theft, Aid, CorruptionEvidence, Petition, SupplyDisruption, Protest }
 public enum CivicPlatform { Security, Reform, Relief }
 
 public sealed class GovernmentCharter

@@ -73,6 +73,24 @@ public static class CovenantPopulationRoleVerification
                 Require(serving==civilians*PopulationMilitaryPolicy.PersonnelPerCivilian,
                     town+" does not have exactly two active personnel per civilian. Run Add Controlled Settlement Soldiery.");
             }
+            var world=scene.GetRootGameObjects().Single(o=>o.name=="Trivium World").transform;
+            var actualRoster=new PopulationRoster(serviceSheets);
+            var government=new GovernmentSimulation(actualRoster);
+            Require(government.Charters.Count()==5,"Expected five living political institutions");
+            foreach(var charter in government.Charters)
+            {
+                var seat=world.Find(charter.Seat);
+                Require(seat!=null&&seat.Find(charter.Landmark)!=null,"Missing authored government workplace: "+charter.Seat+"/"+charter.Landmark);
+                Require(actualRoster.FindJob(charter.OfficeJob)?.Controlled==true,"Office must be protected government employment: "+charter.OfficeJob);
+            }
+            Require(government.Holder("C02")=="CH017"&&government.Holder("C04")=="CH044"&&government.Holder("C05")=="CH025",
+                "Initial office holders must use canonical NPC identities");
+            Require(government.Holder("C01")==null&&government.Holder("C03")==null,"New administrative roles must start vacant");
+            Require(government.IssueOrder("C04","CH044","C04 Highland dominion/Celestial capital",MilitaryStandingOrder.ReinforcedPatrol,1,"Local verification")&&
+                government.OrderFor("C04 Highland dominion/Celestial capital")==MilitaryStandingOrder.ReinforcedPatrol,"Lawful holder order changes");
+            var governmentSnapshot=JsonUtility.FromJson<GovernmentSimulation.Snapshot>(JsonUtility.ToJson(government.Capture()));
+            government.Validate(governmentSnapshot);
+            Debug.Log("Population government: five canon institutions, actual workplace anchors, authority and Unity JSON verified.");
             var tomas=sheets.Single(s=>s.CanonId=="CH006");
             Require(tomas.InitialOccupation==PopulationOccupation.Clerk&&tomas.Biography=="copyist","Tomas wears smith clothes but is a copyist");
             Require(sheets.Any(s=>s.InitialOccupation==PopulationOccupation.Smith&&s.InitialWorkLandmark!=""),"No existing forge job anchor");
