@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 326ca3d465fd40d09ac6831db24caed6, type: 3}
+  m_Name: PopulationAnimationLibrary
+  m_EditorClassIdentifier: 
+  male:
+    idle: {fileID: -2576967968662016515, guid: 56fd86b76fc74d24d83522069f5deb9b, type: 3}
+    idleAlt: {fileID: 3094330708855449807, guid: 9508ccae6dd32b54cb61bd81eda00380, type: 3}
+    walk: {fileID: 3094330708855449807, guid: c133e3c197c12e04a9dd23bd0966910f, type: 3}
+    run: {fileID: 3094330708855449807, guid: 6deac83e30d8acd4cbb8c7d8a11545bd, type: 3}
+    talk: {fileID: 3094330708855449807, guid: 5277e5180e302184fb73653674a14c85, type: 3}
+    gather: {fileID: 3094330708855449807, guid: 618edf69b8f104948a120032f1395d72, type: 3}
+    gatherAlt: {fileID: 3094330708855449807, guid: cd7c4aee9f59adc4fa0898da030b59b8, type: 3}
+    mine: {fileID: 3094330708855449807, guid: 4ff686c6a56f70740b7e713a169b327b, type: 3}
+    hammerStart: {fileID: 3094330708855449807, guid: 44457e6c1faf66b41af0e05726052c47, type: 3}
+    hammerLoop: {fileID: 3094330708855449807, guid: 1264c74b59285994a85c7eefd31c0c83, type: 3}
+    hammerStop: {fileID: 3094330708855449807, guid: c7d2bbe876388f243bd768f0ddaf3d78, type: 3}
+    plowStart: {fileID: 3094330708855449807, guid: a6e7fb0b3304539459743f6867fa5d0b, type: 3}
+    plowLoop: {fileID: 3094330708855449807, guid: f15233ccf0dbb5743b335155e5aaf3fe, type: 3}
+    plowStop: {fileID: 3094330708855449807, guid: 951420f0b9d8d18458f92bc6d9c326b1, type: 3}
+    fishStart: {fileID: 3094330708855449807, guid: 9bb381d8c734acc4f9dd616db5757abd, type: 3}
+    fishLoop: {fileID: 3094330708855449807, guid: b533ccc0ff1cca34694d3496604caf80, type: 3}
+    fishStop: {fileID: 3094330708855449807, guid: 3bdf6b8a77c66a743b63eed6906c3163, type: 3}
+  female:
+    idle: {fileID: 3094330708855449807, guid: 0f69fd4f4ad106447896fb775199ed37, type: 3}
+    idleAlt: {fileID: 3094330708855449807, guid: 24b1b054ed689e44ba553f9841ebca06, type: 3}
+    walk: {fileID: 3094330708855449807, guid: 2d87094962c8b48478651fa8fe1f7a5a, type: 3}
+    run: {fileID: 3094330708855449807, guid: 40786e67f3ceb094b9c00543f295cb5f, type: 3}
+    talk: {fileID: 3094330708855449807, guid: ef7fc1c2505f93948addc245824a58b1, type: 3}
+    gather: {fileID: 3094330708855449807, guid: f09eaec882904a44b84523a123d8f503, type: 3}
+    gatherAlt: {fileID: 3094330708855449807, guid: 60438a8f3fda518489e61b1942c7fe71, type: 3}
+    mine: {fileID: 3094330708855449807, guid: 9debf8d00fcb33d45913ee37b75fbe34, type: 3}
+    hammerStart: {fileID: 3094330708855449807, guid: 4bf0b6679ba3f2d49858988492d146ec, type: 3}
+    hammerLoop: {fileID: 3094330708855449807, guid: f49d3433f41d3a148a2259659e51b73e, type: 3}
+    hammerStop: {fileID: 3094330708855449807, guid: a65835e62cfad8d48bf027828abbe169, type: 3}
+    plowStart: {fileID: 3094330708855449807, guid: b65567bfb7402f14eb98564449946bd6, type: 3}
+    plowLoop: {fileID: 3094330708855449807, guid: a4ad9e6f05f3bec45b78464fc91fa216, type: 3}
+    plowStop: {fileID: 3094330708855449807, guid: 38750421e995b574ebb3959d427603ec, type: 3}
+    fishStart: {fileID: 3094330708855449807, guid: dcd382bc710f9e145be168b4fc0473f2, type: 3}
+    fishLoop: {fileID: 3094330708855449807, guid: fa330eb5470c2e441929ad836b5b2ac7, type: 3}
+    fishStop: {fileID: 3094330708855449807, guid: 45ad824ed003504429169c12c75109e7, type: 3}
+  look: {fileID: 7400000, guid: 619be4392f6c127429753d22b9ba76a8, type: 3}
+  lookAlt: {fileID: 7400000, guid: aa634cad1bdf54b41bf3ff57dd763a83, type: 3}
+  greet: {fileID: 7400010, guid: a9b999195b622de448cbd45c82d9f261, type: 3}
+  nod: {fileID: 7400004, guid: a9b999195b622de448cbd45c82d9f261, type: 3}
+  hold: {fileID: 7400000, guid: f6c9cd0e832eefd419cbae75086bef68, type: 3}
+  cold: {fileID: 7400000, guid: f9f9d2a6945ae144093eb966095e0dea, type: 3}
+  hammer: {fileID: 919132149155446097, guid: 316d26e51c5571c46abacc421d5d41f9, type: 3}
+  pickaxe: {fileID: 919132149155446097, guid: 97971ff6a8fc1934b80604a2a69ba389, type: 3}
+  plow: {fileID: 919132149155446097, guid: 89c45ff7c61674541821ae4c85755161, type: 3}
+  rod: {fileID: 919132149155446097, guid: f43d369ad5506ed44b3a0ce431e68f06, type: 3}
+  basket: {fileID: 919132149155446097, guid: dd926c5593e86fe468b5c00ce4d1456f, type: 3}

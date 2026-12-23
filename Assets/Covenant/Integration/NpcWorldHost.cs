@@ -8,7 +8,8 @@ namespace Covenant.Integration {
  readonly Dictionary<string,NpcIdentity> active=new Dictionary<string,NpcIdentity>();
  readonly HashSet<string> registered=new HashSet<string>();
  public WorldMind World{get;private set;}
- void Awake(){World=new WorldMind();combatMemory?.Bind(World);}
+ void Awake(){EnsureWorld();}
+ public void EnsureWorld(){if(World==null){World=new WorldMind();combatMemory?.Bind(World);}}
  public bool Register(NpcIdentity npc,Relationship[] relationships){
  if(npc==null||string.IsNullOrWhiteSpace(npc.Id)||active.ContainsKey(npc.Id))return false;
  if(registered.Add(npc.Id)&&!World.IsRegistered(npc.Id))World.Register(npc.Id,npc.Personality,relationships??Array.Empty<Relationship>());

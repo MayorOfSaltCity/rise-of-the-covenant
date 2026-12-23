@@ -11,7 +11,11 @@ public sealed class PopulationMember : MonoBehaviour
     public Color Primary = Color.white;
     public Color Secondary = Color.white;
     // Authored at population generation; older scenes receive a role/landmark fallback at runtime.
-    public string Role, SettlementPath, Landmark;
+    [System.Obsolete("Legacy wardrobe role, not employment")] public string Role;
+    public string OutfitKey, SettlementPath, Landmark;
+    public int AvatarRevision { get; private set; }
+    public PopulationCharacterSheet Sheet { get; private set; }
+    public void BindSheet(PopulationCharacterSheet sheet) { if(Sheet!=null && Sheet.StableId!=sheet.StableId) throw new System.InvalidOperationException("Character identity cannot change"); Sheet=sheet; }
     bool hooked;
 
     void Awake() => Hook();
@@ -27,6 +31,7 @@ public sealed class PopulationMember : MonoBehaviour
 
     void Tint(UMAData data)
     {
+        AvatarRevision++;
         foreach (var slot in data.umaRecipe.slotDataList)
         {
             var overlays = slot?.GetOverlayList();
