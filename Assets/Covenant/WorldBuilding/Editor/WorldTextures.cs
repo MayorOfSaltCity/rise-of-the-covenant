@@ -72,12 +72,12 @@ namespace Covenant.WorldBuilding
             Water(root, "sea", new Color(.07f, .25f, .34f, .88f), 14f);
             Water(root, "river", new Color(.14f, .36f, .39f, .8f), 7f);
 
-            Ground(root, "grass", 6f, Grain(Hex("6f8245"), Hex("4c602e"), 8, 30));
-            Ground(root, "sand", 5f, Grain(Hex("cdb783"), Hex("ad9663"), 24, 31));
-            Ground(root, "rock", 12f, Grain(Hex("857b6e"), Hex("524a43"), 5, 32));
-            Ground(root, "ash", 9f, Grain(Hex("514944"), Hex("2a2523"), 7, 33));
+            Ground(root, "grass", 1.5f, Grain(Hex("6f8245"), Hex("4c602e"), 24, 30));
+            Ground(root, "sand", 2f, Grain(Hex("cdb783"), Hex("ad9663"), 24, 31));
+            Ground(root, "rock", 4f, Grain(Hex("857b6e"), Hex("524a43"), 5, 32));
+            Ground(root, "ash", 2f, Grain(Hex("514944"), Hex("2a2523"), 7, 33));
             Ground(root, "soil", 6f, Furrows(Hex("6d5033"), Hex("82793c"), 34));
-            Ground(root, "dirt", 4f, Grain(Hex("91765189"), Hex("6b5437"), 16, 35));
+            Ground(root, "dirt", 1.5f, Grain(Hex("91765189"), Hex("6b5437"), 32, 35));
             Ground(root, "paving", 3f, WornPaving());
             var physicalShader=Resources.Load<Shader>("CovenantBuildingWear");
             if(physicalShader!=null && physicalShader.isSupported)
@@ -499,11 +499,33 @@ namespace Covenant.WorldBuilding
             material.renderQueue = 3000;
         }
 
+        [MenuItem("Covenant/World/Refresh Ground Textures")]
+        public static void RefreshGroundTextures()
+        {
+            const string root="Assets/World/Generated";
+            folder=root+"/Textures";
+            void Refresh(string key,float metres,Pattern pattern)
+            {
+                var layer=AssetDatabase.LoadAssetAtPath<TerrainLayer>(root+"/Layers/"+key+".terrainlayer");
+                if(layer==null)throw new InvalidOperationException("Missing terrain layer "+key);
+                var (albedo,normal,_)=BakePhysical("ground_"+key,pattern,1.5f,.9f,false);
+                layer.diffuseTexture=albedo;layer.normalMapTexture=normal;layer.tileSize=Vector2.one*metres;
+                EditorUtility.SetDirty(layer);
+            }
+            Refresh("grass",1.5f,Grain(Hex("6f8245"),Hex("4c602e"),24,30));
+            Refresh("dirt",1.5f,Grain(Hex("917651"),Hex("6b5437"),32,35));
+            Refresh("sand",2f,Grain(Hex("cdb783"),Hex("ad9663"),24,31));
+            Refresh("rock",4f,Grain(Hex("857b6e"),Hex("524a43"),12,32));
+            Refresh("ash",2f,Grain(Hex("514944"),Hex("2a2523"),20,33));
+            AssetDatabase.SaveAssets();
+        }
+
         static void Ground(string root, string key, float metres, Pattern pattern)
         {
-            var (albedo, normal) = Bake("ground_" + key, pattern, 1.5f, false);
+            var (albedo, normal, _) = BakePhysical("ground_" + key, pattern, 1.5f, .9f, false);
             var layer = new TerrainLayer
             {
+                name = key,
                 diffuseTexture = albedo,
                 normalMapTexture = normal,
                 tileSize = Vector2.one * metres,
