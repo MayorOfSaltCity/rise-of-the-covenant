@@ -10,8 +10,8 @@ namespace Covenant.Characters {
   public MotionIntent ReadMotion(){
    var life=GameLifecycle.Instance;
    if(!Application.isFocused||life==null||!life.Modes.AcceptsMovement||PlayerInteractionState.PanelOpen){Clear();return default;}
-   float x=(Input.GetKey(KeyCode.D)||Input.GetKey(KeyCode.RightArrow)?1:0)-(Input.GetKey(KeyCode.A)||Input.GetKey(KeyCode.LeftArrow)?1:0);
-   float y=(Input.GetKey(KeyCode.W)||Input.GetKey(KeyCode.UpArrow)?1:0)-(Input.GetKey(KeyCode.S)||Input.GetKey(KeyCode.DownArrow)?1:0);
+   float x=(Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0);
+   float y=(Input.GetKey(KeyCode.W)?1:0)-(Input.GetKey(KeyCode.S)?1:0);
    var keyboard=new Vector2(x,y);
    bool jump=Input.GetKeyDown(KeyCode.Space)||jumpFrame==Time.frameCount;
    jumpFrame=-1;
