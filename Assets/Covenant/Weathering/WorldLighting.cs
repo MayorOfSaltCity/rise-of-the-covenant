@@ -16,6 +16,10 @@ namespace Covenant.Weathering
         readonly List<Light> pool = new();
         const int MaxLights=6;
         Light sun;
+        Material candleGlass;
+        SolarDiffusion diffusion;
+        float candleTime;
+        readonly Dictionary<MeshRenderer, Material[]> originalMaterials = new();
         ClimateDirector climate;
         MobilePerformance performance;
         WeatherState weather;
@@ -47,21 +51,27 @@ namespace Covenant.Weathering
             climate=FindFirstObjectByType<ClimateDirector>();
             performance=FindFirstObjectByType<MobilePerformance>();
             if(climate!=null)climate.Updated+=Receive;
+            var candleShader=Resources.Load<Shader>("Covenant/CandleGlass");
+            if(candleShader!=null && candleShader.isSupported) candleGlass=new Material(candleShader){name="Covenant Candle Glass"};
             foreach(var renderer in GetComponentsInChildren<MeshRenderer>())
             {
                 var mesh=renderer.GetComponent<MeshFilter>()?.sharedMesh;
                 if(mesh==null)continue;
                 var materials=renderer.sharedMaterials;
+                var replacement=(Material[])materials.Clone();
+                bool changed=false;
                 for(int i=0;i<materials.Length && i<mesh.subMeshCount;i++)
                 {
                     if(materials[i]==null)continue;
                     bool forge=materials[i].name=="fire";
                     if(!forge && materials[i].name!="lamp")continue;
+                    if(!forge && candleGlass!=null){replacement[i]=candleGlass;changed=true;}
                     // Position the light at the actual emissive submesh, not the building's origin.
                     var sub=mesh.GetSubMesh(i).bounds;
                     Vector3 at=(sub.size.sqrMagnitude>.0001f?renderer.transform.TransformPoint(sub.center):renderer.bounds.center)+Vector3.up*.35f;
                     emitters.Add(new Emitter{position=at,forge=forge,phase=at.x*.3f+at.z*.7f});
                 }
+                if(changed){originalMaterials.Add(renderer,materials);renderer.sharedMaterials=replacement;}
             }
             for(int i=0;i<MaxLights;i++)
             {
@@ -80,6 +90,21 @@ namespace Covenant.Weathering
             if(sun==null)return;
             if(!hasWeather)reviewHour+=Time.deltaTime/60f;
             ApplyAtmosphere();
+            candleTime+=Time.deltaTime;
+            if(candleGlass!=null)candleGlass.SetFloat("_CandleTime",candleTime);
+            var camera=Camera.main;
+            if(camera!=null && (diffusion==null || diffusion.gameObject!=camera.gameObject))
+            {
+                if(diffusion!=null)Destroy(diffusion);
+                diffusion=camera.GetComponent<SolarDiffusion>();
+                if(diffusion==null)diffusion=camera.gameObject.AddComponent<SolarDiffusion>();
+            }
+            if(diffusion!=null){diffusion.Sun=sun;diffusion.Daylight=daylight;diffusion.Density=RenderSettings.fogDensity;}
+            foreach(var light in pool)if(light.enabled)
+            {
+                float t=candleTime+light.transform.position.x*.3f+light.transform.position.z*.7f;
+                light.intensity=(light.range>6?2.4f:1.7f*(1-daylight*.6f))*(.83f+.10f*Mathf.Sin(t*7.3f)+.05f*Mathf.Sin(t*13.7f)+.02f*Mathf.Sin(t*23.1f));
+            }
             if(Time.unscaledTime<next)return;
             next=Time.unscaledTime+.35f;
             RefreshLights();
@@ -103,7 +128,7 @@ namespace Covenant.Weathering
             RenderSettings.ambientEquatorColor=Color.Lerp(new Color(.018f,.023f,.035f),new Color(.16f,.19f,.23f),daylight);
             RenderSettings.ambientGroundColor=Color.Lerp(new Color(.012f,.014f,.019f),new Color(.105f,.083f,.06f),daylight);
             RenderSettings.ambientIntensity=1;
-            RenderSettings.reflectionIntensity=Mathf.Lerp(.14f,.7f,daylight);
+            RenderSettings.reflectionIntensity=Mathf.Lerp(.14f,1.05f,daylight);
             RenderSettings.fog=true;RenderSettings.fogMode=FogMode.Exponential;
             RenderSettings.fogDensity=Mathf.Lerp(.0008f,.003f,clouds);
             RenderSettings.fogColor=Color.Lerp(new Color(.055f,.075f,.12f),Color.Lerp(new Color(.52f,.63f,.73f),new Color(.52f,.55f,.57f),clouds),daylight);
@@ -134,6 +159,9 @@ namespace Covenant.Weathering
 
         void OnDestroy()
         {
+            if(diffusion!=null)Destroy(diffusion);
+            foreach(var pair in originalMaterials)if(pair.Key!=null)pair.Key.sharedMaterials=pair.Value;
+            if(candleGlass!=null)Destroy(candleGlass);
             if(climate!=null)climate.Updated-=Receive;
             if(sun==null)return;
             sun.transform.rotation=priorSunRotation;sun.color=priorSunColor;sun.intensity=priorSunIntensity;
