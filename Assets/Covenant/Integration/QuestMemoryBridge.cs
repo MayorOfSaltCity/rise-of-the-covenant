@@ -29,7 +29,7 @@ namespace Covenant.Integration {
  var state=subscribed.Memory(c.QuestId);if(state==null||state.Outcome==null)continue;
  if(c.OutcomeId!=state.Outcome&&!(c.OutcomeId=="unsuccessful:*"&&state.Outcome.StartsWith("unsuccessful:",StringComparison.Ordinal)))continue;
  var id=Key(c.QuestId,state.Outcome,c.Originator,c.Target,c.Description);
- var now=DateTimeOffset.UtcNow;
+ var now=QuestWorldClock.SimulationTimestamp;
  if(!world.Memory.Knows(c.Originator,id)){
  world.Memory.Add(new Memory(id,c.Actor,c.Originator,c.Location,now,c.Description));
  world.Describe(c.Originator,new MemoryFact(id,c.Kind,c.Actor,c.Target,Mathf.Clamp01(c.Severity)));
