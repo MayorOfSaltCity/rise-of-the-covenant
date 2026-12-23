@@ -132,7 +132,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
                 successionRevision=Roster.Revision;
             }
             ReflectAssignments();
-            if(clock.Authoritative){Conversations.Advance(clock.WorldSeconds,host.World);long h=(long)(clock.WorldSeconds/3600d); Industry.AdvanceTo(h);Construction.AdvanceTo(h);}
+            if(clock.Authoritative){Conversations.Advance(clock.WorldSeconds,host.World);Conversations.SpreadNews(clock.WorldSeconds,host.World,Roster,FreeWill);long h=(long)(clock.WorldSeconds/3600d); Industry.AdvanceTo(h);Construction.AdvanceTo(h);}
             var view=Camera.main;
             if(view!=null){navigation.Track(view.transform.position);Refresh(view.transform.position);}
             yield return wait;
