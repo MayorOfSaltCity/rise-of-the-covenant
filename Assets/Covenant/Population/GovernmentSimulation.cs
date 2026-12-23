@@ -225,6 +225,7 @@ public sealed class GovernmentSimulation
         int security=0, legitimacy=0, hardship=0, evidence=0;
         switch(r.Kind)
         {
+            case CivicIncidentKind.Harassment:security=3;break;
             case CivicIncidentKind.Assault:security=8;legitimacy=-2;evidence=1;break;
             case CivicIncidentKind.CivilianDeath:security=25;legitimacy=-8;evidence=3;break;
             case CivicIncidentKind.ServiceDeath:security=30;legitimacy=-5;evidence=3;break;
