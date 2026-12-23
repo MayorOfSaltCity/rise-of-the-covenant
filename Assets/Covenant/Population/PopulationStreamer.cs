@@ -24,6 +24,8 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
     bool ownsHost;
     int reflectedRevision=-1, successionRevision=-1;
     string initialPayload;
+    public PopulationConversations Social {get;private set;}
+    public ConversationMind Conversations {get;}=new ConversationMind();
     public FreeWillController FreeWill { get; private set; }
     public PopulationRoster Roster { get; private set; }
     public GovernmentSimulation Government { get; private set; }
@@ -48,7 +50,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
     int reflectedGovernment=-1;
     public string SaveKey=>"world:population-roster";
     public string DefaultPayload=>initialPayload;
-    [Serializable] sealed class State { public PopulationRoster.Snapshot Roster; public string Mind; public GovernmentSimulation.Snapshot Government; public FreeWillController.Snapshot Will; public SettlementConstruction.State Construction; public SettlementIndustry.Snapshot Industry; }
+    [Serializable] sealed class State { public PopulationRoster.Snapshot Roster; public string Mind; public ConversationMind.Snapshot Conversations; public GovernmentSimulation.Snapshot Government; public FreeWillController.Snapshot Will; public SettlementConstruction.State Construction; public SettlementIndustry.Snapshot Industry; }
 
     void Awake()
     {
@@ -99,6 +101,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             life.SetConstruction(Construction);
             life.SetIndustry(Industry);
         }
+        Social=gameObject.AddComponent<PopulationConversations>();Social.Configure(this,host,members);
         Roster.CareerChanged+=RememberCareer;
         Covenant.Inventory.ItemContainer.ProtectedItemTaken+=ReportTheft;
         ReflectAssignments();
@@ -129,7 +132,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
                 successionRevision=Roster.Revision;
             }
             ReflectAssignments();
-            if(clock.Authoritative){long h=(long)(clock.WorldSeconds/3600d); Industry.AdvanceTo(h);Construction.AdvanceTo(h);}
+            if(clock.Authoritative){Conversations.Advance(clock.WorldSeconds,host.World);Conversations.SpreadNews(clock.WorldSeconds,host.World,Roster,FreeWill);long h=(long)(clock.WorldSeconds/3600d); Industry.AdvanceTo(h);Construction.AdvanceTo(h);}
             var view=Camera.main;
             if(view!=null){navigation.Track(view.transform.position);Refresh(view.transform.position);}
             yield return wait;
@@ -300,14 +303,14 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         }
     }
 
-    public string Capture(){ObserveDeaths();return JsonUtility.ToJson(new State{Roster=Roster.Capture(),Government=Government.Capture(),Will=FreeWill.Capture(),Construction=Construction.Capture(),Industry=Industry.Capture(),Mind=ownsHost?host.World.Save():null});}
+    public string Capture(){ObserveDeaths();return JsonUtility.ToJson(new State{Conversations=Conversations.Capture(),Roster=Roster.Capture(),Government=Government.Capture(),Will=FreeWill.Capture(),Construction=Construction.Capture(),Industry=Industry.Capture(),Mind=ownsHost?host.World.Save():null});}
     public void Validate(string payload)
     {
         var state=JsonUtility.FromJson<State>(payload);
         if(state==null)throw new ArgumentException("Invalid population save");
         Roster.Validate(state.Roster);
         if(state.Will!=null)FreeWill.Validate(state.Will);
-        Government.Validate(state.Government??initialGovernment);
+        Conversations.Validate(state.Conversations);Government.Validate(state.Government??initialGovernment);
         Construction.Validate(state.Construction);
         Industry.Validate(state.Industry);
         if(ownsHost){if(string.IsNullOrEmpty(state.Mind))throw new ArgumentException("Missing population mind");WorldMind.Load(state.Mind);}
@@ -316,7 +319,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
     {
         Validate(payload);
         var state=JsonUtility.FromJson<State>(payload);
-        Roster.Restore(state.Roster);
+        Roster.Restore(state.Roster);Conversations.Restore(state.Conversations);
         FreeWill.Restore(state.Will??new FreeWillController(Roster).Capture());
         Government.Restore(state.Government??initialGovernment);clock.ResumeReviewAt(Government.Hour);
         Construction.Restore(state.Construction);

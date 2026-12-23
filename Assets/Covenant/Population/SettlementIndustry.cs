@@ -11,7 +11,7 @@ public sealed class SettlementIndustry
 {
     [Serializable] public sealed class Town
     {
-        public string Id;public Stock Store=new Stock();
+        public string Id;public Stock Store=new Stock(); public long MarketGold=100;
         public long FoodShortfall,WaterShortfall,SlagDisposed; public long LastRationDay=-1;
     }
     [Serializable] public sealed class Experience
@@ -480,6 +480,19 @@ public sealed class SettlementIndustry
         var work=facilities.Values.Where(f=>f.Town==town).Select(f=>f.Id.Substring(town.Length+1)+":"+(f.Active?f.Order.ToString():"idle")+"/"+f.Condition+"%");
         return town+" stock ["+string.Join(", ",stock)+"] stations ["+string.Join(", ",work)+"] food deficit="+t.FoodShortfall+" water deficit="+t.WaterShortfall+
             " incoming="+cargo.Count(c=>c.Destination==town&&!c.Returning);
+    }
+    public bool PlayerTrade(string town,Good good,Covenant.Inventory.InventoryModel player,int price,bool buy)
+    {
+        if(player==null||price<=0||(int)good<0||(int)good>=(int)Good.Count||!towns.TryGetValue(town,out var t))return false;
+        string id="industry."+good;
+        if(buy){
+            if(t.MarketGold>long.MaxValue-price||player.Gold<price||!player.CanAdd(id,1)||!t.Store.Take(good,1))return false;
+            if(!player.Add(id,1)){t.Store.Add(good,1);return false;}
+            player.Debit(price);t.MarketGold+=price;return true;
+        }
+        if(t.MarketGold<price||player.Gold>long.MaxValue-price||player.Quantity(id)<1||!t.Store.Add(good,1))return false;
+        if(!player.Remove(id,1)){t.Store.Take(good,1);return false;}
+        t.MarketGold-=price;player.Credit(price);return true;
     }
     public int QuantityAt(string town,Good good)=>towns.TryGetValue(town,out var t)?t.Store.Get(good):0;
     public Snapshot Capture()=>new Snapshot{Hour=hour,NextCargo=nextCargo,Fabric=Fabric?.Capture(),Towns=towns.Values.OrderBy(t=>t.Id,StringComparer.Ordinal).ToArray(),
