@@ -129,6 +129,53 @@ public static class CovenantSettlementDressing
     }
 
 
+    const string GroundedTrees = "Assets/World/GroundedTrees";
+    static GameObject GroundedTree(GameObject source)
+    {
+        Directory.CreateDirectory(GroundedTrees);
+        AssetDatabase.Refresh();
+        string guid=AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(source));
+        string path=GroundedTrees+"/"+guid+".prefab";
+        var root=new GameObject(source.name+" (grounded)");
+        try
+        {
+            var model=(GameObject)PrefabUtility.InstantiatePrefab(source,root.transform);
+            model.transform.localPosition=Vector3.zero;
+            model.transform.localRotation=Quaternion.identity;
+            // Measure the authored mesh in the new root's coordinate system.
+            float bottom=float.PositiveInfinity;
+            foreach(var filter in model.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if(filter.sharedMesh==null||!filter.gameObject.activeInHierarchy)continue;
+                var renderer=filter.GetComponent<MeshRenderer>();
+                if(renderer==null||!renderer.enabled)continue;
+                // Exclude alternate LOD meshes from the base measurement.
+                var lod=filter.GetComponentInParent<LODGroup>();
+                if(lod!=null){var levels=lod.GetLODs();if(levels.Length>0&&!levels[0].renderers.Contains(renderer))continue;}
+                var bounds=filter.sharedMesh.bounds;
+                var matrix=root.transform.worldToLocalMatrix*filter.transform.localToWorldMatrix;
+                for(int i=0;i<8;i++)
+                {
+                    var corner=bounds.center+Vector3.Scale(bounds.extents,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1));
+                    bottom=Mathf.Min(bottom,matrix.MultiplyPoint3x4(corner).y);
+                }
+            }
+            Require(!float.IsInfinity(bottom),"Cannot measure tree base: "+source.name);
+            model.transform.localPosition=Vector3.up*(-bottom);
+            foreach(var ps in model.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                var main=ps.main;main.playOnAwake=false;main.prewarm=false;
+                var emission=ps.emission;emission.enabled=false;
+                var renderer=ps.GetComponent<ParticleSystemRenderer>();if(renderer!=null)renderer.enabled=false;
+            }
+            var prefab=PrefabUtility.SaveAsPrefabAsset(root,path);
+            Require(prefab!=null,"Cannot save grounded tree: "+source.name);
+            Debug.Log($"Grounded {source.name}: vertical correction {-bottom:F2}m");
+            return prefab;
+        }
+        finally{UnityEngine.Object.DestroyImmediate(root);}
+    }
+
     // Terrain instances, not thousands of individual scene objects.
     public static void GenerateForests(Scene scene)
     {
@@ -161,7 +208,7 @@ public static class CovenantSettlementDressing
             if(found)sites.Add(bounds);
         }
         var prototypes = TreeSpecies.SelectMany(species=>Enumerable.Range(1,3)
-            .Select(variant=>new TreePrototype{prefab=Load(TreePath(species,variant))})).ToArray();
+            .Select(variant=>new TreePrototype{prefab=GroundedTree(Load(TreePath(species,variant)))})).ToArray();
         // Explicit local prefab bindings; do not discover arbitrary vendor assets.
         int total=0;
         foreach(var terrain in terrains)
@@ -218,7 +265,7 @@ public static class CovenantSettlementDressing
             var previous=data.treePrototypes;var old=data.treeInstances;
             var merged=previous.ToList();var indices=new int[prototypes.Length];
             for(int i=0;i<prototypes.Length;i++){int index=merged.FindIndex(q=>q.prefab==prototypes[i].prefab);if(index<0){index=merged.Count;merged.Add(prototypes[i]);}indices[i]=index;}
-            var retained=old.Where(q=>q.prototypeIndex>=0&&q.prototypeIndex<previous.Length&&!prototypes.Any(p=>p.prefab==previous[q.prototypeIndex].prefab)).ToList();
+            var retained=old.Where(q=>q.prototypeIndex>=0&&q.prototypeIndex<previous.Length&&!prototypes.Any(p=>p.prefab==previous[q.prototypeIndex].prefab)&&!TreeSpecies.Any(species=>Enumerable.Range(1,3).Any(variant=>AssetDatabase.GetAssetPath(previous[q.prototypeIndex].prefab)==TreePath(species,variant)))).ToList();
             foreach(var tree in instances){var item=tree;item.prototypeIndex=indices[item.prototypeIndex];retained.Add(item);}
             data.treePrototypes=merged.ToArray();data.SetTreeInstances(retained.ToArray(),true);
             terrain.treeDistance=1100;terrain.treeBillboardDistance=100;terrain.treeMaximumFullLODCount=150;
@@ -374,8 +421,8 @@ public static class CovenantSettlementDressing
             Physics.SyncTransforms();
             if (!RenderBounds(instance.transform, out Bounds bounds)) return false;
             if (tree ? bounds.size.y < 2f || bounds.size.y > 30f : bounds.size.y < .05f || bounds.size.y > 3f) return false;
-            // Tree foliage may extend downwards; trunks retain the authored prefab pivot.
-            if (!tree) instance.transform.position += Vector3.up * (y - bounds.min.y);
+            // Ground both props and trees against the actual rendered base.
+            instance.transform.position += Vector3.up * (y - bounds.min.y);
             if (!RenderBounds(instance.transform,out bounds)) return false;
             if (occupied.Any(b => Overlaps(bounds,b,tree ? 1f : .55f))) return false;
             float radius = tree ? .9f : Mathf.Min(1.5f, Mathf.Max(bounds.extents.x,bounds.extents.z));
