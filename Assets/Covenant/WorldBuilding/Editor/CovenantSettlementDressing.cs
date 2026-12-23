@@ -136,44 +136,73 @@ public static class CovenantSettlementDressing
         AssetDatabase.Refresh();
         string guid=AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(source));
         string path=GroundedTrees+"/"+guid+".prefab";
-        var root=new GameObject(source.name+" (grounded)");
+        var root=new GameObject(source.name+" (terrain)");
+        var temporary=new List<Mesh>();
         try
         {
             var model=(GameObject)PrefabUtility.InstantiatePrefab(source,root.transform);
             model.transform.localPosition=Vector3.zero;
             model.transform.localRotation=Quaternion.identity;
-            // Measure the authored mesh in the new root's coordinate system.
-            float bottom=float.PositiveInfinity;
-            foreach(var filter in model.GetComponentsInChildren<MeshFilter>(true))
+            var filters=model.GetComponentsInChildren<MeshFilter>(true).Where(f=>{
+                var renderer=f.GetComponent<MeshRenderer>();
+                if(f.sharedMesh==null||renderer==null||!renderer.enabled||!f.gameObject.activeInHierarchy)return false;
+                var lod=f.GetComponentInParent<LODGroup>();
+                return lod==null||lod.GetLODs().Length==0||lod.GetLODs()[0].renderers.Contains(renderer);
+            }).ToArray();
+            Require(filters.Length>0,"No usable LOD0 geometry: "+source.name);
+            var groups=new Dictionary<Material,List<CombineInstance>>();
+            foreach(var filter in filters)
             {
-                if(filter.sharedMesh==null||!filter.gameObject.activeInHierarchy)continue;
-                var renderer=filter.GetComponent<MeshRenderer>();
-                if(renderer==null||!renderer.enabled)continue;
-                // Exclude alternate LOD meshes from the base measurement.
-                var lod=filter.GetComponentInParent<LODGroup>();
-                if(lod!=null){var levels=lod.GetLODs();if(levels.Length>0&&!levels[0].renderers.Contains(renderer))continue;}
-                var bounds=filter.sharedMesh.bounds;
-                var matrix=root.transform.worldToLocalMatrix*filter.transform.localToWorldMatrix;
-                for(int i=0;i<8;i++)
+                var mesh=filter.sharedMesh;
+                if(!mesh.isReadable)
                 {
-                    var corner=bounds.center+Vector3.Scale(bounds.extents,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1));
-                    bottom=Mathf.Min(bottom,matrix.MultiplyPoint3x4(corner).y);
+                    string assetPath=AssetDatabase.GetAssetPath(mesh);
+                    var importer=AssetImporter.GetAtPath(assetPath) as ModelImporter;
+                    Require(importer!=null,"Unreadable tree mesh: "+assetPath);
+                    importer.isReadable=true;importer.SaveAndReimport();
+                    mesh=filter.sharedMesh;
+                }
+                var mats=filter.GetComponent<MeshRenderer>().sharedMaterials;
+                Require(mesh!=null&&mesh.isReadable&&mats.Length>=mesh.subMeshCount,"Invalid tree geometry/materials: "+source.name);
+                for(int sub=0;sub<mesh.subMeshCount;sub++)
+                {
+                    var mat=mats[sub];Require(mat!=null,"Missing tree material: "+source.name);
+                    if(!groups.TryGetValue(mat,out var list))groups.Add(mat,list=new List<CombineInstance>());
+                    list.Add(new CombineInstance{mesh=mesh,subMeshIndex=sub,transform=root.transform.worldToLocalMatrix*filter.transform.localToWorldMatrix});
                 }
             }
-            Require(!float.IsInfinity(bottom),"Cannot measure tree base: "+source.name);
-            model.transform.localPosition=Vector3.up*(-bottom);
-            foreach(var ps in model.GetComponentsInChildren<ParticleSystem>(true))
+            var parts=new List<CombineInstance>();
+            foreach(var group in groups)
             {
-                var main=ps.main;main.playOnAwake=false;main.prewarm=false;
-                var emission=ps.emission;emission.enabled=false;
-                var renderer=ps.GetComponent<ParticleSystemRenderer>();if(renderer!=null)renderer.enabled=false;
+                var part=new Mesh{indexFormat=IndexFormat.UInt32};
+                temporary.Add(part);part.CombineMeshes(group.Value.ToArray(),true,true);
+                parts.Add(new CombineInstance{mesh=part,transform=Matrix4x4.identity});
             }
+            var combined=new Mesh{ name=source.name+" grounded LOD0",indexFormat=IndexFormat.UInt32 };
+            temporary.Add(combined);combined.CombineMeshes(parts.ToArray(),false,false);
+            combined.RecalculateBounds();
+            float bottom=combined.bounds.min.y;
+            var vertices=combined.vertices;
+            for(int v=0;v<vertices.Length;v++)vertices[v].y-=bottom;
+            combined.vertices=vertices;combined.RecalculateBounds();
+            Require(combined.vertexCount>0&&combined.subMeshCount==groups.Count,"Empty or invalid combined tree: "+source.name);
+            string meshPath=GroundedTrees+"/"+guid+".asset";
+            var saved=AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
+            if(saved==null){AssetDatabase.CreateAsset(combined,meshPath);saved=combined;temporary.Remove(combined);}
+            else {EditorUtility.CopySerialized(combined,saved);EditorUtility.SetDirty(saved);}
+            UnityEngine.Object.DestroyImmediate(model);
+            root.AddComponent<MeshFilter>().sharedMesh=saved;
+            root.AddComponent<MeshRenderer>().sharedMaterials=groups.Keys.ToArray();
             var prefab=PrefabUtility.SaveAsPrefabAsset(root,path);
-            Require(prefab!=null,"Cannot save grounded tree: "+source.name);
-            Debug.Log($"Grounded {source.name}: vertical correction {-bottom:F2}m");
+            Require(prefab!=null&&prefab.GetComponent<MeshRenderer>()!=null&&prefab.GetComponent<MeshFilter>().sharedMesh!=null,"Invalid terrain tree: "+source.name);
+            Debug.Log($"Grounded terrain mesh {source.name}: {saved.vertexCount} vertices, {saved.subMeshCount} materials, offset {-bottom:F2}m");
             return prefab;
         }
-        finally{UnityEngine.Object.DestroyImmediate(root);}
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(root);
+            foreach(var mesh in temporary)if(mesh!=null)UnityEngine.Object.DestroyImmediate(mesh);
+        }
     }
 
     // Terrain instances, not thousands of individual scene objects.
