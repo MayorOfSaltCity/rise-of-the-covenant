@@ -11,6 +11,30 @@ using UnityEngine.TestTools;
 public sealed class WorldWeatheringSmokeTests
 {
     [UnityTest]
+    public IEnumerator NpcMotionComponentsCanBeCreatedAtRuntime()
+    {
+        var active = new GameObject("Active NPC motion regression");
+        var streamed = new GameObject("Streamed NPC motion regression");
+        try
+        {
+            // AddComponent must not allocate native navigation objects during construction.
+            Assert.NotNull(active.AddComponent<Covenant.Integration.NpcAutonomy>());
+            Assert.NotNull(active.AddComponent<Covenant.Combat.CombatNpcMotion>());
+            streamed.SetActive(false);
+            Assert.NotNull(streamed.AddComponent<Covenant.Integration.NpcAutonomy>());
+            Assert.NotNull(streamed.AddComponent<Covenant.Combat.CombatNpcMotion>());
+            streamed.SetActive(true);
+            yield return null;
+            LogAssert.NoUnexpectedReceived();
+        }
+        finally
+        {
+            Object.Destroy(active);
+            Object.Destroy(streamed);
+        }
+    }
+
+    [UnityTest]
     public IEnumerator AssembledWorldInstallsWeatheringAndKeepsLowTierCleanOfAirborneDust()
     {
         int previousQuality = QualitySettings.GetQualityLevel();
@@ -114,6 +138,14 @@ public sealed class WorldWeatheringSmokeTests
                 yield return null;
             }
             Assert.GreaterOrEqual(ready.Length,3,"Hearthspire inhabitants did not receive locomotion and reachable routines. Check local UMA controller clips and NavMesh.");
+            // Runtime-generated UMA residents must have a real, enabled motor on their root.
+            // This catches missing-component / Unity fake-null failures during routine setup.
+            foreach(var resident in ready)
+            {
+                var controllers=resident.GetComponents<CharacterController>();
+                Assert.AreEqual(1,controllers.Length,resident.name+" must have exactly one CharacterController.");
+                Assert.IsTrue(controllers[0].enabled,resident.name+" CharacterController is disabled.");
+            }
             Assert.That(ready.Any(n=>NavMesh.SamplePosition(n.transform.position,out _,2,NavMesh.AllAreas)),
                 "No active inhabitants on a navigation mesh.");
             var positions=ready.ToDictionary(n=>n,n=>n.transform.position);

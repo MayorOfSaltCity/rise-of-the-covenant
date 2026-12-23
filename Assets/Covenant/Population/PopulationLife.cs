@@ -239,14 +239,16 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
                 slots=new[]{Slot(0,NpcActivity.Sleep,restPoint),Slot(8,NpcActivity.Guard,workPoint),Slot(12,NpcActivity.Rest,socialPoint),Slot(15,NpcActivity.Guard,workPoint),Slot(19,NpcActivity.Socialise,socialPoint)};
         }
         if(member.Sheet.CanonId=="CH010")slots=new[]{Slot(0,NpcActivity.Idle,restPoint)}; // detained official remains at authored home
-        if(motion==null)
+        if(motion==null||actions==null||routine==null||autonomy==null)
         {
-            var motor=GetComponent<CharacterController>()??gameObject.AddComponent<CharacterController>();
+            // Unity objects can compare equal to null while still holding a managed
+            // reference in the Editor. Never use ?? to add missing components.
+            if(!TryGetComponent<CharacterController>(out var motor))motor=gameObject.AddComponent<CharacterController>();
             motor.height=1.8f;motor.radius=.30f;motor.center=new Vector3(0,.9f,0);motor.stepOffset=.32f;motor.slopeLimit=45;
-            actions=GetComponent<CharacterActions>()??gameObject.AddComponent<CharacterActions>();
-            routine=GetComponent<NpcRoutine>()??gameObject.AddComponent<NpcRoutine>();
-            autonomy=GetComponent<NpcAutonomy>()??gameObject.AddComponent<NpcAutonomy>();
-            motion=GetComponent<CharacterMotion>()??gameObject.AddComponent<CharacterMotion>();
+            if(!TryGetComponent<CharacterActions>(out actions))actions=gameObject.AddComponent<CharacterActions>();
+            if(!TryGetComponent<NpcRoutine>(out routine))routine=gameObject.AddComponent<NpcRoutine>();
+            if(!TryGetComponent<NpcAutonomy>(out autonomy))autonomy=gameObject.AddComponent<NpcAutonomy>();
+            if(!TryGetComponent<CharacterMotion>(out motion))motion=gameObject.AddComponent<CharacterMotion>();
             motion.SetSource(autonomy);
         }
         routine.Configure(clock,slots);autonomy.Configure(routine,actions,this);

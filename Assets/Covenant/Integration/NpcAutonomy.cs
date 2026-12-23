@@ -8,7 +8,9 @@ namespace Covenant.Integration {
  [SerializeField] NpcRoutine routine;[SerializeField] CharacterActions actions;[SerializeField] Combatant actor;[SerializeField] CombatTargeting targeting;[SerializeField] CombatNpcMotion combat;
  [SerializeField] MonoBehaviour activitySource; [SerializeField] NpcSimulationBudget budget; [SerializeField] bool acquireHostiles; [SerializeField] Transform foodDestination,waterDestination,restDestination;
  [SerializeField,Min(.1f)] float interval=.5f,arrivalDistance=1;
- readonly NavMeshPath path=new NavMeshPath();float next;MotionIntent intent;NpcActivity? current;
+ NavMeshPath path;float next;MotionIntent intent;NpcActivity? current;
+ // NavMeshPath allocates native Unity state, so construct it after serialization on the main thread.
+ void Awake(){path=new NavMeshPath();}
  public void Configure(NpcRoutine schedule,CharacterActions characterActions,MonoBehaviour executor,NpcSimulationBudget simulationBudget=null){if(current.HasValue){(activitySource as INpcActivityExecutor)?.End(current.Value);current=null;}routine=schedule;actions=characterActions;activitySource=executor;budget=simulationBudget;next=0;intent=default;}
  public MotionIntent ReadMotion(){
  if(actions==null||!actions.Condition.Conscious||(actor!=null&&(!actor.Active||actor.Staggered)))return default;

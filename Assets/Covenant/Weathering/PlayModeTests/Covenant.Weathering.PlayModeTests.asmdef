@@ -3,7 +3,10 @@
   "references": [
     "Covenant.Weathering",
     "Covenant.Performance",
-    "Covenant.Climate"
+    "Covenant.Climate",
+    "Covenant.Characters",
+    "Covenant.Combat",
+    "Covenant.Integration"
   ],
   "optionalUnityReferences": [
     "TestAssemblies"
