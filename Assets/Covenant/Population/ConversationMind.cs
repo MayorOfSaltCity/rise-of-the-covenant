@@ -9,7 +9,7 @@ using Covenant.Dialogue;
 public sealed class ConversationMind
 {
     public enum Decision { Continue, Refuse, Warn, Report, Fight }
-    [Serializable] public sealed class Contact { public string Npc, Other; public float Irritation; public double Last, RefusedUntil; }
+    [Serializable] public sealed class Contact { public string Npc, Other; public float Irritation; public double Last, RefusedUntil, LastEscalation; public int Escalation; }
     [Serializable] public sealed class Episode { public string Id,Npc,Other,Location,Goal,Outcome,Detail; public int Reward,Compression,Recalls; public string[] Facts; public long Day; }
     [Serializable] public sealed class Snapshot { public Contact[] Contacts; public Episode[] Episodes; public long Day=-1; public long NewsHour=-1; }
     readonly List<Contact> contacts=new();
@@ -24,7 +24,12 @@ public sealed class ConversationMind
     public Decision Assess(NpcIdentity npc,string other,double now,bool working,int turns,bool opening,WorldMind world=null)
     {
         var c=Get(npc.Id,other,now);
-        if(now<c.RefusedUntil){c.Irritation+=1.5f;if(c.Irritation>=6)return npc.Personality.Aggression>.7f?Decision.Fight:Decision.Report;if(c.Irritation>=3)return Decision.Warn;return Decision.Refuse;}
+        if(now<c.RefusedUntil){c.Irritation=Mathf.Min(10,c.Irritation+1.5f);c.RefusedUntil=Math.Max(c.RefusedUntil,now+900);
+            int level=c.Irritation>=6?2:c.Irritation>=3?1:0;
+            if(level==0)return Decision.Refuse;
+            if(level<=c.Escalation&&now-c.LastEscalation<900)return Decision.Refuse;
+            c.Escalation=level;c.LastEscalation=now;
+            return level==1?Decision.Warn:npc.Personality.Aggression>.7f?Decision.Fight:Decision.Report;}
         float affinity=world==null?0:world.RelationshipsOf(npc.Id).Where(r=>r.Entity==other).Sum(r=>r.Trust*.5f+r.Attachment*.25f);
         if(world!=null)affinity+=world.Infer(npc.Id,other).Sum(f=>f.Kind==FactKind.Aid?.1f*f.Severity:-.15f*f.Severity);
         float desire=Mathf.Clamp01(ConversationDrive.Desire(npc.Personality,npc.Emotion,working?.25f:1f)+Mathf.Clamp(affinity,-.5f,.5f));
@@ -69,7 +74,7 @@ public sealed class ConversationMind
     }
     public void ResolveDisagreement(WorldMind world,NpcIdentity npc,string other,double now,float positive,float negative)
     {
-        if(Mathf.Abs(positive-negative)>.1f||npc.Personality.Aggression>=.65f)return;
+        if(float.IsNaN(positive)||float.IsNaN(negative)||positive<=0||negative<=0||positive>1||negative>1||Mathf.Abs(positive-negative)>.1f||npc.Personality.Aggression>=.65f)return;
         Remember(world,npc.Id,other,npc.HomeSettlement,now,"Discuss differing views","Agreed to disagree",0,"");
         Refused(npc.Id,other,now);
     }
@@ -100,6 +105,17 @@ public sealed class ConversationMind
             }
         }
     }
+    public void Validate(Snapshot s)
+    {
+        if(s==null)return;
+        if(s.Day< -1||s.NewsHour< -1)throw new ArgumentException("Invalid conversation clock");
+        var keys=new HashSet<(string,string)>();
+        foreach(var c in s.Contacts??Array.Empty<Contact>())
+            if(c==null||string.IsNullOrEmpty(c.Npc)||string.IsNullOrEmpty(c.Other)||!keys.Add((c.Npc,c.Other))||float.IsNaN(c.Irritation)||float.IsInfinity(c.Irritation)||c.Irritation<0||double.IsNaN(c.Last)||double.IsInfinity(c.Last)||double.IsNaN(c.RefusedUntil)||double.IsInfinity(c.RefusedUntil))throw new ArgumentException("Invalid conversation contact");
+        var ids=new HashSet<Guid>();
+        foreach(var e in s.Episodes??Array.Empty<Episode>())
+            if(e==null||!Guid.TryParse(e.Id,out var id)||!ids.Add(id)||string.IsNullOrEmpty(e.Npc)||string.IsNullOrEmpty(e.Other)||e.Day<0||e.Compression<0||e.Recalls<0)throw new ArgumentException("Invalid conversation episode");
+    }
     public Snapshot Capture()=>new Snapshot{Contacts=contacts.ToArray(),Episodes=episodes.ToArray(),Day=day,NewsHour=newsHour};
-    public void Restore(Snapshot s){contacts.Clear();episodes.Clear();day=-1;newsHour=-1;if(s==null)return;contacts.AddRange(s.Contacts??Array.Empty<Contact>());episodes.AddRange(s.Episodes??Array.Empty<Episode>());day=s.Day;newsHour=s.NewsHour;}
+    public void Restore(Snapshot s){Validate(s);contacts.Clear();episodes.Clear();day=-1;newsHour=-1;if(s==null)return;contacts.AddRange(s.Contacts??Array.Empty<Contact>());episodes.AddRange(s.Episodes??Array.Empty<Episode>());day=s.Day;newsHour=s.NewsHour;}
 }
