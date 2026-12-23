@@ -27,11 +27,12 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
     public FreeWillController FreeWill { get; private set; }
     public PopulationRoster Roster { get; private set; }
     public GovernmentSimulation Government { get; private set; }
+    public SettlementConstruction Construction { get; private set; }
     GovernmentSimulation.Snapshot initialGovernment;
     int reflectedGovernment=-1;
     public string SaveKey=>"world:population-roster";
     public string DefaultPayload=>initialPayload;
-    [Serializable] sealed class State { public PopulationRoster.Snapshot Roster; public string Mind; public GovernmentSimulation.Snapshot Government; public FreeWillController.Snapshot Will; }
+    [Serializable] sealed class State { public PopulationRoster.Snapshot Roster; public string Mind; public GovernmentSimulation.Snapshot Government; public FreeWillController.Snapshot Will; public SettlementConstruction.State Construction; }
 
     void Awake()
     {
@@ -58,6 +59,8 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         FreeWill=new FreeWillController(Roster);
         Government=new GovernmentSimulation(Roster,affinity:RememberedAffinity,settlements:places);
         initialGovernment=Government.Capture();
+        Construction=new SettlementConstruction(Roster,FreeWill,navigation,world!=null?world.transform:null,members);
+        Construction.Completed+=RememberConstruction;
         foreach(var member in members)
         {
             if(!member.TryGetComponent<NpcIdentity>(out var identity))identity=member.gameObject.AddComponent<NpcIdentity>();
@@ -75,6 +78,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             if(!member.TryGetComponent<PopulationLife>(out var life))life=member.gameObject.AddComponent<PopulationLife>();
             life.Initialize(member,navigation,clock,Roster,animationLibrary,Government);
             life.SetFreeWill(FreeWill);
+            life.SetConstruction(Construction);
         }
         Roster.CareerChanged+=RememberCareer;
         Covenant.Inventory.ItemContainer.ProtectedItemTaken+=ReportTheft;
@@ -106,6 +110,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
                 successionRevision=Roster.Revision;
             }
             ReflectAssignments();
+            if(clock.Authoritative)Construction.AdvanceTo((long)(clock.WorldSeconds/3600d));
             var view=Camera.main;
             if(view!=null){navigation.Track(view.transform.position);Refresh(view.transform.position);}
             yield return wait;
@@ -205,6 +210,11 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         host.World.Describe(witness.Sheet.StableId,new MemoryFact(memoryId,FactKind.Harm,actor,id,killed?1f:Mathf.Clamp01(amount/100f)));
     }
 
+    void RememberConstruction(SettlementConstruction.Project project,string builder)
+    {
+        host.World.Memory.Add(new Memory(Guid.NewGuid(),builder,builder,project.Settlement,
+            DateTimeOffset.UnixEpoch.AddSeconds(clock.WorldSeconds),"Completed a workshop at "+project.Settlement));
+    }
     void RememberCareer(PopulationRoster.CareerEvent change)
     {
         // A career event is personal knowledge, not a replacement personality or another NPC's history.
@@ -271,7 +281,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         }
     }
 
-    public string Capture(){ObserveDeaths();return JsonUtility.ToJson(new State{Roster=Roster.Capture(),Government=Government.Capture(),Will=FreeWill.Capture(),Mind=ownsHost?host.World.Save():null});}
+    public string Capture(){ObserveDeaths();return JsonUtility.ToJson(new State{Roster=Roster.Capture(),Government=Government.Capture(),Will=FreeWill.Capture(),Construction=Construction.Capture(),Mind=ownsHost?host.World.Save():null});}
     public void Validate(string payload)
     {
         var state=JsonUtility.FromJson<State>(payload);
@@ -279,6 +289,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         Roster.Validate(state.Roster);
         if(state.Will!=null)FreeWill.Validate(state.Will);
         Government.Validate(state.Government??initialGovernment);
+        Construction.Validate(state.Construction);
         if(ownsHost){if(string.IsNullOrEmpty(state.Mind))throw new ArgumentException("Missing population mind");WorldMind.Load(state.Mind);}
     }
     public void Restore(string payload)
@@ -288,6 +299,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         Roster.Restore(state.Roster);
         FreeWill.Restore(state.Will??new FreeWillController(Roster).Capture());
         Government.Restore(state.Government??initialGovernment);clock.ResumeReviewAt(Government.Hour);
+        Construction.Restore(state.Construction);
         if(ownsHost)host.RestoreWorld(WorldMind.Load(state.Mind));
         foreach(var member in members)
         {
@@ -309,5 +321,5 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         reflectedRevision=-1;reflectedGovernment=-1;successionRevision=-1;ReflectAssignments();
     }
 
-    void OnDestroy(){Covenant.Inventory.ItemContainer.ProtectedItemTaken-=ReportTheft;if(members!=null)foreach(var member in members)if(member!=null){var a=member.GetComponent<Combatant>();if(a!=null)a.DamageReceived-=ReportDamage;}if(Roster!=null)Roster.CareerChanged-=RememberCareer;if(save!=null&&Roster!=null)save.Unregister(this);}
+    void OnDestroy(){Covenant.Inventory.ItemContainer.ProtectedItemTaken-=ReportTheft;if(members!=null)foreach(var member in members)if(member!=null){var a=member.GetComponent<Combatant>();if(a!=null)a.DamageReceived-=ReportDamage;}if(Roster!=null)Roster.CareerChanged-=RememberCareer;if(save!=null&&Roster!=null)save.Unregister(this);if(Construction!=null){Construction.Completed-=RememberConstruction;Construction.Dispose();}}
 }

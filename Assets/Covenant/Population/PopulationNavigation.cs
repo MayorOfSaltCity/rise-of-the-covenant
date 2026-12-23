@@ -14,14 +14,15 @@ public sealed class PopulationNavigation : MonoBehaviour
     NavMeshDataInstance instance;
     AsyncOperation operation;
     Vector3 target, builtAt;
-    bool hasCentre, disposed;
+    bool hasCentre, disposed, geometryDirty;
+    public void RequestGeometryRebuild(){geometryDirty=true;}
     public bool Ready => instance.valid;
     public Transform World => world;
     public int Revision { get; private set; }
 
     public void Track(Vector3 position)
     {
-        if (disposed || operation != null || (hasCentre && HorizontalDistance(position,builtAt) < MoveThreshold)) return;
+        if (disposed || operation != null || (hasCentre && !geometryDirty && HorizontalDistance(position,builtAt) < MoveThreshold)) return;
         if (world == null)
         {
             var root = GameObject.Find("Trivium World");
@@ -39,6 +40,7 @@ public sealed class PopulationNavigation : MonoBehaviour
         settings.overrideTileSize = true;
         settings.tileSize = 128;
         pending = new NavMeshData(settings.agentTypeID);
+        geometryDirty=false;
         operation = NavMeshBuilder.UpdateNavMeshDataAsync(pending, settings, sources, bounds);
         operation.completed += Finished;
     }

@@ -1,0 +1,7 @@
+{
+  "name": "Covenant.Construction.Tests",
+  "references": ["Covenant.Construction"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "autoReferenced": false
+}

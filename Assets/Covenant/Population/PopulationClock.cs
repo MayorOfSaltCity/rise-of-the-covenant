@@ -6,6 +6,7 @@ public sealed class PopulationClock : MonoBehaviour, IWorldClock
 {
     QuestWorldClock worldClock;
     float reviewHours = 9;
+    public bool Authoritative=>worldClock!=null;
     public double WorldSeconds => worldClock!=null?worldClock.WorldSeconds:reviewHours*3600d;
     public void ResumeReviewAt(long hour){reviewHours=hour;}
     public float Hour => worldClock != null ? worldClock.Hour : Mathf.Repeat(reviewHours,24);
