@@ -1,1 +1,1 @@
-{"name":"Covenant.UI","references":["Covenant.Core","Covenant.Persistence"],"autoReferenced":true}
+{"name":"Covenant.UI","references":["Covenant.Core","Covenant.Persistence","Covenant.Inventory","Covenant.Quests"],"autoReferenced":true}
