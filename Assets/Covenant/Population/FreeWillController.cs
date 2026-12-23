@@ -12,6 +12,10 @@ public sealed class FreeWillController
         public Intent Action;
         public long Until, Next;
         public float Hope, Resentment, Loyalty, Courage;
+        public int InitialAge, Lifespan;
+        public long BirthHour;
+        public int Victories, Defeats;
+        public bool Armed;
     }
     [Serializable] public sealed class Snapshot { public Person[] People; public long Hour; }
     readonly PopulationRoster roster;
@@ -22,7 +26,7 @@ public sealed class FreeWillController
     {
         this.roster=roster;
         towns=roster.Sheets.GroupBy(s=>s.Settlement??"").ToDictionary(g=>g.Key,g=>g.ToArray());
-        foreach(var s in roster.Sheets)people.Add(s.StableId,new Person{Id=s.StableId,Allegiance=s.Settlement??"",Loyalty=.65f,Courage=.3f+.6f*Roll(s.StableId,0,1)});
+        foreach(var s in roster.Sheets)people.Add(s.StableId,new Person{Id=s.StableId,Allegiance=s.Settlement??"",InitialAge=18+(int)(Roll(s.StableId,0,11)*45),Lifespan=70+(int)(Roll(s.StableId,0,12)*25),Loyalty=.65f,Courage=.3f+.6f*Roll(s.StableId,0,1)});
     }
     static float Roll(string id,long time,int salt)
     {
@@ -35,13 +39,17 @@ public sealed class FreeWillController
     }
     public void AdvanceTo(long target,Func<string,string,int> affinity)
     {
-        if(hour<0){hour=target-1;}
+        if(hour<0){hour=target-1;foreach(var p in people.Values)p.BirthHour=target-p.InitialAge*8760L;}
         while(hour<target){hour++;foreach(var s in roster.Sheets)
         {
             var p=people[s.StableId];if(roster.IsDead(p.Id)||hour<p.Next)continue;
             p.Next=hour+1;
+            if(p.Lifespan==0){p.InitialAge=18+(int)(Roll(p.Id,0,11)*45);p.Lifespan=70+(int)(Roll(p.Id,0,12)*25);p.BirthHour=hour-p.InitialAge*8760L;}
+            if(hour-p.BirthHour>=p.Lifespan*8760L){roster.MarkDead(p.Id);continue;}
+            if(roster.IsServing(p.Id)&&hour-p.BirthHour>=65*8760L){roster.EndService(p.Id,PopulationServiceExit.Retired);p.Action=Intent.ReturnHome;p.Until=hour+8;continue;}
             if(p.Action==Intent.Fight&&hour<p.Until&&!roster.IsDead(p.Opponent))continue;
             if(hour<p.Until)continue;
+            if(p.Action==Intent.Fight&&p.Opponent!=null){var rival=Get(p.Opponent);if(rival!=null&&rival.Action==Intent.Fight&&rival.Opponent==p.Id&&!roster.IsDead(rival.Id)){var winner=Roll(p.Id,hour,19)+p.Courage>Roll(rival.Id,hour,19)+rival.Courage?p:rival;var loser=winner==p?rival:p;winner.Victories++;loser.Defeats++;loser.Resentment=Mathf.Clamp01(loser.Resentment+.05f);winner.Hope=Mathf.Clamp01(winner.Hope+.03f);rival.Action=Intent.Duty;rival.Opponent=null;}}
             p.Action=Intent.Duty;p.Opponent=null;
             if(roster.IsServing(p.Id))
             {
@@ -61,11 +69,11 @@ public sealed class FreeWillController
             if(trust>=0){float shared=(p.Hope+q.Hope)*.5f;p.Hope=Mathf.Lerp(p.Hope,shared,.2f);q.Hope=Mathf.Lerp(q.Hope,shared,.2f);}
             bool opposition=roster.IsServing(q.Id)&&!roster.IsServing(p.Id)&&p.Hope+p.Resentment+p.Courage>1.8f;
             if((trust<-.2f||opposition)&&Roll(p.Id,hour,6)<.35f)
-            {p.Action=q.Action=Intent.Fight;p.Opponent=q.Id;q.Opponent=p.Id;p.Until=q.Until=hour+1;}
+            {p.Armed=opposition&&roster.IsServing(p.Id);q.Armed=opposition&&roster.IsServing(q.Id);p.Action=q.Action=Intent.Fight;p.Opponent=q.Id;q.Opponent=p.Id;p.Until=q.Until=hour+1;}
         }}
     }
     public Snapshot Capture()=>new Snapshot{Hour=hour,People=people.Values.OrderBy(p=>p.Id,StringComparer.Ordinal).Select(Clone).ToArray()};
-    static Person Clone(Person p)=>new Person{Id=p.Id,Opponent=p.Opponent,Allegiance=p.Allegiance,Action=p.Action,Until=p.Until,Next=p.Next,Hope=p.Hope,Resentment=p.Resentment,Loyalty=p.Loyalty,Courage=p.Courage};
+    static Person Clone(Person p)=>new Person{Id=p.Id,Opponent=p.Opponent,Allegiance=p.Allegiance,Action=p.Action,Until=p.Until,Next=p.Next,Hope=p.Hope,Resentment=p.Resentment,Loyalty=p.Loyalty,Courage=p.Courage,InitialAge=p.InitialAge,Lifespan=p.Lifespan,BirthHour=p.BirthHour,Victories=p.Victories,Defeats=p.Defeats,Armed=p.Armed};
     public void Validate(Snapshot s)
     {
         if(s==null||s.People==null||s.People.Length!=people.Count||s.Hour< -1)throw new ArgumentException("Invalid free will snapshot");
