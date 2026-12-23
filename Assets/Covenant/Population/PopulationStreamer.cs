@@ -29,6 +29,21 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
     public GovernmentSimulation Government { get; private set; }
     public SettlementConstruction Construction { get; private set; }
     public SettlementIndustry Industry { get; private set; }
+    [ContextMenu("Industry/Commission complete Hearthspire reproduction")]
+    void CommissionHearthspire()
+    {
+        if(!Application.isPlaying||Industry?.Fabric==null){Debug.LogWarning("Run the world before commissioning Hearthspire.");return;}
+        Industry.Fabric.CommissionAll();
+        Debug.Log("Hearthspire reproduction commissioned: "+Industry.Fabric.Pending+" capital projects; existing buildings stay visible.");
+    }
+    [ContextMenu("Industry/Report Hearthspire capital")]
+    void ReportHearthspire()
+    {
+        if(Industry?.Fabric==null)return;
+        Debug.Log("Hearthspire capital: "+Industry.Fabric.Count+" registered, "+Industry.Fabric.Healthy+" healthy, "+Industry.Fabric.Pending+" full reconstruction orders.");
+        Debug.Log(Industry.Report(Industry.Fabric.Town));
+    }
+
     GovernmentSimulation.Snapshot initialGovernment;
     int reflectedGovernment=-1;
     public string SaveKey=>"world:population-roster";

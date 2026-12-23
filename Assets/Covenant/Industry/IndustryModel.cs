@@ -4,8 +4,8 @@ using System.Linq;
 
 namespace Covenant.Industry
 {
-    public enum Good { Logs, RoughStone, Ore, Clay, Charcoal, Timber, Masonry, Iron, RoofCover, Slag, Count }
-    public enum RecipeId { Quarry, Mine, FellTree, Saw, Masonry, Charcoal, Smelt, Shingles, Tiles }
+    public enum Good { Logs, RoughStone, Ore, Clay, Charcoal, Timber, Masonry, Iron, RoofCover, Slag, RawMarble, RawSlate, CopperOre, TinOre, GoldOre, Sand, Fiber, Grain, Fish, Water, Marble, Slate, Bronze, Gilt, Glass, Cloth, Brick, Mortar, Food, CeramicTile, Count }
+    public enum RecipeId { Quarry, Mine, FellTree, Saw, Masonry, Charcoal, Smelt, Shingles, Tiles, QuarryMarble, QuarrySlate, Copper, Tin, Gold, Sand, Clay, HarvestFiber, HarvestGrain, Fish, DrawWater, CutMarble, CutSlate, CastBronze, Gilding, Glass, Weave, Brick, Mortar, Bake, FiredTile }
     [Serializable] public struct Quantity
     {
         public Good Good; public int Amount;
@@ -16,11 +16,12 @@ namespace Covenant.Industry
         public const int Capacity=2048;
         public int[] Units=new int[(int)Good.Count];
         public int Total=>Units.Sum();
-        public int Get(Good g)=>Units[(int)g];
+        public int Get(Good g)=>(int)g<Units.Length?Units[(int)g]:0;
+        public void Expand(){if(Units.Length<(int)Good.Count)Array.Resize(ref Units,(int)Good.Count);}
         public bool Add(Good g,int n)
         {
             if(n<=0||n>Capacity-Total)return false;
-            Units[(int)g]+=n;return true;
+            Expand();Units[(int)g]+=n;return true;
         }
         public bool Take(Good g,int n)
         {
@@ -36,7 +37,7 @@ namespace Covenant.Industry
         }
         public void Validate()
         {
-            if(Units==null||Units.Length!=(int)Good.Count||Units.Any(n=>n<0||n>Capacity)||Units.Sum()>Capacity)
+            if(Units==null||(Units.Length!=10&&Units.Length!=(int)Good.Count)||Units.Any(n=>n<0||n>Capacity)||Units.Sum()>Capacity)
                 throw new ArgumentException("Invalid industrial stock");
         }
     }
@@ -63,6 +64,27 @@ namespace Covenant.Industry
                 case RecipeId.Smelt:return new Recipe(id,Good.Iron,3,4,0,Q(Good.Ore,6),Q(Good.Charcoal,4)){Slag=2};
                 case RecipeId.Shingles:return new Recipe(id,Good.RoofCover,8,3,0,Q(Good.Timber,3));
                 case RecipeId.Tiles:return new Recipe(id,Good.RoofCover,10,4,0,Q(Good.Clay,8),Q(Good.Charcoal,2));
+                case RecipeId.QuarryMarble:return new Recipe(id,Good.RawMarble,8,3,8);
+                case RecipeId.QuarrySlate:return new Recipe(id,Good.RawSlate,12,3,12);
+                case RecipeId.Copper:return new Recipe(id,Good.CopperOre,8,3,8);
+                case RecipeId.Tin:return new Recipe(id,Good.TinOre,6,3,6);
+                case RecipeId.Gold:return new Recipe(id,Good.GoldOre,4,4,4);
+                case RecipeId.Sand:return new Recipe(id,Good.Sand,12,2,12);
+                case RecipeId.Clay:return new Recipe(id,Good.Clay,12,2,12);
+                case RecipeId.HarvestFiber:return new Recipe(id,Good.Fiber,16,3,16);
+                case RecipeId.HarvestGrain:return new Recipe(id,Good.Grain,48,3,48);
+                case RecipeId.Fish:return new Recipe(id,Good.Fish,24,2,24);
+                case RecipeId.DrawWater:return new Recipe(id,Good.Water,64,1,64);
+                case RecipeId.CutMarble:return new Recipe(id,Good.Marble,6,3,0,Q(Good.RawMarble,8));
+                case RecipeId.CutSlate:return new Recipe(id,Good.Slate,12,3,0,Q(Good.RawSlate,12));
+                case RecipeId.CastBronze:return new Recipe(id,Good.Bronze,8,4,0,Q(Good.CopperOre,8),Q(Good.TinOre,2),Q(Good.Charcoal,3)){Slag=2};
+                case RecipeId.Gilding:return new Recipe(id,Good.Gilt,4,4,0,Q(Good.GoldOre,4),Q(Good.Charcoal,2));
+                case RecipeId.Glass:return new Recipe(id,Good.Glass,12,3,0,Q(Good.Sand,12),Q(Good.Charcoal,2));
+                case RecipeId.Weave:return new Recipe(id,Good.Cloth,12,3,0,Q(Good.Fiber,16));
+                case RecipeId.Brick:return new Recipe(id,Good.Brick,12,3,0,Q(Good.Clay,12),Q(Good.Charcoal,2));
+                case RecipeId.Mortar:return new Recipe(id,Good.Mortar,12,2,0,Q(Good.RoughStone,8),Q(Good.Water,4));
+                case RecipeId.FiredTile:return new Recipe(id,Good.CeramicTile,10,4,0,Q(Good.Clay,8),Q(Good.Charcoal,2));
+                case RecipeId.Bake:return new Recipe(id,Good.Food,48,2,0,Q(Good.Grain,24),Q(Good.Charcoal,2),Q(Good.Water,4));
                 default:throw new ArgumentException("Unknown recipe");
             }
         }
@@ -71,6 +93,7 @@ namespace Covenant.Industry
     {
         public string Id,Town;
         public int Condition=100,Deposit,InitialDeposit;
+        public long LastRegenDay=-1;
         public bool Active;
         public RecipeId Order;
         public int Labor;

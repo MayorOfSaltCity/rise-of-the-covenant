@@ -1,0 +1,1520 @@
+{
+  "SourceScene": "Assets/Scenes/GameWorld.unity",
+  "SourceSceneBlob": "32511d3ba76ea4f5b58ef2c86e9267a4e177fdcf",
+  "StructureCount": 279,
+  "Archetypes": [
+    {
+      "Prefab": "EmberTemple",
+      "Count": 1,
+      "Goods": [
+        {
+          "Good": "Masonry",
+          "Amount": 367,
+          "Kind": 6
+        },
+        {
+          "Good": "Marble",
+          "Amount": 84,
+          "Kind": 20
+        },
+        {
+          "Good": "Bronze",
+          "Amount": 145,
+          "Kind": 22
+        },
+        {
+          "Good": "Timber",
+          "Amount": 10,
+          "Kind": 5
+        },
+        {
+          "Good": "Iron",
+          "Amount": 3,
+          "Kind": 7
+        },
+        {
+          "Good": "Glass",
+          "Amount": 23,
+          "Kind": 24
+        },
+        {
+          "Good": "Gilt",
+          "Amount": 6,
+          "Kind": 23
+        },
+        {
+          "Good": "Slate",
+          "Amount": 11,
+          "Kind": 21
+        },
+        {
+          "Good": "Cloth",
+          "Amount": 8,
+          "Kind": 25
+        }
+      ],
+      "Surface": [
+        {
+          "Material": "basalt",
+          "Area": 2752
+        },
+        {
+          "Material": "ashlar",
+          "Area": 4580.63
+        },
+        {
+          "Material": "marble",
+          "Area": 1002.2
+        },
+        {
+          "Material": "bronze",
+          "Area": 576.14
+        },
+        {
+          "Material": "darktimber",
+          "Area": 80.64
+        },
+        {
+          "Material": "timber",
+          "Area": 35.68
+        },
+        {
+          "Material": "iron",
+          "Area": 6.49
+        },
+        {
+          "Material": "lamp",
+          "Area": 35.44
+        },
+        {
+          "Material": "glass",
+          "Area": 53.16
+        },
+        {
+          "Material": "gilt",
+          "Area": 11.64
+        },
+        {
+          "Material": "fire",
+          "Area": 20.98
+        },
+        {
+          "Material": "slate",
+          "Area": 126.55
+        },
+        {
+          "Material": "banner_ember",
+          "Area": 44
+        }
+      ]
+    },
+    {
+      "Prefab": "GateArch",
+      "Count": 2,
+      "Goods": [
+        {
+          "Good": "Masonry",
+          "Amount": 85,
+          "Kind": 6
+        },
+        {
+          "Good": "Slate",
+          "Amount": 18,
+          "Kind": 21
+        },
+        {
+          "Good": "Cloth",
+          "Amount": 11,
+          "Kind": 25
+        },
+        {
+          "Good": "Timber",
+          "Amount": 1,
+          "Kind": 5
+        },
+        {
+          "Good": "Iron",
+          "Amount": 1,
+          "Kind": 7
+        },
+        {
+          "Good": "Bronze",
+          "Amount": 2,
+          "Kind": 22
+        }
+      ],
+      "Surface": [
+        {
+          "Material": "ashlar",
+          "Area": 1370.45
+        },
+        {
+          "Material": "basalt",
+          "Area": 315.36
+        },
+        {
+          "Material": "slate",
+          "Area": 207.36
+        },
+        {
+          "Material": "banner_ember",
+          "Area": 62.56
+        },
+        {
+          "Material": "darktimber",
+          "Area": 4.15
+        },
+        {
+          "Material": "iron",
+          "Area": 2.23
+        },
+        {
+          "Material": "bronze",
+          "Area": 6.12
+        },
+        {
+          "Material": "fire",
+          "Area": 4.77
+        }
+      ]
+    },
+    {
+      "Prefab": "RecordsOffice",
+      "Count": 1,
+      "Goods": [
+        {
+          "Good": "Masonry",
+          "Amount": 97,
+          "Kind": 6
+        },
+        {
+          "Good": "Glass",
+          "Amount": 19,
+          "Kind": 24
+        },
+        {
+          "Good": "Timber",
+          "Amount": 11,
+          "Kind": 5
+        },
+        {
+          "Good": "Iron",
+          "Amount": 1,
+          "Kind": 7
+        },
+        {
+          "Good": "Marble",
+          "Amount": 11,
+          "Kind": 20
+        },
+        {
+          "Good": "Slate",
+          "Amount": 38,
+          "Kind": 21
+        },
+        {
+          "Good": "Cloth",
+          "Amount": 3,
+          "Kind": 25
+        }
+      ],
+      "Surface": [
+        {
+          "Material": "ashlar",
+          "Area": 1932.79
+        },
+        {
+          "Material": "glass",
+          "Area": 72.36
+        },
+        {
+          "Material": "darktimber",
+          "Area": 112.92
+        },
+        {
+          "Material": "timber",
+          "Area": 16.72
+        },
+        {
+          "Material": "iron",
+          "Area": 0.06
+        },
+        {
+          "Material": "marble",
+          "Area": 122.07
+        },
+        {
+          "Material": "slate",
+          "Area": 445.52
+        },
+        {
+          "Material": "banner_ember",
+          "Area": 15.36
+        }
+      ]
+    },
+    {
+      "Prefab": "Archive",
+      "Count": 1,
+      "Goods": [
+        {
+          "Good": "Masonry",
+          "Amount": 185,
+          "Kind": 6
+        },
+        {
+          "Good": "Glass",
+          "Amount": 39,
+          "Kind": 24
+        },
+        {
+          "Good": "Timber",
+          "Amount": 21,
+          "Kind": 5
+        },
+        {
+          "Good": "Iron",
+          "Amount": 1,
+          "Kind": 7
+        },
+        {
+          "Good": "Marble",
+          "Amount": 11,
+          "Kind": 20
+        },
+        {
+          "Good": "Slate",
+          "Amount": 58,
+          "Kind": 21
+        },
+        {
+          "Good": "Cloth",
+          "Amount": 3,
+          "Kind": 25
+        }
+      ],
+      "Surface": [
+        {
+          "Material": "ashlar",
+          "Area": 2505.85
+        },
+        {
+          "Material": "basalt",
+          "Area": 1186.68
+        },
+        {
+          "Material": "glass",
+          "Area": 154.37
+        },
+        {
+          "Material": "darktimber",
+          "Area": 225.4
+        },
+        {
+          "Material": "timber",
+          "Area": 16.72
+        },
+        {
+          "Material": "iron",
+          "Area": 0.06
+        },
+        {
+          "Material": "marble",
+          "Area": 122.07
+        },
+        {
+          "Material": "slate",
+          "Area": 689.15
+        },
+        {
+          "Material": "banner_ember",
+          "Area": 15.36
+        }
+      ]
+    },
+    {
+      "Prefab": "WatchTower",
+      "Count": 1,
+      "Goods": [
+        {
+          "Good": "Masonry",
+          "Amount": 36,
+          "Kind": 6
+        },
+        {
+          "Good": "Timber",
+          "Amount": 20,
+          "Kind": 5
+        },
+        {
+          "Good": "Iron",
+          "Amount": 1,
+          "Kind": 7
+        },
+        {
+          "Good": "Glass",
+          "Amount": 4,
+          "Kind": 24
+        },
+        {
+          "Good": "Slate",
+          "Amount": 14,
+          "Kind": 21
+        },
+        {
+          "Good": "Bronze",
+          "Amount": 1,
+          "Kind": 22
+        },
+        {
+          "Good": "Cloth",
+          "Amount": 2,
+          "Kind": 25
+        }
+      ],
+      "Surface": [
+        {
+          "Material": "basalt",
+          "Area": 316.72
+        },
+        {
+          "Material": "ashlar",
+          "Area": 390.3
+        },
+        {
+          "Material": "timber",
+          "Area": 74.02
+        },
+        {
+          "Material": "darktimber",
+          "Area": 159.63
+        },
+        {
+          "Material": "iron",
+          "Area": 1.17
+        },
+        {
+          "Material": "glass",
+          "Area": 12.13
+        },
+        {
+          "Material": "slate",
+          "Area": 168
+        },
+        {
+          "Material": "bronze",
+          "Area": 3.06
+        },
+        {
+          "Material": "fire",
+          "Area": 2.38
+        },
+        {
+          "Material": "banner_ember",
+          "Area": 12
+        }
+      ]
+    },
+    {
+      "Prefab": "CommunalFurnace",
+      "Count": 1,
+      "Goods": [
+        {
+          "Good": "Masonry",
+          "Amount": 45,
+          "Kind": 6
+        },
+        {
+          "Good": "Brick",
+          "Amount": 13,
+          "Kind": 26
+        },
+        {
+          "Good": "Iron",
+          "Amount": 63,
+          "Kind": 7
+        },
+        {
+          "Good": "Bronze",
+          "Amount": 2,
+          "Kind": 22
+        }
+      ],
+      "Surface": [
+        {
+          "Material": "basalt",
+          "Area": 812.62
+        },
+        {
+          "Material": "brick",
+          "Area": 199.32
+        },
+        {
+          "Material": "iron",
+          "Area": 186.78
+        },
+        {
+          "Material": "fire",
+          "Area": 32.62
+        },
+        {
+          "Material": "ashlar",
+          "Area": 70.67
+        },
+        {
+          "Material": "bronze",
+          "Area": 6.12
+        }
+      ]
+    },
+    {
+      "Prefab": "DetentionYard",
+      "Count": 1,
+      "Goods": [
+        {
+          "Good": "Timber",
+          "Amount": 39,
+          "Kind": 5
+        },
+        {
+          "Good": "Iron",
+          "Amount": 23,
+          "Kind": 7
+        }
+      ],
+      "Surface": [
+        {
+          "Material": "darktimber",
+          "Area": 419.51
+        },
+        {
+          "Material": "timber",
+          "Area": 46.08
+        },
+        {
+          "Material": "iron",
+          "Area": 66.66
+        }
+      ]
+    },
+    {
+      "Prefab": "Refuge",
+      "Count": 1,
+      "Goods": [
+        {
+          "Good": "Masonry",
+          "Amount": 43,
+          "Kind": 6
+        },
+        {
+          "Good": "Mortar",
+          "Amount": 30,
+          "Kind": 27
+        },
+        {
+          "Good": "Glass",
+          "Amount": 9,
+          "Kind": 24
+        },
+        {
+          "Good": "Timber",
+          "Amount": 7,
+          "Kind": 5
+        },
+        {
+          "Good": "Iron",
+          "Amount": 1,
+          "Kind": 7
+        },
+        {
+          "Good": "Cloth",
+          "Amount": 3,
+          "Kind": 25
+        },
+        {
+          "Good": "Slate",
+          "Amount": 33,
+          "Kind": 21
+        }
+      ],
+      "Surface": [
+        {
+          "Material": "ashlar",
+          "Area": 859.82
+        },
+        {
+          "Material": "plaster",
+          "Area": 468
+        },
+        {
+          "Material": "glass",
+          "Area": 33.77
+        },
+        {
+          "Material": "darktimber",
+          "Area": 57.07
+        },
+        {
+          "Material": "timber",
+          "Area": 16.72
+        },
+        {
+          "Material": "iron",
+          "Area": 0.06
+        },
+        {
+          "Material": "banner_free",
+          "Area": 15.36
+        },
+        {
+          "Material": "slate",
+          "Area": 392.53
+        }
+      ]
+    },
+    {
+      "Prefab": "Graves",
+      "Count": 1,
+      "Goods": [
+        {
+          "Good": "Masonry",
+          "Amount": 12,
+          "Kind": 6
+        }
+      ],
+      "Surface": [
+        {
+          "Material": "ruinstone",
+          "Area": 109.64
+        },
+        {
+          "Material": "cobble",
+          "Area": 112.8
+        }
+      ]
+    },
+    {
+      "Prefab": "Shrine",
+      "Count": 1,
+      "Goods": [
+        {
+          "Good": "Masonry",
+          "Amount": 18,
+          "Kind": 6
+        },
+        {
+          "Good": "Bronze",
+          "Amount": 16,
+          "Kind": 22
+        },
+        {
+          "Good": "Iron",
+          "Amount": 1,
+          "Kind": 7
+        }
+      ],
+      "Surface": [
+        {
+          "Material": "basalt",
+          "Area": 187.22
+        },
+        {
+          "Material": "ashlar",
+          "Area": 155.3
+        },
+        {
+          "Material": "bronze",
+          "Area": 61.64
+        },
+        {
+          "Material": "iron",
+          "Area": 1.11
+        },
+        {
+          "Material": "fire",
+          "Area": 2.38
+        }
+      ]
+    },
+    {
+      "Prefab": "Well",
+      "Count": 1,
+      "Goods": [
+        {
+          "Good": "Masonry",
+          "Amount": 3,
+          "Kind": 6
+        },
+        {
+          "Good": "Timber",
+          "Amount": 2,
+          "Kind": 5
+        },
+        {
+          "Good": "CeramicTile",
+          "Amount": 4,
+          "Kind": 29
+        }
+      ],
+      "Surface": [
+        {
+          "Material": "ashlar",
+          "Area": 40.18
+        },
+        {
+          "Material": "river",
+          "Area": 12.82
+        },
+        {
+          "Material": "darktimber",
+          "Area": 8.94
+        },
+        {
+          "Material": "terracotta",
+          "Area": 37.56
+        },
+        {
+          "Material": "timber",
+          "Area": 4.4
+        }
+      ]
+    },
+    {
+      "Prefab": "ForgeStall0",
+      "Count": 2,
+      "Goods": [
+        {
+          "Good": "Timber",
+          "Amount": 3,
+          "Kind": 5
+        },
+        {
+          "Good": "Cloth",
+          "Amount": 15,
+          "Kind": 25
+        },
+        {
+          "Good": "Masonry",
+          "Amount": 2,
+          "Kind": 6
+        },
+        {
+          "Good": "Iron",
+          "Amount": 2,
+          "Kind": 7
+        }
+      ],
+      "Surface": [
+        {
+          "Material": "darktimber",
+          "Area": 16.5
+        },
+        {
+          "Material": "cloth_red",
+          "Area": 83.27
+        },
+        {
+          "Material": "basalt",
+          "Area": 35.24
+        },
+        {
+          "Material": "fire",
+          "Area": 2.92
+        },
+        {
+          "Material": "timber",
+          "Area": 16.12
+        },
+        {
+          "Material": "iron",
+          "Area": 3.77
+        },
+        {
+          "Material": "banner_ember",
+          "Area": 3.06
+        }
+      ]
+    },
+    {
+      "Prefab": "MarketStall2",
+      "Count": 1,
+      "Goods": [
+        {
+          "Good": "Timber",
+          "Amount": 3,
+          "Kind": 5
+        },
+        {
+          "Good": "Cloth",
+          "Amount": 5,
+          "Kind": 25
+        }
+      ],
+      "Surface": [
+        {
+          "Material": "timber",
+          "Area": 27.88
+        },
+        {
+          "Material": "cloth_ochre",
+          "Area": 27.69
+        },
+        {
+          "Material": "crops",
+          "Area": 1.81
+        },
+        {
+          "Material": "cloth_red",
+          "Area": 0.45
+        }
+      ]
+    },
+    {
+      "Prefab": "ForgeStall1",
+      "Count": 2,
+      "Goods": [
+        {
+          "Good": "Timber",
+          "Amount": 3,
+          "Kind": 5
+        },
+        {
+          "Good": "Cloth",
+          "Amount": 15,
+          "Kind": 25
+        },
+        {
+          "Good": "Masonry",
+          "Amount": 2,
+          "Kind": 6
+        },
+        {
+          "Good": "Iron",
+          "Amount": 2,
+          "Kind": 7
+        }
+      ],
+      "Surface": [
+        {
+          "Material": "darktimber",
+          "Area": 16.5
+        },
+        {
+          "Material": "cloth_red",
+          "Area": 83.27
+        },
+        {
+          "Material": "basalt",
+          "Area": 35.24
+        },
+        {
+          "Material": "fire",
+          "Area": 2.92
+        },
+        {
+          "Material": "timber",
+          "Area": 16.12
+        },
+        {
+          "Material": "iron",
+          "Area": 3.77
+        },
+        {
+          "Material": "banner_ember",
+          "Area": 3.06
+        }
+      ]
+    },
+    {
+      "Prefab": "MarketStall3",
+      "Count": 6,
+      "Goods": [
+        {
+          "Good": "Timber",
+          "Amount": 3,
+          "Kind": 5
+        },
+        {
+          "Good": "Cloth",
+          "Amount": 5,
+          "Kind": 25
+        }
+      ],
+      "Surface": [
+        {
+          "Material": "timber",
+          "Area": 27.88
+        },
+        {
+          "Material": "cloth_red",
+          "Area": 28.6
+        },
+        {
+          "Material": "crops",
+          "Area": 1.36
+        }
+      ]
+    },
+    {
+      "Prefab": "MarketStall1",
+      "Count": 3,
+      "Goods": [
+        {
+          "Good": "Timber",
+          "Amount": 3,
+          "Kind": 5
+        },
+        {
+          "Good": "Cloth",
+          "Amount": 5,
+          "Kind": 25
+        }
+      ],
+      "Surface": [
+        {
+          "Material": "timber",
+          "Area": 27.88
+        },
+        {
+          "Material": "cloth_ochre",
+          "Area": 27.69
+        },
+        {
+          "Material": "crops",
+          "Area": 1.81
+        },
+        {
+          "Material": "cloth_red",
+          "Area": 0.45
+        }
+      ]
+    },
+    {
+      "Prefab": "MarketStall0",
+      "Count": 1,
+      "Goods": [
+        {
+          "Good": "Timber",
+          "Amount": 3,
+          "Kind": 5
+        },
+        {
+          "Good": "Cloth",
+          "Amount": 5,
+          "Kind": 25
+        }
+      ],
+      "Surface": [
+        {
+          "Material": "timber",
+          "Area": 27.88
+        },
+        {
+          "Material": "cloth_blue",
+          "Area": 27.69
+        },
+        {
+          "Material": "crops",
+          "Area": 1.36
+        },
+        {
+          "Material": "cloth_red",
+          "Area": 0.9
+        }
+      ]
+    },
+    {
+      "Prefab": "BurnedHouse0",
+      "Count": 3,
+      "Goods": [
+        {
+          "Good": "Masonry",
+          "Amount": 26,
+          "Kind": 6
+        },
+        {
+          "Good": "Timber",
+          "Amount": 14,
+          "Kind": 5
+        }
+      ],
+      "Surface": [
+        {
+          "Material": "basalt",
+          "Area": 453.19
+        },
+        {
+          "Material": "ashlar",
+          "Area": 47.02
+        },
+        {
+          "Material": "charred",
+          "Area": 160.07
+        }
+      ]
+    },
+    {
+      "Prefab": "BurnedHouse2",
+      "Count": 2,
+      "Goods": [
+        {
+          "Good": "Masonry",
+          "Amount": 25,
+          "Kind": 6
+        },
+        {
+          "Good": "Timber",
+          "Amount": 14,
+          "Kind": 5
+        }
+      ],
+      "Surface": [
+        {
+          "Material": "basalt",
+          "Area": 450.99
+        },
+        {
+          "Material": "ashlar",
+          "Area": 47.82
+        },
+        {
+          "Material": "charred",
+          "Area": 160.32
+        }
+      ]
+    },
+    {
+      "Prefab": "BurnedHouse1",
+      "Count": 1,
+      "Goods": [
+        {
+          "Good": "Masonry",
+          "Amount": 26,
+          "Kind": 6
+        },
+        {
+          "Good": "Timber",
+          "Amount": 14,
+          "Kind": 5
+        }
+      ],
+      "Surface": [
+        {
+          "Material": "basalt",
+          "Area": 470.99
+        },
+        {
+          "Material": "ashlar",
+          "Area": 40.62
+        },
+        {
+          "Material": "charred",
+          "Area": 165.25
+        }
+      ]
+    },
+    {
+      "Prefab": "EmberHouse0",
+      "Count": 35,
+      "Goods": [
+        {
+          "Good": "Masonry",
+          "Amount": 30,
+          "Kind": 6
+        },
+        {
+          "Good": "Timber",
+          "Amount": 42,
+          "Kind": 5
+        },
+        {
+          "Good": "Iron",
+          "Amount": 1,
+          "Kind": 7
+        },
+        {
+          "Good": "Glass",
+          "Amount": 11,
+          "Kind": 24
+        },
+        {
+          "Good": "Mortar",
+          "Amount": 20,
+          "Kind": 27
+        },
+        {
+          "Good": "Slate",
+          "Amount": 25,
+          "Kind": 21
+        },
+        {
+          "Good": "Cloth",
+          "Amount": 1,
+          "Kind": 25
+        }
+      ],
+      "Surface": [
+        {
+          "Material": "basalt",
+          "Area": 332.81
+        },
+        {
+          "Material": "ashlar",
+          "Area": 261.84
+        },
+        {
+          "Material": "timber",
+          "Area": 6.7
+        },
+        {
+          "Material": "darktimber",
+          "Area": 485.57
+        },
+        {
+          "Material": "iron",
+          "Area": 0.52
+        },
+        {
+          "Material": "lamp",
+          "Area": 3.52
+        },
+        {
+          "Material": "glass",
+          "Area": 39.6
+        },
+        {
+          "Material": "plaster",
+          "Area": 309.56
+        },
+        {
+          "Material": "slate",
+          "Area": 290.47
+        },
+        {
+          "Material": "banner_ember",
+          "Area": 3.78
+        }
+      ]
+    },
+    {
+      "Prefab": "EmberHouse2",
+      "Count": 26,
+      "Goods": [
+        {
+          "Good": "Masonry",
+          "Amount": 33,
+          "Kind": 6
+        },
+        {
+          "Good": "Timber",
+          "Amount": 45,
+          "Kind": 5
+        },
+        {
+          "Good": "Iron",
+          "Amount": 1,
+          "Kind": 7
+        },
+        {
+          "Good": "Glass",
+          "Amount": 12,
+          "Kind": 24
+        },
+        {
+          "Good": "Mortar",
+          "Amount": 22,
+          "Kind": 27
+        },
+        {
+          "Good": "Slate",
+          "Amount": 27,
+          "Kind": 21
+        }
+      ],
+      "Surface": [
+        {
+          "Material": "basalt",
+          "Area": 361.93
+        },
+        {
+          "Material": "ashlar",
+          "Area": 286.24
+        },
+        {
+          "Material": "timber",
+          "Area": 6.7
+        },
+        {
+          "Material": "darktimber",
+          "Area": 529.38
+        },
+        {
+          "Material": "iron",
+          "Area": 0.52
+        },
+        {
+          "Material": "lamp",
+          "Area": 3.52
+        },
+        {
+          "Material": "glass",
+          "Area": 42.01
+        },
+        {
+          "Material": "plaster",
+          "Area": 343.04
+        },
+        {
+          "Material": "slate",
+          "Area": 319.62
+        }
+      ]
+    },
+    {
+      "Prefab": "EmberHouse3",
+      "Count": 26,
+      "Goods": [
+        {
+          "Good": "Masonry",
+          "Amount": 25,
+          "Kind": 6
+        },
+        {
+          "Good": "Timber",
+          "Amount": 34,
+          "Kind": 5
+        },
+        {
+          "Good": "Iron",
+          "Amount": 1,
+          "Kind": 7
+        },
+        {
+          "Good": "Glass",
+          "Amount": 9,
+          "Kind": 24
+        },
+        {
+          "Good": "Mortar",
+          "Amount": 16,
+          "Kind": 27
+        },
+        {
+          "Good": "Slate",
+          "Amount": 20,
+          "Kind": 21
+        }
+      ],
+      "Surface": [
+        {
+          "Material": "basalt",
+          "Area": 280.19
+        },
+        {
+          "Material": "ashlar",
+          "Area": 217.04
+        },
+        {
+          "Material": "timber",
+          "Area": 6.7
+        },
+        {
+          "Material": "darktimber",
+          "Area": 400.44
+        },
+        {
+          "Material": "iron",
+          "Area": 0.52
+        },
+        {
+          "Material": "lamp",
+          "Area": 3.52
+        },
+        {
+          "Material": "glass",
+          "Area": 32.36
+        },
+        {
+          "Material": "plaster",
+          "Area": 255.78
+        },
+        {
+          "Material": "slate",
+          "Area": 237.19
+        }
+      ]
+    },
+    {
+      "Prefab": "EmberHouse1",
+      "Count": 25,
+      "Goods": [
+        {
+          "Good": "Masonry",
+          "Amount": 35,
+          "Kind": 6
+        },
+        {
+          "Good": "Timber",
+          "Amount": 19,
+          "Kind": 5
+        },
+        {
+          "Good": "Iron",
+          "Amount": 1,
+          "Kind": 7
+        },
+        {
+          "Good": "Glass",
+          "Amount": 6,
+          "Kind": 24
+        },
+        {
+          "Good": "Slate",
+          "Amount": 24,
+          "Kind": 21
+        }
+      ],
+      "Surface": [
+        {
+          "Material": "basalt",
+          "Area": 360.8
+        },
+        {
+          "Material": "ashlar",
+          "Area": 322.69
+        },
+        {
+          "Material": "timber",
+          "Area": 6.7
+        },
+        {
+          "Material": "darktimber",
+          "Area": 220.22
+        },
+        {
+          "Material": "iron",
+          "Area": 0.52
+        },
+        {
+          "Material": "lamp",
+          "Area": 3.52
+        },
+        {
+          "Material": "glass",
+          "Area": 16.88
+        },
+        {
+          "Material": "slate",
+          "Area": 279.87
+        }
+      ]
+    },
+    {
+      "Prefab": "EmberHouse5",
+      "Count": 31,
+      "Goods": [
+        {
+          "Good": "Masonry",
+          "Amount": 28,
+          "Kind": 6
+        },
+        {
+          "Good": "Timber",
+          "Amount": 38,
+          "Kind": 5
+        },
+        {
+          "Good": "Iron",
+          "Amount": 1,
+          "Kind": 7
+        },
+        {
+          "Good": "Glass",
+          "Amount": 10,
+          "Kind": 24
+        },
+        {
+          "Good": "Mortar",
+          "Amount": 18,
+          "Kind": 27
+        },
+        {
+          "Good": "Slate",
+          "Amount": 22,
+          "Kind": 21
+        }
+      ],
+      "Surface": [
+        {
+          "Material": "basalt",
+          "Area": 307.31
+        },
+        {
+          "Material": "ashlar",
+          "Area": 239.44
+        },
+        {
+          "Material": "timber",
+          "Area": 6.7
+        },
+        {
+          "Material": "darktimber",
+          "Area": 440.86
+        },
+        {
+          "Material": "iron",
+          "Area": 0.52
+        },
+        {
+          "Material": "lamp",
+          "Area": 3.52
+        },
+        {
+          "Material": "glass",
+          "Area": 34.78
+        },
+        {
+          "Material": "plaster",
+          "Area": 286.36
+        },
+        {
+          "Material": "slate",
+          "Area": 263.65
+        }
+      ]
+    },
+    {
+      "Prefab": "EmberHouse4",
+      "Count": 23,
+      "Goods": [
+        {
+          "Good": "Masonry",
+          "Amount": 29,
+          "Kind": 6
+        },
+        {
+          "Good": "Timber",
+          "Amount": 16,
+          "Kind": 5
+        },
+        {
+          "Good": "Iron",
+          "Amount": 1,
+          "Kind": 7
+        },
+        {
+          "Good": "Glass",
+          "Amount": 5,
+          "Kind": 24
+        },
+        {
+          "Good": "Slate",
+          "Amount": 19,
+          "Kind": 21
+        }
+      ],
+      "Surface": [
+        {
+          "Material": "basalt",
+          "Area": 306.18
+        },
+        {
+          "Material": "ashlar",
+          "Area": 268.24
+        },
+        {
+          "Material": "timber",
+          "Area": 6.7
+        },
+        {
+          "Material": "darktimber",
+          "Area": 180.29
+        },
+        {
+          "Material": "iron",
+          "Area": 0.52
+        },
+        {
+          "Material": "lamp",
+          "Area": 3.52
+        },
+        {
+          "Material": "glass",
+          "Area": 14.47
+        },
+        {
+          "Material": "slate",
+          "Area": 227.67
+        }
+      ]
+    },
+    {
+      "Prefab": "CityWall",
+      "Count": 80,
+      "Goods": [
+        {
+          "Good": "Masonry",
+          "Amount": 24,
+          "Kind": 6
+        }
+      ],
+      "Surface": [
+        {
+          "Material": "basalt",
+          "Area": 254
+        },
+        {
+          "Material": "ashlar",
+          "Area": 214.76
+        }
+      ]
+    }
+  ],
+  "Raw": {
+    "RoughStone": 13488,
+    "RawMarble": 144,
+    "CopperOre": 168,
+    "TinOre": 42,
+    "Logs": 3426,
+    "Ore": 540,
+    "Sand": 1608,
+    "GoldOre": 8,
+    "RawSlate": 4008,
+    "Fiber": 256,
+    "Clay": 36,
+    "Water": 768
+  },
+  "LaborHours": 17096,
+  "Total": {
+    "Masonry": 8973,
+    "Marble": 106,
+    "Bronze": 168,
+    "Timber": 5786,
+    "Iron": 270,
+    "Glass": 1600,
+    "Gilt": 6,
+    "Slate": 4006,
+    "Cloth": 191,
+    "Brick": 13,
+    "Mortar": 2276,
+    "CeramicTile": 4
+  },
+  "Assumptions": "Measured mesh surface scaled to game units; paving estimated from authored road widths and lengths plus plaza footprint, before overlaps. No inference of physical tonnes.",
+  "Infrastructure": {
+    "Prefab": "PavedStreets",
+    "Count": 1,
+    "Goods": [
+      {
+        "Good": "Masonry",
+        "Kind": 6,
+        "Amount": 947
+      }
+    ],
+    "Surface": [
+      {
+        "Material": "paving (upper bound before overlaps)",
+        "Area": 18932
+      }
+    ]
+  }
+}
