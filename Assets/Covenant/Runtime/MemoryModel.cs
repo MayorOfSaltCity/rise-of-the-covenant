@@ -31,6 +31,9 @@ public sealed partial class MemoryModel
         if(!memories.TryGetValue(id,out var memory)||!memory.Content.StartsWith("Conversation: ",StringComparison.Ordinal))return;
         memories[id]=memory with { Content=content };
     }
+    public IReadOnlyList<Memory> KnownNews(string npc) =>
+        memories.Values.Where(m=>Knows(npc,m.Id)&&!m.Content.StartsWith("Conversation: ",StringComparison.Ordinal))
+        .OrderByDescending(m=>m.OccurredAt).ToArray();
     public bool Knows(string npc, Guid id) => knowledge.ContainsKey((npc, id));
 
     public void Share(string source, string recipient, Guid id, DateTimeOffset at)
