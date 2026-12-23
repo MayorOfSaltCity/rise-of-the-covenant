@@ -24,11 +24,21 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     float constructionRetry;
     Vector3 constructionTarget,constructionBuilding;
     public void SetConstruction(SettlementConstruction director){construction=director;}
+    Transform shelterAnchor;
+    double shelterUntil;
+    public bool SeekShelter(Transform shelter,double until)
+    {
+        if(shelter==null||points==null||navigation==null||!Point(shelter,7,6,out var destination))return false;
+        shelterAnchor=Anchor("EmergencyShelter",destination);shelterUntil=until;return true;
+    }
+    public bool AtShelter=>shelterAnchor!=null&&(transform.position-shelterAnchor.position).sqrMagnitude<9;
+    public bool HasShelterRoute=>shelterAnchor!=null&&clock!=null&&clock.WorldSeconds<shelterUntil;
     RoutineSlot OverrideDuty(RoutineSlot slot)
     {
         constructionWorking=false;industryWorking=false;
         var p=freeWill?.Get(member.Sheet.StableId);
         if(p==null||points==null)return slot;
+        if(HasShelterRoute&&p.Action!=FreeWillController.Intent.Fight)return new RoutineSlot{Activity=NpcActivity.Travel,Destination=shelterAnchor};
         switch(p.Action)
         {
             case FreeWillController.Intent.Break:return new RoutineSlot{Activity=NpcActivity.Rest,Destination=points.Find("Public")};
