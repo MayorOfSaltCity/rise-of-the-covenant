@@ -25,9 +25,12 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
     int reflectedRevision=-1, successionRevision=-1;
     string initialPayload;
     public PopulationRoster Roster { get; private set; }
+    public GovernmentSimulation Government { get; private set; }
+    GovernmentSimulation.Snapshot initialGovernment;
+    int reflectedGovernment=-1;
     public string SaveKey=>"world:population-roster";
     public string DefaultPayload=>initialPayload;
-    [Serializable] sealed class State { public PopulationRoster.Snapshot Roster; public string Mind; }
+    [Serializable] sealed class State { public PopulationRoster.Snapshot Roster; public string Mind; public GovernmentSimulation.Snapshot Government; }
 
     void Awake()
     {
@@ -47,6 +50,11 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         }
         members=members.Where(m=>m.Id!="CH001").ToArray(); // player protagonist is not a background job candidate
         Roster=new PopulationRoster(members.Select(m=>m.Sheet));
+        var world=GameObject.Find("Trivium World");
+        var places=world==null?Array.Empty<string>():world.transform.Cast<Transform>().Where(t=>t.name.StartsWith("C0",StringComparison.Ordinal))
+            .SelectMany(t=>t.Cast<Transform>().Select(site=>t.name+"/"+site.name)).ToArray();
+        Government=new GovernmentSimulation(Roster,affinity:RememberedAffinity,settlements:places);
+        initialGovernment=Government.Capture();
         foreach(var member in members)
         {
             var identity=member.GetComponent<NpcIdentity>()??member.gameObject.AddComponent<NpcIdentity>();
@@ -60,10 +68,12 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             var faction=role==PopulationOccupation.Bandit?"Bandit":location.Split('/')[0];
             if(actor.Actions==null)actor.ConfigurePopulation(actions,(role==PopulationOccupation.Guard||PopulationMilitaryPolicy.IsService(role))?CombatRank.Trained:
                 role==PopulationOccupation.Bandit?CombatRank.Creep:CombatRank.Civilian,faction);
+            actor.DamageReceived+=ReportDamage;
             var life=member.GetComponent<PopulationLife>()??member.gameObject.AddComponent<PopulationLife>();
-            life.Initialize(member,navigation,clock,Roster,animationLibrary);
+            life.Initialize(member,navigation,clock,Roster,animationLibrary,Government);
         }
         Roster.CareerChanged+=RememberCareer;
+        Covenant.Inventory.ItemContainer.ProtectedItemTaken+=ReportTheft;
         ReflectAssignments();
         initialPayload=Capture();
         save=WorldSaveService.Instance;
@@ -78,6 +88,13 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         {
             // Death, employment and memory are world-state decisions, not visibility decisions.
             ObserveDeaths();
+            Government.AdvanceTo((long)(clock.WorldSeconds/3600d));
+            var journal=Covenant.Quests.QuestJournal.Instance;
+            if(journal!=null)foreach(var committed in journal.CivicImpacts())
+            {
+                var impact=committed.Impact;
+                Government.SubmitReport(committed.Receipt,impact.Settlement,impact.Kind,"CH001",impact.Subject,impact.Witness);
+            }
             if(successionRevision!=Roster.Revision)
             {
                 Roster.FillVacancies();
@@ -97,19 +114,89 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             if(member==null||Roster.IsDead(member.Sheet.StableId))continue;
             var actor=member.GetComponent<Combatant>();
             // Defeat/surrender/escape alone are not death. A real zero-health condition is.
-            if(actor!=null&&actor.Actions!=null&&!actor.Actions.Condition.Conscious &&
-                Roster.MarkDead(member.Sheet.StableId))
-                Deactivate(member);
+            if(actor!=null&&actor.Actions!=null&&!actor.Actions.Condition.Conscious)
+            {
+                ReportMissingResident(member);
+                if(Roster.MarkDead(member.Sheet.StableId))Deactivate(member);
+            }
         }
     }
 
     /// <summary>Explicit world/quest API for a confirmed death, including when streamed out.</summary>
     public bool MarkDead(string stableId)
     {
+        var member=members.FirstOrDefault(m=>m.Sheet.StableId==stableId);
+        if(member==null||Roster.IsDead(stableId))return false;
+        ReportMissingResident(member);
         if(!Roster.MarkDead(stableId))return false;
-        var member=members.First(m=>m.Sheet.StableId==stableId);
         var actor=member.GetComponent<Combatant>();actor.Actions.Condition.Damage(actor.Health);
         actor.Resolve(CombatOutcome.Defeated);Deactivate(member);return true;
+    }
+
+    int RememberedAffinity(string voter,string candidate)
+    {
+        if(host==null||!host.World.IsRegistered(voter))return 0;
+        return Mathf.RoundToInt(host.World.Infer(voter,candidate).Sum(f=>
+            f.Kind==FactKind.Aid?20*f.Severity:f.Kind==FactKind.Harm||f.Kind==FactKind.Betrayal?-20*f.Severity:0));
+    }
+    static bool LineOfSight(PopulationMember witness,Combatant attacker,Combatant victim)
+    {
+        var start=witness.transform.position+Vector3.up*1.5f;
+        var end=victim.transform.position+Vector3.up*1.2f;
+        var delta=end-start;
+        if(delta.sqrMagnitude>18*18)return false;
+        if(delta.sqrMagnitude<.01f)return true;
+        foreach(var hit in Physics.RaycastAll(start,delta.normalized,delta.magnitude,~0,QueryTriggerInteraction.Ignore))
+        {
+            if(hit.transform.IsChildOf(witness.transform)||hit.transform.IsChildOf(attacker.transform)||hit.transform.IsChildOf(victim.transform))continue;
+            return false;
+        }
+        return true;
+    }
+    void ReportTheft(Covenant.Inventory.ItemContainer container,CharacterActions taker,string faction,string item,int count)
+    {
+        if(Government==null||container==null||taker==null||count<=0)return;
+        var actor=taker.GetComponentInParent<Combatant>();if(actor==null)return;
+        string id=actor.GetComponent<NpcIdentity>()?.Id;
+        if(string.IsNullOrEmpty(id)&&(actor.GetComponentInParent<Covenant.Characters.PlayerMotionInput>()!=null||actor.CompareTag("Player")))id="CH001";
+        if(string.IsNullOrEmpty(id))return;
+        var witness=members.Where(m=>m.gameObject.activeInHierarchy&&m.Sheet.StableId!=id&&!Roster.IsDead(m.Sheet.StableId)&&
+            m.GetComponent<Combatant>().Active&&(m.transform.position-container.transform.position).sqrMagnitude<=12*12&&
+            (GovernmentCharter.Polity(m.Sheet.Settlement)==GovernmentCharter.Polity(faction)||(m.Sheet.Settlement??"").StartsWith(faction,StringComparison.Ordinal))&&
+            LineOfSight(m,actor,actor)).OrderBy(m=>(m.transform.position-container.transform.position).sqrMagnitude).FirstOrDefault();
+        if(witness!=null)Government.SubmitReport("theft:"+Guid.NewGuid(),witness.Sheet.Settlement,CivicIncidentKind.Theft,id,item,witness.Sheet.StableId);
+    }
+    void ReportMissingResident(PopulationMember member)
+    {
+        var id=member.Sheet.StableId;
+        var role=Roster.OccupationOf(id);
+        if(role==PopulationOccupation.Bandit)return;
+        // Unattributed loss: a government may register a missing resident, never infer the killer.
+        Government.SubmitReport("death:"+id,member.Sheet.Settlement,
+            Roster.IsServing(id)||role==PopulationOccupation.Guard?CivicIncidentKind.ServiceDeath:CivicIncidentKind.CivilianDeath,"",id,"");
+    }
+    void ReportDamage(Combatant attacker,Combatant victim,float amount,bool killed)
+    {
+        if(Government==null||attacker==null||victim==null||amount<=0)return;
+        var subject=victim.GetComponent<PopulationMember>();
+        if(subject==null||subject.Sheet==null||Roster.OccupationOf(subject.Sheet.StableId)==PopulationOccupation.Bandit)return;
+        var source=attacker.GetComponent<NpcIdentity>();
+        string actor=source?.Id;
+        if(string.IsNullOrEmpty(actor)&&(attacker.GetComponentInParent<Covenant.Characters.PlayerMotionInput>()!=null||attacker.CompareTag("Player")))actor="CH001";
+        string id=subject.Sheet.StableId,town=subject.Sheet.Settlement;
+        if(string.IsNullOrEmpty(actor)){if(killed)ReportMissingResident(subject);return;}
+        // Surviving victims may report; a fatal hit requires another living local eyewitness.
+        var witness=!killed&&LineOfSight(subject,attacker,attacker)?subject:members.Where(m=>m!=subject&&m.gameObject.activeInHierarchy&&
+            m.Sheet.StableId!=actor&&m.Sheet.Settlement==town&&!Roster.IsDead(m.Sheet.StableId)&&
+            m.GetComponent<Combatant>().Active&&LineOfSight(m,attacker,victim)&&LineOfSight(m,attacker,attacker))
+            .OrderBy(m=>(m.transform.position-victim.transform.position).sqrMagnitude).FirstOrDefault();
+        if(witness==null){if(killed)ReportMissingResident(subject);return;}
+        var kind=killed?(Roster.IsServing(id)||Roster.OccupationOf(id)==PopulationOccupation.Guard?CivicIncidentKind.ServiceDeath:CivicIncidentKind.CivilianDeath):CivicIncidentKind.Assault;
+        var receipt=killed?"death:"+id:"assault:"+actor+":"+id+":"+Government.Hour;
+        if(!Government.SubmitReport(receipt,town,kind,actor,id,witness.Sheet.StableId))return;
+        var memoryId=Guid.NewGuid();
+        host.World.Memory.Add(new Memory(memoryId,actor,witness.Sheet.StableId,town,DateTimeOffset.UtcNow,"Witnessed "+kind+" involving "+actor));
+        host.World.Describe(witness.Sheet.StableId,new MemoryFact(memoryId,FactKind.Harm,actor,id,killed?1f:Mathf.Clamp01(amount/100f)));
     }
 
     void RememberCareer(PopulationRoster.CareerEvent change)
@@ -127,14 +214,14 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
 
     void ReflectAssignments()
     {
-        if(reflectedRevision==Roster.Revision)return;
+        if(reflectedRevision==Roster.Revision&&reflectedGovernment==Government.Revision)return;
         foreach(var member in members)
         {
             var id=member.Sheet.StableId;
             member.GetComponent<NpcIdentity>().SetOccupation(Roster.OccupationOf(id).ToString());
             member.GetComponent<PopulationLife>().RefreshDuty();
         }
-        reflectedRevision=Roster.Revision;
+        reflectedRevision=Roster.Revision;reflectedGovernment=Government.Revision;
     }
 
     void Deactivate(PopulationMember member)
@@ -178,12 +265,13 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         }
     }
 
-    public string Capture(){ObserveDeaths();return JsonUtility.ToJson(new State{Roster=Roster.Capture(),Mind=ownsHost?host.World.Save():null});}
+    public string Capture(){ObserveDeaths();return JsonUtility.ToJson(new State{Roster=Roster.Capture(),Government=Government.Capture(),Mind=ownsHost?host.World.Save():null});}
     public void Validate(string payload)
     {
         var state=JsonUtility.FromJson<State>(payload);
         if(state==null)throw new ArgumentException("Invalid population save");
         Roster.Validate(state.Roster);
+        Government.Validate(state.Government??initialGovernment);
         if(ownsHost){if(string.IsNullOrEmpty(state.Mind))throw new ArgumentException("Missing population mind");WorldMind.Load(state.Mind);}
     }
     public void Restore(string payload)
@@ -191,6 +279,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         Validate(payload);
         var state=JsonUtility.FromJson<State>(payload);
         Roster.Restore(state.Roster);
+        Government.Restore(state.Government??initialGovernment);clock.ResumeReviewAt(Government.Hour);
         if(ownsHost)host.RestoreWorld(WorldMind.Load(state.Mind));
         foreach(var member in members)
         {
@@ -209,8 +298,8 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
                 actor.RestoreOutcome(CombatOutcome.Active,0);
             }
         }
-        reflectedRevision=-1;successionRevision=-1;ReflectAssignments();
+        reflectedRevision=-1;reflectedGovernment=-1;successionRevision=-1;ReflectAssignments();
     }
 
-    void OnDestroy(){if(Roster!=null)Roster.CareerChanged-=RememberCareer;if(save!=null&&Roster!=null)save.Unregister(this);}
+    void OnDestroy(){Covenant.Inventory.ItemContainer.ProtectedItemTaken-=ReportTheft;if(members!=null)foreach(var member in members)if(member!=null){var a=member.GetComponent<Combatant>();if(a!=null)a.DamageReceived-=ReportDamage;}if(Roster!=null)Roster.CareerChanged-=RememberCareer;if(save!=null&&Roster!=null)save.Unregister(this);}
 }

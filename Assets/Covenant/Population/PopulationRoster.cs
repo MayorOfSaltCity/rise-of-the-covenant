@@ -9,11 +9,15 @@ public sealed class PopulationRoster
     {
         public string Id { get; }
         public string Settlement { get; }
-        public string Landmark { get; }
-        public int StationIndex { get; }
+        public string Landmark { get; internal set; }
+        public int StationIndex { get; internal set; }
         public PopulationOccupation Occupation { get; }
-        public bool Automatic { get; }
+        public bool Automatic { get; internal set; }
+        public bool Controlled { get; internal set; }
+        internal bool Supplemental { get; }
         public string Occupant { get; internal set; }
+        internal Vacancy(string id,string settlement,string landmark,int stationIndex,PopulationOccupation occupation)
+        {Id=id;Settlement=settlement;Landmark=landmark;StationIndex=stationIndex;Occupation=occupation;Controlled=true;Supplemental=true;}
         internal Vacancy(PopulationCharacterSheet sheet)
         {
             Id="job:"+sheet.StableId; Settlement=sheet.Settlement; Landmark=sheet.InitialWorkLandmark;StationIndex=sheet.InitialWorkStationIndex;
@@ -39,6 +43,19 @@ public sealed class PopulationRoster
     public IEnumerable<Vacancy> Jobs=>jobs.Values.OrderBy(j=>j.Id,StringComparer.Ordinal);
     public IEnumerable<CareerEvent> History=>history.Select(Copy);
     public int Count=>sheets.Count;
+    public IEnumerable<PopulationCharacterSheet> Sheets=>sheets.Values.OrderBy(s=>s.StableId,StringComparer.Ordinal);
+    public PopulationCharacterSheet SheetOf(string id)=>id!=null&&sheets.TryGetValue(id,out var sheet)?sheet:null;
+    public Vacancy FindJob(string id)=>id!=null&&jobs.TryGetValue(id,out var job)?job:null;
+    // Only the government bootstrap defines institutional posts. Existing offices reuse their original workplace.
+    internal void DefineOffice(string id,string settlement,string landmark,int stationIndex,PopulationOccupation role)
+    {
+        if(jobs.TryGetValue(id,out var existing))
+        {
+            if(existing.Settlement!=settlement||existing.Occupation!=role)throw new InvalidOperationException("Office does not match roster: "+id);
+            existing.Controlled=true;existing.Automatic=false;existing.Landmark=landmark;existing.StationIndex=stationIndex;return;
+        }
+        jobs.Add(id,new Vacancy(id,settlement,landmark,stationIndex,role));Revision++;
+    }
 
     public PopulationRoster(IEnumerable<PopulationCharacterSheet> source)
     {
@@ -99,10 +116,12 @@ public sealed class PopulationRoster
         skills.Add(occupation);Append(new CareerEvent{Character=id,Job="",Occupation=occupation.ToString(),Reason="qualified"});Revision++;return true;
     }
 
-    public bool TryAssign(string id,string jobId)
+    public bool TryAssign(string id,string jobId)=>Assign(id,jobId,false);
+    internal bool TryAppointOffice(string id,string jobId)=>Assign(id,jobId,true);
+    bool Assign(string id,string jobId,bool officeMandate)
     {
         if(!sheets.TryGetValue(id,out var sheet)||dead.Contains(id)||!jobs.TryGetValue(jobId,out var job)
-            ||!string.IsNullOrEmpty(job.Occupant)||sheet.Settlement!=job.Settlement||!IsQualified(id,job.Occupation)) return false;
+            ||job.Controlled!=officeMandate||!string.IsNullOrEmpty(job.Occupant)||sheet.Settlement!=job.Settlement||!IsQualified(id,job.Occupation)) return false;
         Release(id);
         job.Occupant=id; assigned.Add(id,job); Record(id,job,"appointed"); Revision++; return true;
     }
@@ -139,7 +158,7 @@ public sealed class PopulationRoster
     public void Validate(Snapshot snapshot)
     {
         if(snapshot==null||snapshot.Jobs==null||snapshot.Dead==null||snapshot.History==null||
-            snapshot.Qualifications==null||snapshot.Jobs.Length!=jobs.Count) throw new ArgumentException("Invalid population roster");
+            snapshot.Qualifications==null||snapshot.Jobs.Length>jobs.Count) throw new ArgumentException("Invalid population roster");
         var lost=new HashSet<string>(StringComparer.Ordinal);
         foreach(string id in snapshot.Dead)
             if(id==null||!sheets.ContainsKey(id)||!lost.Add(id))throw new ArgumentException("Invalid death record");
@@ -158,6 +177,7 @@ public sealed class PopulationRoster
                 ||!seenPeople.Add(entry.Occupant)||person.Settlement!=job.Settlement||!(person.CanTake(job.Occupation)||qualifications.Contains((entry.Occupant,job.Occupation))))
                 throw new ArgumentException("Invalid job occupant");
         }
+        if(jobs.Values.Any(j=>!j.Supplemental&&!seenJobs.Contains(j.Id)))throw new ArgumentException("Missing original roster job");
         foreach(var e in snapshot.History)
             if(e==null||e.Character==null||!sheets.ContainsKey(e.Character)||e.Job==null||
                (!string.IsNullOrEmpty(e.Job)&&!jobs.ContainsKey(e.Job))||
@@ -171,7 +191,7 @@ public sealed class PopulationRoster
         Validate(snapshot);
         dead.Clear(); foreach(var id in snapshot.Dead)dead.Add(id);
         earned.Clear();foreach(var q in snapshot.Qualifications){if(!earned.TryGetValue(q.Character,out var skills))earned[q.Character]=skills=new HashSet<PopulationOccupation>();skills.Add(q.Occupation);}
-        assigned.Clear();
+        assigned.Clear();foreach(var job in jobs.Values)job.Occupant=null;
         foreach(var entry in snapshot.Jobs)
         {
             var job=jobs[entry.Job]; job.Occupant=string.IsNullOrEmpty(entry.Occupant)?null:entry.Occupant;

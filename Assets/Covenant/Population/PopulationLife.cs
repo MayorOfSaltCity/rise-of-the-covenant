@@ -15,6 +15,10 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     PopulationOccupation role;
     string landmark;
     PopulationRoster roster;
+    GovernmentSimulation government;
+    MilitaryStandingOrder order;
+    int orderRevision=-1;
+    public MilitaryStandingOrder StandingOrder=>order;
     PopulationRoster.Vacancy duty;
     PopulationAnimationLibrary library;
     readonly PopulationAnimationDriver animation=new PopulationAnimationDriver();
@@ -36,9 +40,9 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     public string Activity => current.ToString();
 
     public void Initialize(PopulationMember person, PopulationNavigation nav, PopulationClock time,
-        PopulationRoster jobs,PopulationAnimationLibrary clips)
+        PopulationRoster jobs,PopulationAnimationLibrary clips,GovernmentSimulation governing=null)
     {
-        member=person;navigation=nav;clock=time;roster=jobs;library=clips;home=transform.position;
+        member=person;navigation=nav;clock=time;roster=jobs;library=clips;government=governing;home=transform.position;
         unchecked{seed=17;foreach(char ch in member.Sheet.StableId)seed=seed*31+ch;}
         landmark=person.Sheet.HomeLandmark;
         RefreshDuty();
@@ -48,8 +52,12 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     {
         if(roster==null||member==null)return;
         var next=roster.JobOf(member.Sheet.StableId);
-        if(ReferenceEquals(duty,next)&&role==roster.OccupationOf(member.Sheet.StableId))return;
-        duty=next;role=duty?.Occupation??PopulationOccupation.None;
+        var nextRole=next?.Occupation??PopulationOccupation.None;
+        bool serving=nextRole==PopulationOccupation.Guard||PopulationMilitaryPolicy.IsService(nextRole);
+        int nextOrderRevision=serving?government?.OrderRevision(member.Sheet.Settlement)??0:0;
+        if(ReferenceEquals(duty,next)&&role==nextRole&&orderRevision==nextOrderRevision)return;
+        duty=next;role=nextRole;orderRevision=nextOrderRevision;
+        order=serving?government?.OrderFor(member.Sheet.Settlement)??MilitaryStandingOrder.RoutinePatrol:MilitaryStandingOrder.RoutinePatrol;
         landmark=duty?.Landmark??member.Sheet.HomeLandmark;
         if(motion!=null)motion.enabled=false;
         animation.Dispose();configured=false;retry=0;current=NpcActivity.Idle;
@@ -110,6 +118,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         return PopulationOccupationProfiles.For(role).At(workingLandmark.name);
     }
     readonly Collider[] socialBuffer=new Collider[16];
+    readonly Collider[] watchBuffer=new Collider[32];
 
     Transform Settlement()
     {
@@ -152,6 +161,14 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     Transform Work(Transform settlement)
     {
         if(settlement==null)return null;
+        if(PopulationOccupationProfiles.For(role).Patrol&&role!=PopulationOccupation.Bandit)
+        {
+            Transform requested=null;
+            if(order==MilitaryStandingOrder.HoldCheckpoints)requested=Landmark(settlement,"city gates","gate","watchtower","customs post","garrison","guard hall");
+            else if(order==MilitaryStandingOrder.ProtectAssembly)requested=Landmark(settlement,"assembly hall","council hall","market","well");
+            else if(order==MilitaryStandingOrder.InvestigateReports)requested=Landmark(settlement,"guard hall","court","detention","watchtower");
+            if(requested!=null)return requested;
+        }
         if(duty!=null&&duty.StationIndex>=0&&duty.StationIndex<settlement.childCount)
         {
             var station=settlement.GetChild(duty.StationIndex);
@@ -208,6 +225,19 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
             :new[]{Slot(0,NpcActivity.Sleep,restPoint),Slot(6,NpcActivity.Travel,socialPoint),Slot(7,workActivity,workPoint),
             Slot(10,NpcActivity.Socialise,socialPoint),Slot(11,workActivity,workPoint),Slot(13,NpcActivity.Rest,socialPoint),
             Slot(14,workActivity,workPoint),Slot(18,NpcActivity.Socialise,socialPoint),Slot(21,NpcActivity.Sleep,restPoint)};
+        // Orders are operational: a checkpoint holds an anchor, reinforcement patrols alternate
+        // between public and work areas, and relief/stand-down restores rest and social duties.
+        if(guard&&role!=PopulationOccupation.Bandit)
+        {
+            if(order==MilitaryStandingOrder.HoldCheckpoints||order==MilitaryStandingOrder.ProtectAssembly)
+                slots=new[]{Slot(0,NpcActivity.Guard,workPoint)};
+            else if(order==MilitaryStandingOrder.InvestigateReports)
+                slots=new[]{Slot(0,NpcActivity.Guard,workPoint),Slot(6,NpcActivity.Guard,socialPoint),Slot(12,NpcActivity.Guard,workPoint),Slot(18,NpcActivity.Guard,socialPoint)};
+            else if(order==MilitaryStandingOrder.ReinforcedPatrol)
+                slots=new[]{Slot(0,NpcActivity.Guard,workPoint),Slot(3,NpcActivity.Guard,socialPoint),Slot(6,NpcActivity.Guard,workPoint),Slot(9,NpcActivity.Guard,socialPoint),Slot(12,NpcActivity.Guard,workPoint),Slot(15,NpcActivity.Guard,socialPoint),Slot(18,NpcActivity.Guard,workPoint),Slot(21,NpcActivity.Guard,socialPoint)};
+            else if(order==MilitaryStandingOrder.StandDown)
+                slots=new[]{Slot(0,NpcActivity.Sleep,restPoint),Slot(8,NpcActivity.Guard,workPoint),Slot(12,NpcActivity.Rest,socialPoint),Slot(15,NpcActivity.Guard,workPoint),Slot(19,NpcActivity.Socialise,socialPoint)};
+        }
         if(member.Sheet.CanonId=="CH010")slots=new[]{Slot(0,NpcActivity.Idle,restPoint)}; // detained official remains at authored home
         if(motion==null)
         {
@@ -233,9 +263,45 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     public void Begin(NpcActivity value)
     {
         current=value;
-        nextActivityMove=Time.time+8+Mathf.Abs(seed%9);
+        nextActivityMove=Time.time+(order==MilitaryStandingOrder.ReinforcedPatrol?3:8)+Mathf.Abs(seed%9);
         if(value==NpcActivity.Rest || value==NpcActivity.Sleep)actions.Rest(value==NpcActivity.Sleep);
     }
+    bool ObservePersonOfInterest()
+    {
+        if(government==null||(role!=PopulationOccupation.Guard&&!PopulationMilitaryPolicy.IsService(role))||
+            order==MilitaryStandingOrder.StandDown||order==MilitaryStandingOrder.RoutinePatrol)return false;
+        int count=Physics.OverlapSphereNonAlloc(transform.position,12,watchBuffer,~0,QueryTriggerInteraction.Ignore);
+        for(int i=0;i<count;i++)
+        {
+            var target=watchBuffer[i].GetComponentInParent<Covenant.Combat.Combatant>();
+            if(target==null||target.gameObject==gameObject||!target.Active)continue;
+            string id=target.GetComponent<NpcIdentity>()?.Id;
+            if(string.IsNullOrEmpty(id)&&(target.GetComponentInParent<Covenant.Characters.PlayerMotionInput>()!=null||target.CompareTag("Player")))id="CH001";
+            if(string.IsNullOrEmpty(id)||!government.IsPersonOfInterest(member.Sheet.Settlement,id))continue;
+            var delta=target.transform.position-transform.position;delta.y=0;
+            if(delta.sqrMagnitude<.01f)continue;
+            // Require sight, not global knowledge or perfect tracking.
+            var from=transform.position+Vector3.up*1.5f;
+            var ray=target.transform.position+Vector3.up*1.2f-from;
+            bool blocked=false;
+            foreach(var hit in Physics.RaycastAll(from,ray.normalized,ray.magnitude,~0,QueryTriggerInteraction.Ignore))
+                if(!hit.transform.IsChildOf(transform)&&!hit.transform.IsChildOf(target.transform)){blocked=true;break;}
+            if(blocked)continue;
+            transform.rotation=Quaternion.RotateTowards(transform.rotation,Quaternion.LookRotation(delta),90);
+            // Checkpoint personnel remain at their post. Investigators may approach, never
+            // execute a conviction, attack or arrest from an allegation alone.
+            if((order==MilitaryStandingOrder.InvestigateReports||order==MilitaryStandingOrder.ReinforcedPatrol)&&delta.magnitude>3&&Time.time>=nextActivityMove)
+            {
+                nextActivityMove=Time.time+2;
+                var slot=routine.Current();
+                var desired=target.transform.position-delta.normalized*3;
+                if(slot?.Destination!=null&&navigation.TryReachable(transform.position,desired,out var reachable))slot.Destination.position=reachable;
+            }
+            return true;
+        }
+        return false;
+    }
+
     public void Tick(NpcActivity value)
     {
         if(value!=NpcActivity.Work && value!=NpcActivity.Guard && value!=NpcActivity.Socialise)return;
@@ -246,8 +312,23 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         }
         // Stationary workers stay at the chosen task point instead of abandoning their tools every few seconds.
         if(value==NpcActivity.Work)return;
+        if(value==NpcActivity.Guard&&ObservePersonOfInterest())return;
+        if(value==NpcActivity.Guard&&(order==MilitaryStandingOrder.HoldCheckpoints||order==MilitaryStandingOrder.ProtectAssembly))
+        {
+            // Hold the designated post, scan rather than inadvertently wandering away from it.
+            if(Time.time>=nextActivityMove)
+            {
+                nextActivityMove=Time.time+5+Mathf.Abs(seed%5);
+                if(workingLandmark!=null)
+                {
+                    var look=workingLandmark.position-transform.position;look.y=0;
+                    if(look.sqrMagnitude>.02f)transform.rotation=Quaternion.LookRotation(look);
+                }
+            }
+            return;
+        }
         if(Time.time<nextActivityMove)return;
-        nextActivityMove=Time.time+12+Mathf.Abs(seed%13);
+        nextActivityMove=Time.time+(order==MilitaryStandingOrder.ReinforcedPatrol?5:12)+Mathf.Abs(seed%13);
         var slot=routine.Current();if(slot==null||slot.Activity!=value||slot.Destination==null)return;
         var centre=value==NpcActivity.Guard?
             ((transform.position-workBase).sqrMagnitude<(transform.position-socialBase).sqrMagnitude?socialBase:workBase):

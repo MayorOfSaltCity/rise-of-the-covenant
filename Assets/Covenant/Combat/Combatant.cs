@@ -14,6 +14,7 @@ namespace Covenant.Combat {
  public CharacterActions Actions=>actions;
  public void ConfigurePopulation(CharacterActions condition,CombatRank initialRank,string civilFaction){if(actions!=null&&actions!=condition)throw new System.InvalidOperationException("Combatant already configured");actions=condition;rank=initialRank;faction=civilFaction;}
  public CombatRank Rank=>rank;
+ public event System.Action<Combatant,Combatant,float,bool> DamageReceived;
  public string Faction=>faction;
  public CombatOutcome Outcome {get;private set;}
  public Defence Defence {get;private set;}
@@ -37,7 +38,7 @@ namespace Covenant.Combat {
  float amount=Mathf.Max(0,damage)*(1-reduction)*(facing&&Defence==Defence.Block?.25f:1);
  float before=Health;actions.Condition.Damage(amount);
  Injury=Mathf.Clamp01(Injury+(before-Health)/100f);if(amount>=20&&actions.Condition.Conscious)Stagger(.3f);GetComponent<CombatObservation>()?.RecordHit(attacker,before-Health);if(!actions.Condition.Conscious)Resolve(CombatOutcome.Defeated);
- if(before>Health)(consequence as ICombatConsequence)?.Hit(attacker,this,before-Health,!actions.Condition.Conscious);
+ if(before>Health){(consequence as ICombatConsequence)?.Hit(attacker,this,before-Health,!actions.Condition.Conscious);DamageReceived?.Invoke(attacker,this,before-Health,!actions.Condition.Conscious);}
  return before-Health;
  }
  public void RestoreOutcome(CombatOutcome outcome,float injury){actions.Cancel();ClearDefence();staggerUntil=0;Outcome=outcome;Injury=Mathf.Clamp01(injury);}

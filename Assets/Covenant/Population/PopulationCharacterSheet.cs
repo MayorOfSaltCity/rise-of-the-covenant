@@ -1,7 +1,7 @@
 using System;
 
 /// <summary>Authored biography and permanent identity. A job is a separate roster assignment.</summary>
-public enum PopulationOccupation { None, Smith, Miner, Farmer, Fisher, Merchant, Guard, Repairer, DockWorker, Clerk, Priest, Healer, Steward, Courier, Scout, Engineer, Navigator, Bandit, CityWatch, Soldier }
+public enum PopulationOccupation { None, Smith, Miner, Farmer, Fisher, Merchant, Guard, Repairer, DockWorker, Clerk, Priest, Healer, Steward, Courier, Scout, Engineer, Navigator, Bandit, CityWatch, Soldier, CivicOfficial }
 
 public sealed class PopulationCharacterSheet
 {

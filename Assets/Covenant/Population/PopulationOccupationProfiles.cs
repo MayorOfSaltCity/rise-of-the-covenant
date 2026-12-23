@@ -40,6 +40,7 @@ public static class PopulationOccupationProfiles
         {PopulationOccupation.DockWorker,new PopulationOccupationProfile(new[]{"dock","pier","warehouse"},PopulationMotionTask.Observe)},
         {PopulationOccupation.Repairer,new PopulationOccupationProfile(new[]{"forge","workshop","repair","arsenal","mill","signal"},PopulationMotionTask.GroundRepair,new[]{"repair","forge","mill"})},
         {PopulationOccupation.Engineer,new PopulationOccupationProfile(new[]{"arsenal","workshop"},PopulationMotionTask.GroundRepair)},
+        {PopulationOccupation.CivicOfficial,new PopulationOccupationProfile(new[]{"council","hall","court","archive","records"},PopulationMotionTask.Observe)},
         {PopulationOccupation.Steward,new PopulationOccupationProfile(new[]{"archive","hall","court","well"})},
         {PopulationOccupation.Clerk,new PopulationOccupationProfile(new[]{"archive","hall","court","records","library"})},
         {PopulationOccupation.Priest,new PopulationOccupationProfile(new[]{"temple","shrine","monastery"})},

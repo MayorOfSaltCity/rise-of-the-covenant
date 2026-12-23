@@ -11,6 +11,18 @@ namespace Covenant.Quests {
  readonly HashSet<string> events=new HashSet<string>(StringComparer.Ordinal);
  readonly HashSet<string> unlocked=new HashSet<string>(StringComparer.Ordinal),locked=new HashSet<string>(StringComparer.Ordinal),flags=new HashSet<string>(StringComparer.Ordinal);
  public bool HasFlag(string flag)=>flags.Contains(flag);
+ // Read only authenticated, committed branches. The government owns idempotent receipt processing.
+ public IEnumerable<CommittedCivicImpact> CivicImpacts()
+ {
+  foreach(var state in states.Values)
+  {
+   if(state.Status!=QuestStatus.Completed)continue;
+   var outcome=Array.Find(Find(state.Id)?.Outcomes??Array.Empty<QuestOutcome>(),o=>o!=null&&o.Id==state.Outcome);
+   var impacts=outcome?.CivicImpacts??Array.Empty<QuestCivicImpact>();
+   for(int i=0;i<impacts.Length;i++)if(impacts[i]!=null)
+    yield return new CommittedCivicImpact{Receipt="quest:"+state.Id+":"+state.Outcome+":"+i,Impact=impacts[i]};
+  }
+ }
  public string Outcome(string id)=>states.TryGetValue(id,out var s)?s.Outcome:null;
  bool Conditions(string[] required,string[] forbidden){foreach(var f in required??Array.Empty<string>())if(!flags.Contains(f))return false;foreach(var f in forbidden??Array.Empty<string>())if(flags.Contains(f))return false;return true;}
  public bool IsAvailable(string id){var d=Find(id);if(d==null||states.ContainsKey(id)||locked.Contains(id)||(d.RequiresUnlock&&!unlocked.Contains(id))||!Conditions(d.RequiredFlags,d.ForbiddenFlags))return false;foreach(var p in d.Prerequisites??Array.Empty<string>())if(!IsResolved(p))return false;return true;}
