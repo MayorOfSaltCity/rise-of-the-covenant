@@ -11,6 +11,30 @@ using UnityEngine.TestTools;
 public sealed class WorldWeatheringSmokeTests
 {
     [UnityTest]
+    public IEnumerator NpcMotionComponentsCanBeCreatedAtRuntime()
+    {
+        var active = new GameObject("Active NPC motion regression");
+        var streamed = new GameObject("Streamed NPC motion regression");
+        try
+        {
+            // AddComponent must not allocate native navigation objects during construction.
+            Assert.NotNull(active.AddComponent<Covenant.Integration.NpcAutonomy>());
+            Assert.NotNull(active.AddComponent<Covenant.Combat.CombatNpcMotion>());
+            streamed.SetActive(false);
+            Assert.NotNull(streamed.AddComponent<Covenant.Integration.NpcAutonomy>());
+            Assert.NotNull(streamed.AddComponent<Covenant.Combat.CombatNpcMotion>());
+            streamed.SetActive(true);
+            yield return null;
+            LogAssert.NoUnexpectedReceived();
+        }
+        finally
+        {
+            Object.Destroy(active);
+            Object.Destroy(streamed);
+        }
+    }
+
+    [UnityTest]
     public IEnumerator AssembledWorldInstallsWeatheringAndKeepsLowTierCleanOfAirborneDust()
     {
         int previousQuality = QualitySettings.GetQualityLevel();
