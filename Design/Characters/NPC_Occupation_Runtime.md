@@ -20,3 +20,7 @@
 
 Open the branch in Unity 6000.0.85f2 and run **Covenant > World > Verify Character Sheets and Occupations** (batch: `-executeMethod CovenantPopulationRoleVerification.Verify`). This checks the actual asset references, 220 unique authored sheets, copyist biography, forge worker availability, simulated death/appointment, qualified job transfer, protected identities and roster JSON round trip. Then enter Play Mode at Hearthspire and observe a smith and a resident; cause a real zero-health defeat (or use the confirmed-death world API) and confirm the existing resident inherits the role without losing their own identity. Check UMA retargeting and tool grips, route/anchor alignment, job changes after streaming and save/load. 
 No new binary assets or scene rebuild are needed. Full player attack/targeting and authored quest response to a death are existing separate systems and are not asserted as playable here.
+
+## Controlled settlement soldiery
+
+See [NPC Soldiery Possibility Matrix](NPC_Soldiery_Possibility_Matrix.md) for the 2:1 initial establishment, additive scene upgrade and modular service lifecycle. Run the additive upgrade before the character-sheet verifier; the prior 220-body scene requires 91 personnel additions. Expanded-roster saves require a fresh game until migration is implemented.

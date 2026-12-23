@@ -63,7 +63,16 @@ public static class CovenantPopulationRoleVerification
             var members=root.GetComponentsInChildren<PopulationMember>(true);
             var catalog=new PopulationSheetCatalog();
             var sheets=members.Select(catalog.Resolve).ToArray();
-            Require(sheets.Length==220&&sheets.Select(s=>s.StableId).Distinct().Count()==220,"Population identity count");
+            Require(sheets.Length>=220&&sheets.Select(s=>s.StableId).Distinct().Count()==sheets.Length,"Population identity count");
+            var serviceSheets=sheets.Where(s=>s.CanonId!="CH001").ToArray();
+            foreach(var town in serviceSheets.Where(s=>PopulationMilitaryPolicy.IsService(PopulationMilitaryPolicy.ServiceRole(s.Settlement))).Select(s=>s.Settlement).Distinct())
+            {
+                var local=serviceSheets.Where(s=>s.Settlement==town&&s.InitialOccupation!=PopulationOccupation.Bandit).ToArray();
+                int serving=local.Count(s=>PopulationMilitaryPolicy.IsService(s.InitialOccupation));
+                int civilians=local.Length-serving;
+                Require(serving==civilians*PopulationMilitaryPolicy.PersonnelPerCivilian,
+                    town+" does not have exactly two active personnel per civilian. Run Add Controlled Settlement Soldiery.");
+            }
             var tomas=sheets.Single(s=>s.CanonId=="CH006");
             Require(tomas.InitialOccupation==PopulationOccupation.Clerk&&tomas.Biography=="copyist","Tomas wears smith clothes but is a copyist");
             Require(sheets.Any(s=>s.InitialOccupation==PopulationOccupation.Smith&&s.InitialWorkLandmark!=""),"No existing forge job anchor");
@@ -72,6 +81,6 @@ public static class CovenantPopulationRoleVerification
                     "No eligible local smith successor in "+town);
         }
         finally{if(opened)EditorSceneManager.CloseScene(scene,true);}
-        Debug.Log("Population: identity, occupation transfer, death, qualification, save round-trip, 220 sheets and humanoid library verified.");
+        Debug.Log("Population: identity, occupation transfer, death, qualification, save round-trip, unique sheets, controlled settlement ratio and humanoid library verified.");
     }
 }

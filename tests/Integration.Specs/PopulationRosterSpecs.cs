@@ -47,6 +47,27 @@ internal static class PopulationRosterSpecs
         var bad=restored.Capture();bad.Jobs.Single(x=>x.Job==job.Id).Occupant=smith.StableId;
         bool rejected=false;try{restored.Restore(bad);}catch(ArgumentException){rejected=true;}
         Check(rejected&&restored.OccupationOf(merchant.StableId)==PopulationOccupation.Smith,"invalid saved dead assignment rejected before mutation");
+        Check(PopulationMilitaryPolicy.AdditionalPersonnel(32,0)==64&&PopulationMilitaryPolicy.AdditionalPersonnel(13,7)==19&&
+            PopulationMilitaryPolicy.AdditionalPersonnel(5,2)==8&&PopulationMilitaryPolicy.AdditionalPersonnel(3,9)==0,"initial two-per-civilian density");
+        var watch=Person("watch","Hearthspire",PopulationOccupation.CityWatch,PopulationOccupation.Smith);
+        var soldier=Person("soldier","Hearthspire",PopulationOccupation.Soldier,PopulationOccupation.None);
+        var localSmith=Person("localSmith","Hearthspire",PopulationOccupation.Smith,PopulationOccupation.Smith);
+        var army=new PopulationRoster(new[]{watch,soldier,localSmith});
+        string watchPost=army.JobOf("watch").Id;
+        Check(army.IsServing("watch")&&army.ServiceStatusOf("soldier")==PopulationServiceStatus.Active,"active assignment determines service");
+        Check(army.EndService("watch",PopulationServiceExit.Retired)&&!army.IsServing("watch")&&
+            army.ServiceStatusOf("watch")==PopulationServiceStatus.Retired,"retirement releases service");
+        Check(army.FillVacancies()==0&&army.JobOf("watch")==null,"no forced re-enlistment");
+        Check(army.MarkDead("localSmith")&&army.FillVacancies()==1&&army.OccupationOf("watch")==PopulationOccupation.Smith,
+            "retired watch can become a civilian smith");
+        Check(watch.Biography=="Original history of watch"&&army.ServiceStatusOf("watch")==PopulationServiceStatus.Retired,"civilian job preserves history");
+        Check(army.EndService("soldier",PopulationServiceExit.Deserted)&&army.ServiceStatusOf("soldier")==PopulationServiceStatus.Deserted,
+            "desertion is distinct from discharge");
+        var recovered=new PopulationRoster(new[]{watch,soldier,localSmith});
+        recovered.Restore(JsonSerializer.Deserialize<PopulationRoster.Snapshot>(JsonSerializer.Serialize(army.Capture(),json),json)!);
+        Check(recovered.ServiceStatusOf("watch")==PopulationServiceStatus.Retired&&recovered.ServiceStatusOf("soldier")==PopulationServiceStatus.Deserted,
+            "former service persists across save/load");
+        Check(recovered.TryAssign("watch",watchPost)&&recovered.IsServing("watch"),"explicit reappointment of trained veteran");
         Console.WriteLine("Population roster specifications passed.");
     }
 }

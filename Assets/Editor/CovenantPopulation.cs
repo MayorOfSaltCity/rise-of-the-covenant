@@ -195,6 +195,7 @@ public static class CovenantPopulation
         named.SetParent(root.transform);
         foreach (var person in Cast) PlaceCast(person, named, random);
         Background(root.transform, random);
+        AddSoldiery(root.transform,new Random(8841));
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
@@ -303,6 +304,78 @@ public static class CovenantPopulation
                 var palette = Palette("C06");
                 Scatter(group, "Bandit", person, palette.primary, palette.secondary, centre, 45, 90, random);
             }
+        }
+    }
+
+    // Additive upgrade: preserve every existing story/background body and its stable ID.
+    [MenuItem("Covenant/World/Add Controlled Settlement Soldiery")]
+    public static void AddControlledSettlementSoldiery()
+    {
+        if(!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
+        var scene=EditorSceneManager.OpenScene(ScenePath,OpenSceneMode.Single);
+        var root=scene.GetRootGameObjects().Single(o=>o.name==RootName);
+        world=scene.GetRootGameObjects().Single(o=>o.name=="Trivium World").transform;
+        generator=root.GetComponentInChildren<UMAGenerator>(true);
+        if(generator==null)throw new System.InvalidOperationException("Missing UMA generator.");
+        idle=AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/UMA/Content/Example/Animators/Locomotion.controller");
+        Prepare();recipes.Clear();taken.Clear();
+        taken.AddRange(root.GetComponentsInChildren<PopulationMember>(true).Select(m=>m.transform.position));
+        Physics.SyncTransforms();
+        AddSoldiery(root.transform,new Random(8841));
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+    }
+
+    static void AddSoldiery(Transform root,Random random)
+    {
+        var catalog=new PopulationSheetCatalog();
+        var parent=root.Find("Background population");
+        if(parent==null)throw new System.InvalidOperationException("Background population missing.");
+        var added=new List<GameObject>();
+        try
+        {
+            foreach(var path in new[]{Hearthspire,Capital,CourtTown})
+            {
+                var service=PopulationMilitaryPolicy.ServiceRole(path);
+                var existing=root.GetComponentsInChildren<PopulationMember>(true).Where(m=>m.Id!="CH001")
+                    .Select(catalog.Resolve).Where(x=>x.Settlement==path&&x.InitialOccupation!=PopulationOccupation.Bandit).ToArray();
+                int serving=existing.Count(x=>PopulationMilitaryPolicy.IsService(x.InitialOccupation));
+                int civilians=existing.Length-serving;
+                int needed=PopulationMilitaryPolicy.AdditionalPersonnel(civilians,serving);
+                var group=parent.Find(path.Replace('/',' '));
+                if(group==null)throw new System.InvalidOperationException("Missing population group: "+path);
+                var locality=world.Find(path);
+                if(locality==null)throw new System.InvalidOperationException("Missing settlement: "+path);
+                var centre=Centre(locality);
+                string civ=path.Substring(0,3);
+                var palette=Palette(civ);
+                for(int i=0;i<needed;i++)
+                {
+                    var person=Stranger(random,civ);
+                    person.Settlement=path;person.Outfit="guard";
+                    int before=group.childCount;
+                    // Widen search only when required; never overlap existing people.
+                    for(int radius=45;radius<=85&&group.childCount==before;radius+=10)
+                        Scatter(group,service==PopulationOccupation.CityWatch?"Watch":"Soldier",person,palette.primary,palette.secondary,centre,5,radius,random);
+                    if(group.childCount==before)throw new System.InvalidOperationException("Cannot place requested personnel in "+path);
+                    var body=group.GetChild(before).gameObject;
+                    added.Add(body);
+                    // Preserve all existing stable IDs, even if the author removed a body in the middle of a group.
+                    string prefix=service==PopulationOccupation.CityWatch?"Watch ":"Soldier ";
+                    int serial=before+1;
+                    while(group.Cast<Transform>().Any(t=>t.gameObject!=body&&t.name==prefix+serial))serial++;
+                    body.name=prefix+serial;
+                    body.GetComponent<PopulationMember>().DisplayName=body.name;
+                    if(catalog.Resolve(body.GetComponent<PopulationMember>()).InitialOccupation!=service)
+                        throw new System.InvalidOperationException("Generated personnel has incorrect duty: "+body.name);
+                }
+                Debug.Log($"Covenant soldiery: {path}: {serving+needed} serving / {civilians} civilians ({needed} added).");
+            }
+        }
+        catch
+        {
+            foreach(var body in added)Object.DestroyImmediate(body);
+            throw;
         }
     }
 

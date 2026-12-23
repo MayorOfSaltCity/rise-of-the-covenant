@@ -17,7 +17,7 @@ public sealed class PopulationRoster
         internal Vacancy(PopulationCharacterSheet sheet)
         {
             Id="job:"+sheet.StableId; Settlement=sheet.Settlement; Landmark=sheet.InitialWorkLandmark;StationIndex=sheet.InitialWorkStationIndex;
-            Occupation=sheet.InitialOccupation; Automatic=!sheet.StoryProtected; Occupant=sheet.StableId;
+            Occupation=sheet.InitialOccupation; Automatic=!sheet.StoryProtected&&!PopulationMilitaryPolicy.IsService(Occupation); Occupant=sheet.StableId;
         }
     }
     [Serializable] public sealed class JobState { public string Job, Occupant; }
@@ -58,10 +58,33 @@ public sealed class PopulationRoster
     public Vacancy JobOf(string id)=>assigned.TryGetValue(id,out var job)?job:null;
     public PopulationOccupation OccupationOf(string id)=>JobOf(id)?.Occupation??PopulationOccupation.None;
 
-    public bool Release(string id)
+    public bool IsServing(string id)=>PopulationMilitaryPolicy.IsService(OccupationOf(id));
+
+    // Status is derived from the durable career history rather than a second mutable identity.
+    public PopulationServiceStatus ServiceStatusOf(string id)
+    {
+        if(IsServing(id))return PopulationServiceStatus.Active;
+        var last=history.LastOrDefault(e=>e.Character==id&&Enum.TryParse(e.Occupation,out PopulationOccupation role)&&
+            PopulationMilitaryPolicy.IsService(role)&&e.Reason!="qualified");
+        if(last==null)return PopulationServiceStatus.NeverServed;
+        if(IsDead(id))return PopulationServiceStatus.Deceased;
+        switch(last.Reason)
+        {
+            case "retired": return PopulationServiceStatus.Retired;
+            case "deserted": return PopulationServiceStatus.Deserted;
+            default: return PopulationServiceStatus.Discharged;
+        }
+    }
+    public bool EndService(string id,PopulationServiceExit exit)
+    {
+        if(!Enum.IsDefined(typeof(PopulationServiceExit),exit)||!IsServing(id)||IsDead(id))return false;
+        return Vacate(id,exit.ToString().ToLowerInvariant());
+    }
+    public bool Release(string id)=>IsServing(id)?EndService(id,PopulationServiceExit.Discharged):Vacate(id,"left");
+    bool Vacate(string id,string reason)
     {
         if(!assigned.TryGetValue(id,out var job)) return false;
-        assigned.Remove(id); job.Occupant=null; Record(id,job,"left"); Revision++; return true;
+        assigned.Remove(id); job.Occupant=null; Record(id,job,reason); Revision++; return true;
     }
 
     public bool IsQualified(string id,PopulationOccupation occupation)=>sheets.TryGetValue(id,out var sheet)&&
@@ -139,7 +162,7 @@ public sealed class PopulationRoster
             if(e==null||e.Character==null||!sheets.ContainsKey(e.Character)||e.Job==null||
                (!string.IsNullOrEmpty(e.Job)&&!jobs.ContainsKey(e.Job))||
                !Enum.TryParse(e.Occupation,out PopulationOccupation occupation)||!Enum.IsDefined(typeof(PopulationOccupation),occupation) ||
-               !(e.Reason=="initial"||e.Reason=="left"||e.Reason=="appointed"||e.Reason=="died"||e.Reason=="qualified"))
+               !(e.Reason=="initial"||e.Reason=="left"||e.Reason=="appointed"||e.Reason=="died"||e.Reason=="qualified"||(PopulationMilitaryPolicy.IsService(occupation)&&(e.Reason=="discharged"||e.Reason=="retired"||e.Reason=="deserted"))))
                 throw new ArgumentException("Invalid career event");
     }
 

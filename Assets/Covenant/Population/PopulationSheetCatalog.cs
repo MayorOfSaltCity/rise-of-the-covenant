@@ -74,9 +74,15 @@ public sealed class PopulationSheetCatalog
         bool citizen=member.name.StartsWith("Citizen ",StringComparison.Ordinal);
         bool initiallyWorking=index>=0 && (citizen ? index%2==0 : index%3==0);
         var initial=initiallyWorking?trade:PopulationOccupation.None;
+        var service=PopulationMilitaryPolicy.ServiceRole(site.path);
+        bool newPersonnel=PopulationMilitaryPolicy.IsService(service)&&
+            member.name.StartsWith(service==PopulationOccupation.CityWatch?"Watch ":"Soldier ",StringComparison.Ordinal);
+        if(newPersonnel||(PopulationMilitaryPolicy.IsService(service)&&initial==PopulationOccupation.Guard))initial=service;
+        // Military vacancies are deliberate appointments, not a local civilian apprenticeship.
+        if(PopulationMilitaryPolicy.IsService(service)&&trade==PopulationOccupation.Guard)trade=PopulationOccupation.None;
         var settlementRoot=world==null?null:world.Find(site.path);
         var station=PopulationWorkplaces.Find(settlementRoot,initial,member.transform.position);
-        return new PopulationCharacterSheet(stableId,"",label,citizen?"Citizen":"Civilian",site.path,"",female,false,
+        return new PopulationCharacterSheet(stableId,"",label,newPersonnel?"Local recruit":citizen?"Citizen":"Civilian",site.path,"",female,false,
             initial,trade,station==null?"":station.name,station==null?-1:station.GetSiblingIndex());
     }
 }

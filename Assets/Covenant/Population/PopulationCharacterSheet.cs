@@ -1,7 +1,7 @@
 using System;
 
 /// <summary>Authored biography and permanent identity. A job is a separate roster assignment.</summary>
-public enum PopulationOccupation { None, Smith, Miner, Farmer, Fisher, Merchant, Guard, Repairer, DockWorker, Clerk, Priest, Healer, Steward, Courier, Scout, Engineer, Navigator, Bandit }
+public enum PopulationOccupation { None, Smith, Miner, Farmer, Fisher, Merchant, Guard, Repairer, DockWorker, Clerk, Priest, Healer, Steward, Courier, Scout, Engineer, Navigator, Bandit, CityWatch, Soldier }
 
 public sealed class PopulationCharacterSheet
 {
@@ -35,6 +35,31 @@ public sealed class PopulationCharacterSheet
         (occupation == InitialOccupation || (!StoryProtected && occupation == LocalTrade && occupation != PopulationOccupation.Bandit));
 
     public bool CanAutoTake(PopulationOccupation occupation) =>
-        !StoryProtected && CanTake(occupation) && occupation != PopulationOccupation.Bandit;
+        !StoryProtected && CanTake(occupation) && occupation != PopulationOccupation.Bandit && !PopulationMilitaryPolicy.IsService(occupation);
 }
 
+
+
+/// <summary>Initial density policy, never a respawn or forced-recruitment rule.</summary>
+public static class PopulationMilitaryPolicy
+{
+    public const int PersonnelPerCivilian=2;
+    public static PopulationOccupation ServiceRole(string settlement)
+    {
+        switch(settlement)
+        {
+            case "C01 Ember hearth-clans/Hearthspire (Ember city)": return PopulationOccupation.CityWatch;
+            case "C04 Highland dominion/Celestial capital":
+            case "C04 Highland dominion/Border court town": return PopulationOccupation.Soldier;
+            default: return PopulationOccupation.None;
+        }
+    }
+    public static bool IsService(PopulationOccupation role)=>role==PopulationOccupation.CityWatch||role==PopulationOccupation.Soldier;
+    public static int AdditionalPersonnel(int civilians,int serving)
+    {
+        if(civilians<0||serving<0)throw new ArgumentOutOfRangeException();
+        return Math.Max(0,checked(civilians*PersonnelPerCivilian)-serving);
+    }
+}
+public enum PopulationServiceExit { Discharged, Retired, Deserted }
+public enum PopulationServiceStatus { NeverServed, Active, Discharged, Retired, Deserted, Deceased }

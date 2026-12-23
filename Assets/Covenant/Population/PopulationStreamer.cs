@@ -58,7 +58,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             var role=member.Sheet.InitialOccupation;
             var location=member.Sheet.Settlement??"";
             var faction=role==PopulationOccupation.Bandit?"Bandit":location.Split('/')[0];
-            if(actor.Actions==null)actor.ConfigurePopulation(actions,role==PopulationOccupation.Guard?CombatRank.Trained:
+            if(actor.Actions==null)actor.ConfigurePopulation(actions,(role==PopulationOccupation.Guard||PopulationMilitaryPolicy.IsService(role))?CombatRank.Trained:
                 role==PopulationOccupation.Bandit?CombatRank.Creep:CombatRank.Civilian,faction);
             var life=member.GetComponent<PopulationLife>()??member.gameObject.AddComponent<PopulationLife>();
             life.Initialize(member,navigation,clock,Roster,animationLibrary);
@@ -118,7 +118,10 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         if(host==null || change.Reason=="initial" || change.Reason=="died")return;
         var sheet=members.First(m=>m.Sheet.StableId==change.Character).Sheet;
         var text=change.Reason=="appointed"?"Began work as "+change.Occupation:
-            change.Reason=="left"?"Left work as "+change.Occupation:"Qualified for "+change.Occupation;
+            change.Reason=="left"?"Left work as "+change.Occupation:
+            change.Reason=="retired"?"Retired from service as "+change.Occupation:
+            change.Reason=="deserted"?"Deserted service as "+change.Occupation:
+            change.Reason=="discharged"?"Discharged from service as "+change.Occupation:"Qualified for "+change.Occupation;
         host.World.Memory.Add(new Memory(Guid.NewGuid(),sheet.StableId,sheet.StableId,sheet.Settlement??"",DateTimeOffset.UtcNow,text));
     }
 
@@ -150,11 +153,25 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
                 Deactivate(member);
             else active++;
         }
-        foreach(var member in members)
+        // Nearest eligible bodies first, with a best-effort 2:1 mix when a controlled
+        // settlement has enough nearby serving personnel and civilians. Never force spawn.
+        var nearby=members.Where(m=>!m.gameObject.activeSelf&&!Roster.IsDead(m.Sheet.StableId)&&
+            (m.transform.position-centre).sqrMagnitude<=radius*radius)
+            .OrderBy(m=>(m.transform.position-centre).sqrMagnitude).ToList();
+        while(nearby.Count>0&&built<buildsPerTick&&active<maxActive)
         {
-            if(built>=buildsPerTick||active>=maxActive)break;
-            if(Roster.IsDead(member.Sheet.StableId)||member.gameObject.activeSelf||
-               (member.transform.position-centre).sqrMagnitude>radius*radius)continue;
+            var member=nearby[0];
+            string town=member.Sheet.Settlement;
+            if(PopulationMilitaryPolicy.IsService(PopulationMilitaryPolicy.ServiceRole(town)))
+            {
+                var visible=members.Where(m=>m.gameObject.activeSelf&&m.Sheet.Settlement==town&&
+                    Roster.OccupationOf(m.Sheet.StableId)!=PopulationOccupation.Bandit).ToArray();
+                int service=visible.Count(m=>Roster.IsServing(m.Sheet.StableId));
+                bool preferService=service<PopulationMilitaryPolicy.PersonnelPerCivilian*(visible.Length-service+1);
+                member=nearby.FirstOrDefault(m=>m.Sheet.Settlement==town&&
+                    Roster.OccupationOf(m.Sheet.StableId)!=PopulationOccupation.Bandit&&Roster.IsServing(m.Sheet.StableId)==preferService)??member;
+            }
+            nearby.Remove(member);
             host.Register(member.GetComponent<NpcIdentity>(),Array.Empty<Relationship>());
             member.gameObject.SetActive(true);
             active++;built++;
