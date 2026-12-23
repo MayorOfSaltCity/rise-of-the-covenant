@@ -87,7 +87,7 @@ public sealed class IrenInteraction : MonoBehaviour
         
         if(kind=="Trade"&&!Merchant(target)){status="This resident is not a merchant.";return;}
         partner=target;turns=0;panel=kind;PlayerInteractionState.PanelOpen=true;status="";input="";reply="";session=new ConversationSession();
-        if(kind=="Talk")Speak(initiated?"":"Hello.",initiated);
+        if(kind=="Talk"&&GetComponent<OpeningQuest>()?.CanDiscuss(partner.Sheet.StableId)!=true)Speak(initiated?"":"Hello.",initiated);
     }
     double Now=>QuestWorldClock.SimulationTimestamp.ToUnixTimeSeconds();
     bool Permit(NpcIdentity npc,string message)
@@ -174,6 +174,14 @@ public sealed class IrenInteraction : MonoBehaviour
         GUILayout.Label(partner!=null?partner.DisplayName:"Resident");
         if(panel=="Talk")
         {
+            var opening=GetComponent<OpeningQuest>();
+            if(opening!=null&&partner!=null&&opening.CanDiscuss(partner.Sheet.StableId))
+            {
+                GUILayout.Label("Marek Flint: The alarm has not sounded. The records office is through the market.");
+                if(GUILayout.Button("Investigate immediately")){opening.Discuss(partner.Sheet.StableId,"investigate");Close();}
+                else if(GUILayout.Button("Offer to help frightened residents")){opening.Discuss(partner.Sheet.StableId,"help");Close();}
+                GUILayout.EndArea();return;
+            }
             GUILayout.Label(reply);input=GUILayout.TextField(input,300);
             if(GUILayout.Button("Say")&&pending==null){var text=input;input="";Speak(text);}
         }
