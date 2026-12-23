@@ -1,0 +1,163 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Net.Http;
+using System.Threading;
+using UnityEngine;
+using Covenant.Core;
+using Covenant.Characters;
+using Covenant.Characters.Actions;
+using Covenant.Combat;
+using Covenant.Dialogue;
+using Covenant.Integration;
+using Covenant.Inventory;
+using Covenant.Industry;
+using Covenant.WorldMemory;
+
+public sealed class IrenInteraction : MonoBehaviour
+{
+    CharacterActions actions;
+    Combatant actor;
+    AttackController attacks;
+    AttackDefinition fist;
+    InventoryOwner owner;
+    PopulationMember target, partner;
+    PopulationStreamer streamer;
+    float nextScan;
+    string panel="", input="", reply="", status="";
+    Vector2 scroll;
+    ConversationSession session;
+    CancellationTokenSource pending;
+    static readonly HttpClient http=new HttpClient{Timeout=TimeSpan.FromSeconds(20)};
+    readonly List<ItemDefinition> definitions=new();
+    ItemCatalogue catalogue;
+    public bool PanelOpen=>panel!="";
+    void Start()
+    {
+        actions=GetComponent<CharacterActions>();actor=GetComponent<Combatant>();
+        attacks=GetComponent<AttackController>();if(attacks==null)attacks=gameObject.AddComponent<AttackController>();
+        fist=ScriptableObject.CreateInstance<AttackDefinition>();fist.Damage=8;fist.Reach=1.6f;fist.Radius=.45f;
+        streamer=FindFirstObjectByType<PopulationStreamer>();
+        owner=GetComponent<InventoryOwner>();if(owner==null)owner=gameObject.AddComponent<InventoryOwner>();
+        if(owner.Inventory==null)
+        {
+            catalogue=ScriptableObject.CreateInstance<ItemCatalogue>();
+            foreach(Good good in Enum.GetValues(typeof(Good)))if(good!=Good.Count)
+            {
+                var item=ScriptableObject.CreateInstance<ItemDefinition>();item.Id="industry."+good;item.DisplayName=good.ToString();
+                item.MaxStack=20;item.Weight=1;item.BaseValue=5;item.Kind=ItemKind.Material;definitions.Add(item);
+            }
+            catalogue.Configure(definitions.ToArray());owner.ConfigureRuntime("CH001",catalogue);owner.Inventory.Credit(25);
+        }
+    }
+    bool Reach(PopulationMember npc)
+    {
+        if(npc==null||!npc.isActiveAndEnabled||npc.gameObject==gameObject||Vector3.Distance(transform.position,npc.transform.position)>2.5f)return false;
+        var combat=npc.GetComponent<Combatant>();if(combat!=null&&!combat.Active)return false;
+        var from=transform.position+Vector3.up;var to=npc.transform.position+Vector3.up;
+        foreach(var hit in Physics.RaycastAll(from,(to-from).normalized,Vector3.Distance(from,to),~0,QueryTriggerInteraction.Ignore))
+            if(hit.collider.transform.root!=transform.root && hit.collider.GetComponentInParent<PopulationMember>()!=npc && hit.collider.GetComponentInParent<PopulationMember>()!=GetComponent<PopulationMember>())return false;
+        return true;
+    }
+    void Update()
+    {
+        var life=GameLifecycle.Instance;
+        if(actions==null||life==null||!life.Modes.AcceptsMovement||!actions.Condition.Conscious){Close();return;}
+        if(PanelOpen)
+        {
+            if(!Reach(partner)||Input.GetKeyDown(KeyCode.Escape))Close();
+            return;
+        }
+        if(Time.time>=nextScan)
+        {
+            nextScan=Time.time+.2f;
+            target=FindObjectsByType<PopulationMember>(FindObjectsSortMode.None).Where(Reach)
+                .OrderBy(n=>(n.transform.position-transform.position).sqrMagnitude).FirstOrDefault();
+        }
+        if(Input.GetKeyDown(KeyCode.E))Open("Talk");
+        if(Input.GetKeyDown(KeyCode.T))Open("Trade");
+        if(Input.GetKeyDown(KeyCode.F))Attack();
+    }
+    bool Merchant(PopulationMember npc)=>npc!=null&&npc.Sheet!=null&&streamer?.Roster!=null&&streamer.Roster.OccupationOf(npc.Sheet.StableId)==PopulationOccupation.Merchant;
+    void Open(string kind)
+    {
+        if(!Reach(target)){status="Move closer to a resident.";return;}
+        if(kind=="Trade"&&!Merchant(target)){status="This resident is not a merchant.";return;}
+        partner=target;panel=kind;status="";input="";reply="";session=new ConversationSession();
+        if(kind=="Talk")Speak("Hello.");
+    }
+    async void Speak(string message)
+    {
+        if(pending!=null||!Reach(partner)||string.IsNullOrWhiteSpace(message))return;
+        var npc=partner.GetComponent<NpcIdentity>();
+        var host=FindFirstObjectByType<NpcWorldHost>();
+        if(npc==null||host==null){reply="Conversation context unavailable.";return;}
+        var token=new CancellationTokenSource();pending=token;
+        try
+        {
+            string endpoint=Environment.GetEnvironmentVariable("COVENANT_DIALOGUE_ENDPOINT");
+            string model=Environment.GetEnvironmentVariable("COVENANT_DIALOGUE_MODEL");
+            if(string.IsNullOrWhiteSpace(endpoint)||string.IsNullOrWhiteSpace(model))
+            {
+                reply=message=="Hello."?"Greetings. I am "+npc.DisplayName+".":"I have nothing more to say right now.";
+                status="Local dialogue model not configured; basic greetings only.";return;
+            }
+            var engine=new DialogueEngine(host.World.Memory,new LocalLanguageModel(http,new Uri(endpoint),model));
+            var request=new DialogueRequest(npc.Id,"CH001",npc.Occupation,
+                new EnvironmentContext(npc.HomeSettlement,"","","",""),npc.Personality,npc.Emotion,
+                Array.Empty<Relationship>(),Intent.Curiosity,message,Array.Empty<QuestContext>(),new[]{"CH001",npc.HomeSettlement});
+            var response=await engine.SpeakAsync(request,session,token.Token);
+            if(!token.IsCancellationRequested&&Reach(partner))reply=response.Silence?"The resident declines to answer.":response.Text;
+        }
+        catch(OperationCanceledException){}
+        catch(Exception e){if(!token.IsCancellationRequested)status="Dialogue unavailable: "+e.Message;}
+        finally{if(pending==token)pending=null;token.Dispose();}
+    }
+    void Attack()
+    {
+        if(!Reach(target)){status="No reachable opponent.";return;}
+        var enemy=target.GetComponent<Combatant>();if(enemy==null||!enemy.Active){status="Target cannot fight.";return;}
+        if(attacks.Busy)return;
+        var direction=target.transform.position-transform.position;direction.y=0;
+        if(direction.sqrMagnitude>.001f)transform.rotation=Quaternion.LookRotation(direction);
+        attacks.ConfigurePopulation(actor,enemy);
+        status=attacks.Begin(fist)?"Attacking "+target.DisplayName:"Cannot attack now.";
+    }
+    void Close(){pending?.Cancel();pending=null;panel="";partner=null;}
+    void OnGUI()
+    {
+        if(actions==null||GameLifecycle.Instance==null||!GameLifecycle.Instance.Modes.AcceptsMovement)return;
+        if(!PanelOpen)
+        {
+            GUILayout.BeginArea(new Rect(Screen.width*.34f,Screen.height-115,Screen.width*.32f,110),GUI.skin.box);
+            GUILayout.Label(target!=null?target.DisplayName:"Approach a resident");
+            if(target!=null){GUILayout.BeginHorizontal();if(GUILayout.Button("Talk [E]"))Open("Talk");if(GUILayout.Button("Trade [T]"))Open("Trade");if(GUILayout.Button("Attack [F]"))Attack();GUILayout.EndHorizontal();}
+            GUILayout.Label(status);GUILayout.EndArea();return;
+        }
+        GUILayout.BeginArea(new Rect(Screen.width*.2f,Screen.height*.15f,Screen.width*.6f,Screen.height*.7f),GUI.skin.box);
+        GUILayout.Label(partner!=null?partner.DisplayName:"Resident");
+        if(panel=="Talk")
+        {
+            GUILayout.Label(reply);input=GUILayout.TextField(input,300);
+            if(GUILayout.Button("Say")&&pending==null){var text=input;input="";Speak(text);}
+        }
+        else if(streamer?.Industry!=null&&owner?.Inventory!=null&&partner?.Sheet!=null)
+        {
+            GUILayout.Label("Gold: "+owner.Inventory.Gold);scroll=GUILayout.BeginScrollView(scroll);
+            foreach(Good good in Enum.GetValues(typeof(Good)))if(good!=Good.Count)
+            {
+                string id="industry."+good;var item=owner.Catalogue.Find(id);if(item==null)continue;
+                int stock=streamer.Industry.QuantityAt(partner.Sheet.Settlement,good);
+                int price=Mathf.Max(1,item.BaseValue+(stock<10?3:0));
+                GUILayout.BeginHorizontal();GUILayout.Label(good+" | Stock "+stock+" | Owned "+owner.Inventory.Quantity(id));
+                if(GUILayout.Button("Buy "+price))status=streamer.Industry.PlayerTrade(partner.Sheet.Settlement,good,owner.Inventory,price,true)?"Purchased":"Trade refused";
+                if(GUILayout.Button("Sell "+Mathf.Max(1,price-2)))status=streamer.Industry.PlayerTrade(partner.Sheet.Settlement,good,owner.Inventory,Mathf.Max(1,price-2),false)?"Sold":"Trade refused";
+                GUILayout.EndHorizontal();
+            }
+            GUILayout.EndScrollView();
+        }
+        GUILayout.Label(status);if(GUILayout.Button("Close"))Close();GUILayout.EndArea();
+    }
+    void OnDisable(){Close();}
+    void OnDestroy(){if(fist!=null)Destroy(fist);foreach(var item in definitions)Destroy(item);if(catalogue!=null)Destroy(catalogue);}
+}
