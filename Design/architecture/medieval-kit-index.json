@@ -1,0 +1,4912 @@
+{
+  "sourceScene": "Assets/Magic Pig Games (Infinity PBR)/Medieval Environment Pack/_Demo Scenes/Medieval Enviornment - Prefab Creation.unity",
+  "sourceCommit": "aa4ec9e380c7e2a275652727bb0bb9052558b2ae",
+  "note": "Prefab instance labels and source GUIDs recovered from the imported vendor creation scene. Demo transform overrides are evidence only, not measurement or connector guarantees.",
+  "items": [
+    {
+      "label": "Battlement Wall 1a",
+      "guid": "8da01c047be5a438e9a23b6330bb318b",
+      "family": "Battlements",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Battlement Wall 1b",
+      "guid": "655bf1485b1b84a73b318f3e6b6177b0",
+      "family": "Battlements",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Battlement Wall 1c",
+      "guid": "0ade51d8663344c56b855cf6bd6f8a7f",
+      "family": "Battlements",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Battlement Wall 1d",
+      "guid": "42777d2f30679488eb2cf25f136afcd8",
+      "family": "Battlements",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Battlement Wall 2a",
+      "guid": "2a1edf01aaf414777b1a7fcf1fd22289",
+      "family": "Battlements",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Battlement Wall 2b",
+      "guid": "ade5a0489273b48158f58acf5d73be26",
+      "family": "Battlements",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Battlement Wall 2c",
+      "guid": "f68f0097668aa42308508182b4322ba5",
+      "family": "Battlements",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Battlement Wall 2d",
+      "guid": "c60a923974fc84b87be3180e3e893388",
+      "family": "Battlements",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Battlement Wall Corner",
+      "guid": "fb1fecfcee01a41a39a72eec58e96cf1",
+      "family": "Battlements",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "BattlementA",
+      "guid": "de06deb4b320c4165acd22ecce8baff4",
+      "family": "Battlements",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "BattlementB",
+      "guid": "9ba69a544317f46bfa711271578d0783",
+      "family": "Battlements",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "BattlementC",
+      "guid": "be14de7d0248a4fa893556d2c5943dbc",
+      "family": "Battlements",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "BattlementCorner",
+      "guid": "3d583ffee905d4693a19fa299a8fd719",
+      "family": "Battlements",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "BattlementD",
+      "guid": "38c28a04fabeb452db411b3bce4d2868",
+      "family": "Battlements",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "BattlementFootsteps",
+      "guid": "cdafb400fb41d4c95a87c441dd9ceeee",
+      "family": "Battlements",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "BattlementStairs",
+      "guid": "fa5b738e438b34c3da33ca0f79e98af6",
+      "family": "Battlements",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "BattlementTower",
+      "guid": "679cb39f6caf742c592e889c99d822bd",
+      "family": "Battlements",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "WallpieceA",
+      "guid": "db98c4d2fca05460a820708f7cfcf86a",
+      "family": "Building Interior Walls",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "WallpieceB",
+      "guid": "4c830602b2f7a4611a830ddb92c4fe21",
+      "family": "Building Interior Walls",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "WallpieceBeam",
+      "guid": "42f53b94c30444c55bc9444a0a39aa25",
+      "family": "Building Interior Walls",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "WallpieceC",
+      "guid": "a875b099241cf4e64a7b7299beb46d87",
+      "family": "Building Interior Walls",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "WallpieceD",
+      "guid": "1dcc2c9497ad3422dbaebfa73bcf2c90",
+      "family": "Building Interior Walls",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "WallpieceE",
+      "guid": "dccaeb6a408fd479db416178c0c0d8a3",
+      "family": "Building Interior Walls",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "WallpieceF",
+      "guid": "451448cf72a0a485e94a341dd69823c6",
+      "family": "Building Interior Walls",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "WallpieceG",
+      "guid": "802fe7d8df2f1443daaa1d6b11b4eb3c",
+      "family": "Building Interior Walls",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "WallpieceH",
+      "guid": "8a40c3c27c3f4448b841b43618cf14c8",
+      "family": "Building Interior Walls",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "WallpieceI",
+      "guid": "fa45136f182ed4057a0d141227f2caca",
+      "family": "Building Interior Walls",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "WallpieceJ",
+      "guid": "59d405415302043b2a526ac8c3957977",
+      "family": "Building Interior Walls",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "WallpieceK",
+      "guid": "9c8e83cb139814b8fb6f5cfa930b858c",
+      "family": "Building Interior Walls",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "WallpieceL",
+      "guid": "2206c5e286f3d4e81a5c6416b4b0fa86",
+      "family": "Building Interior Walls",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "WallpieceM",
+      "guid": "ced7d4354b44d40849b9175e3c8c36ab",
+      "family": "Building Interior Walls",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "WallpieceN",
+      "guid": "ba837512127074255aa949b2b884f194",
+      "family": "Building Interior Walls",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "WallpieceO",
+      "guid": "87efb329f4fe14a15866af48bd51c614",
+      "family": "Building Interior Walls",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "WallpieceP",
+      "guid": "94a5ac7e70e934249a263b1fdb3722e2",
+      "family": "Building Interior Walls",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "WallpieceQ",
+      "guid": "e6f37248470954885a0fa9a39c05b852",
+      "family": "Building Interior Walls",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Awning",
+      "guid": "9609bf6f46e584ff38a32ae280575ddb",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Balcony1a",
+      "guid": "9a5c7483d8fbc4e80aaa66163fe196b5",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Balcony1b",
+      "guid": "68b4004c2b04c476f96593e7c6d2c7df",
+      "family": "Building Parts",
+      "demoPosition": [
+        -2.0513,
+        0.051916122,
+        0.00039339066
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Balcony1c",
+      "guid": "1a2743c9fa2a6453d8f7ae55b08cb154",
+      "family": "Building Parts",
+      "demoPosition": [
+        -2.0513,
+        0.051916122,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Balcony1d",
+      "guid": "80b1ea878d21b4ec886845654b86eb5b",
+      "family": "Building Parts",
+      "demoPosition": [
+        -2.0513,
+        0.051916122,
+        0.00039339066
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Floor1a",
+      "guid": "eb96cc057e41a4f41bb66477d751babe",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Floor1b",
+      "guid": "64184a5e780504bca90895ecfdf49df8",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Floor2a",
+      "guid": "36241c2cdf6f44d27b297f19a8196fab",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Floor2b",
+      "guid": "a7162fe7b49634b28a5e4766a178ef2b",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Pushout1",
+      "guid": "66872d69c25da43c696c18c0f05f4f3a",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Pushout2",
+      "guid": "3458cb53211444e4590cf8781ebf2793",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Pushout3",
+      "guid": "d5aff8795ec92423eb804d67506e3efd",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Roof1",
+      "guid": "748fcd9aa42604d8392a7918cd69f258",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Roof2a",
+      "guid": "4fef96fbb49c24f00b83ca1255ab8c0c",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Roof2b",
+      "guid": "9903dac35b6994ee2b8a00e14de37388",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Roof3a",
+      "guid": "ec26ec8b3e417447d93ce2ff62b9cf05",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Roof3b",
+      "guid": "364728fef046c4edca2fbb855cd31450",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0.0019438171,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower1a",
+      "guid": "3cd2b949cffb4dd489bcdf1f737d0a75",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower1b",
+      "guid": "68a9d322744fd004a8b6ed6c08b212c9",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower1c",
+      "guid": "258ab6f2522c9cb498f42ca00e8c4111",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower1d",
+      "guid": "bee29b4a1048d4948ae5b13006d6974e",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower2a",
+      "guid": "3c9c89315175e3541895357d84cb0c72",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower2b",
+      "guid": "f02b0a63594871c4193a9568c41cb8b9",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower2c",
+      "guid": "6fd41a4391109fc409736855b35c132c",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower2d",
+      "guid": "29c716ada3f19b949b5ec308494159d8",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower3a",
+      "guid": "43b84fce1aa1cad43851810769609efe",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower3b",
+      "guid": "a984c119012247e4abbc71822bf3a9bb",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower3c",
+      "guid": "3f85ff4cea7e9d44ca5ff6f3aa090bba",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower3d",
+      "guid": "d690dd66c281659439cddbd227691492",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower4a",
+      "guid": "6014f36a732779e47a41259dc3e15cf1",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower4b",
+      "guid": "9c05282d2fc8cd940b3572c8f71906f8",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower4c",
+      "guid": "446674450fba2af4b9b0a4ad17179ce8",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower4d",
+      "guid": "d20232b4df28434488818c5a7b44f096",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower5a",
+      "guid": "4067bedfbb39061429f3879f018008b8",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower5b",
+      "guid": "6452db61833fc1b4a85e9840950a3052",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower6a",
+      "guid": "98b76a69c9181df4c9cdbcf94710641b",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower6b",
+      "guid": "14b8799e449e43d44803429abf54a8a8",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower6c",
+      "guid": "759f289431af62b46b4909032af9e730",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower6d",
+      "guid": "ba38ad439110a3e4aafc744c3f1aefa3",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower7a",
+      "guid": "7b7b033ac7928b64180f66c9250a2361",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower7b",
+      "guid": "74df194fcd4fb124f97bcf8f3214b53e",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower7c",
+      "guid": "03799a3440b87504182e704dabca5551",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower7d",
+      "guid": "41b91de9cb6dc474c8054dc380f17ac0",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower8a",
+      "guid": "4f277f8134a96f94fa54c7c1050e1fd0",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower8b",
+      "guid": "4b425ee8a0d696b4790507882b90a50b",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower8c",
+      "guid": "a8fecb909ffec5c43a6c3145f6a83d2c",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower8d",
+      "guid": "62addcea8d98d664692c72e284c0a14b",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower9a",
+      "guid": "c3f5d821114709e46bc093c013cad715",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower9b",
+      "guid": "612e279c02c7f334a99ddb51c609024e",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower9c",
+      "guid": "fe2c3c470cdcfee448cf156cf65d1807",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Tower9d",
+      "guid": "4508da06135f84141ada62a8e5165e5f",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "TowerStones1a",
+      "guid": "a5aea4cd3caee41e095de4e8d86377ec",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "TowerStones1b",
+      "guid": "0429313fc8d50412a81e5d1d051fd10b",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "TowerStones2a",
+      "guid": "eb82ee1a2fa374af4885a0ad601e29ca",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "TowerStones2Arch",
+      "guid": "1a94fe6e0488240aa8e5bf3aa90b6560",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "TowerStones2b",
+      "guid": "d535bfe5906c44da3aee667f46c37f0f",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Trapdoor",
+      "guid": "5bc4bcc05b6174207be478998165ed77",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Wall1a",
+      "guid": "f886015165a252e45a4747d34d937ce7",
+      "family": "Building Parts",
+      "demoPosition": [
+        -0.00007009506,
+        0,
+        0.00039699837
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Wall1b",
+      "guid": "00efc35cf3c62e842baab0b63daa2538",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0.00039672852
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Wall1c",
+      "guid": "3c44090b8c62d664d9a3c64b7b97bbab",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0.00039672852
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Wall1d",
+      "guid": "01ddc3325435c5843820b10374aa326c",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0.00039672852
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Wall2a",
+      "guid": "bd0c36d244150c547ab3c03281e1c3b3",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Wall2b",
+      "guid": "7292cd81b45957c4fa6b1022ac75f53d",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Wall2c",
+      "guid": "371ed22093f6a2a4b9037152f0776035",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Wall2d",
+      "guid": "4877a9acaeccf2d478a7cb3498cc525f",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Wall3a",
+      "guid": "257197d292bd4ea48b1520950b989c26",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Wall3b",
+      "guid": "2935758be60940345baecfdf79f3105a",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Wall3c",
+      "guid": "5b4f8f6bb6e5cd346a7c3ae3555da960",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Wall4a",
+      "guid": "4ff2ca523a8a4b141b674a9f407a77c0",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Wall4b",
+      "guid": "d5b2ffaa90a24b74c83fc114c0607f72",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Wall4c",
+      "guid": "f4760c0b4a28102448070987642ae32c",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "WallArch1a",
+      "guid": "d9668bd63494c7e41a1d5c70fbe08df2",
+      "family": "Building Parts",
+      "demoPosition": [
+        -2.5,
+        0,
+        1.5
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "WallArch1b",
+      "guid": "088c35e7adf51c14bbfb0ac00e244a59",
+      "family": "Building Parts",
+      "demoPosition": [
+        -2.5,
+        0,
+        2.5
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "WallArch1c",
+      "guid": "b50221c0e76340e48b0c07590e76cae7",
+      "family": "Building Parts",
+      "demoPosition": [
+        -2.5,
+        0,
+        4
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "WallArch2a",
+      "guid": "15153a9b9bc84cd4688d83f4dbbc8e6c",
+      "family": "Building Parts",
+      "demoPosition": [
+        -2.5,
+        0,
+        1.5
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "WallArch2b",
+      "guid": "6a2bc054ffdc3e245b9d725c766179a0",
+      "family": "Building Parts",
+      "demoPosition": [
+        -2.5,
+        0,
+        2
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "WallArch2c",
+      "guid": "5872343729598f245ae6ad835eb02c9b",
+      "family": "Building Parts",
+      "demoPosition": [
+        -2.5,
+        0,
+        4
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "WallPart1",
+      "guid": "c2ce21e2e7d97ea47a901ea88dd46f21",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "WallPart2",
+      "guid": "a683aa765d8a7f64ebc4880d0291ec82",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Waterwheel",
+      "guid": "a159b0c9357734cf7888f83644b833ec",
+      "family": "Building Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Door1Arch1",
+      "guid": "8f9d15dc2b3874b0fb8edd2452f19fd7",
+      "family": "Door Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Door1Arch2",
+      "guid": "ec80a3b8403fc42a0975cc93cdf4f6e0",
+      "family": "Door Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Door1Peak1",
+      "guid": "c904f1e45b04d431f8501c79489d911c",
+      "family": "Door Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Door1Peak2",
+      "guid": "3aea7c5cffa754a9aa4bc434c7d377f6",
+      "family": "Door Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Door1Square1",
+      "guid": "4705bd42d0a204c28b31eae30b7c0187",
+      "family": "Door Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Door1Square2",
+      "guid": "ffe720aaa34224855b2e6281761e5acf",
+      "family": "Door Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Door1Square3",
+      "guid": "74a38f5868d084f18a0933ef1261c703",
+      "family": "Door Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "doorhinge_spot_lower",
+      "guid": "f02e5c1903cc14adcb9fb71369393085",
+      "family": "Door Parts",
+      "demoPosition": [
+        -0.0024419078,
+        0.40517044,
+        0.0018634836
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "doorhinge_spot_upper",
+      "guid": "c9aaaefdf55544bb28905295f00ffe3b",
+      "family": "Door Parts",
+      "demoPosition": [
+        -0.003052551,
+        1.7930566,
+        0.00047651015
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "DoorInterior1",
+      "guid": "a928c5ed00b8b4cc59a9ed7c4c35f883",
+      "family": "Door Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Handle Group",
+      "guid": "8adcc74d0a9594adc9a48937937f9d57",
+      "family": "Door Parts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Handle1",
+      "guid": "6381d279fbc304df18ed5d81a5876482",
+      "family": "Door Parts",
+      "demoPosition": [
+        -0.40899912,
+        1.3101739,
+        0.08398606
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Handle2",
+      "guid": "2f4ab9ad9a11f47b289f8660b10af28b",
+      "family": "Door Parts",
+      "demoPosition": [
+        -0.40899917,
+        1.3233963,
+        0.06756633
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Handle3",
+      "guid": "54a81016da1e546e0bd4aa2bce89c358",
+      "family": "Door Parts",
+      "demoPosition": [
+        -0.40482002,
+        1.2764947,
+        0.052535813
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Hinge1_Door",
+      "guid": "3926883f31bef42cda8bb415e745f560",
+      "family": "Door Parts",
+      "demoPosition": [
+        0.547806,
+        0.40924782,
+        -0.052320402
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Hinge1_Wall",
+      "guid": "c31105f4cc2f944ed93f4a9e6019f8b0",
+      "family": "Door Parts",
+      "demoPosition": [
+        0.547806,
+        0.40924782,
+        -0.052320402
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Hinge2_Door",
+      "guid": "83d79dd72115748c0a6fd2c85fb5d801",
+      "family": "Door Parts",
+      "demoPosition": [
+        0.547806,
+        0.40924788,
+        -0.052320402
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Hinge2_Wall",
+      "guid": "45e3d47d6699e4a6db46087a18990e63",
+      "family": "Door Parts",
+      "demoPosition": [
+        0.547806,
+        0.40924788,
+        -0.052320402
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Hinge3_Door",
+      "guid": "dd2c6791693ab4213882ef462cbfe119",
+      "family": "Door Parts",
+      "demoPosition": [
+        0.547806,
+        0.40924788,
+        -0.052320402
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Hinge3_Wall",
+      "guid": "e452d97d7f1b14f13a885c78b7759e71",
+      "family": "Door Parts",
+      "demoPosition": [
+        0.547806,
+        0.40924788,
+        -0.052320402
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "wallhinge_spot_lower",
+      "guid": "2d1e9b53c31d94226b2d4f4b4e03c3b5",
+      "family": "Door Parts",
+      "demoPosition": [
+        0.54442334,
+        0.40517044,
+        -0.04870153
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "wallhinge_spot_upper",
+      "guid": "481b89ab2bc514ff482ce0aaeacdd5b0",
+      "family": "Door Parts",
+      "demoPosition": [
+        0.5438127,
+        1.7930566,
+        -0.050088506
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Door 1 Arch Frame 1",
+      "guid": "30f38a0a02d954284949627ba2d65d2a",
+      "family": "Doors",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Door 1 Arch Frame 2",
+      "guid": "db503e1327171461090b11e57fd657cf",
+      "family": "Doors",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Door 1 Peak Frame 1",
+      "guid": "44f6b56ea91604545b50641808b76cd1",
+      "family": "Doors",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Door 1 Peak Frame 2",
+      "guid": "02ab728ffba4b4266b3be1832741404e",
+      "family": "Doors",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Door 1 Square Frame 1",
+      "guid": "21417bcca12a542c1984c1d7016d7505",
+      "family": "Doors",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Door 1 Square Frame 2",
+      "guid": "4cd6ea3e78e8a45af913c1ca08030e36",
+      "family": "Doors",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Door Interior Frame 1",
+      "guid": "468f88711e63f4265b435a1756057151",
+      "family": "Doors",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Doors 1",
+      "guid": "1b0a491e176e34bd7803cd7e4b8e1afe",
+      "family": "Doors",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "ExteriorBuilding_FrameAndRoof",
+      "guid": "0c18a354e7c9542d291c3f387be624b8",
+      "family": "Exterior Building 1",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "ExteriorBuilding_FrameAndRoof",
+      "guid": "89202812ec14c4ee3a8720252d4d23c4",
+      "family": "Exterior Building 1",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "ExteriorBuilding1_Ceiling1",
+      "guid": "8ea6e7b9b5e734f6ea0b20a56e9120ab",
+      "family": "Exterior Building 1",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "ExteriorBuilding1_Ceiling2",
+      "guid": "697dce38bad9549c1a6ca9118b6e7130",
+      "family": "Exterior Building 1",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "ExteriorBuilding1_Ceiling3",
+      "guid": "0fe6d70a579f241ecad86c97120716a3",
+      "family": "Exterior Building 1",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "ExteriorBuilding1_Floor1",
+      "guid": "a8d93e804395a43038ba1f4880bac390",
+      "family": "Exterior Building 1",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "ExteriorBuilding1_Floor2",
+      "guid": "de387a0cd603341e1afd324787a841b9",
+      "family": "Exterior Building 1",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "ExteriorBuilding1_StrongSupportColumns",
+      "guid": "45a7028daceec4caf94f477cbb28d4b9",
+      "family": "Exterior Building 1",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "ExteriorBuilding1_Walls1Inside",
+      "guid": "b75f968b11f254d89991508274c82c54",
+      "family": "Exterior Building 1",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "ExteriorBuilding1_Walls1Outside",
+      "guid": "4e99641d5e2ae472ea51f3981cf10773",
+      "family": "Exterior Building 1",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "ExteriorBuilding1_Walls2Inside",
+      "guid": "8395a14666148435c93e197f46584c69",
+      "family": "Exterior Building 1",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "ExteriorBuilding1_Walls2Outside",
+      "guid": "1fcea123dd1a746919eb3fb2b76507ec",
+      "family": "Exterior Building 1",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "ExteriorBuilding1_Walls3Inside",
+      "guid": "052e71ea675c24442a2249ae2d307676",
+      "family": "Exterior Building 1",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "ExteriorBuilding1_Walls3Outside",
+      "guid": "ef7e7d30f919749f98b6e124267ccb6e",
+      "family": "Exterior Building 1",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "ExteriorBuilding1_Walls4Inside",
+      "guid": "7fdb7deac2d2c42158e8e46e46eb6045",
+      "family": "Exterior Building 1",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "ExteriorBuilding1_Walls4Outside",
+      "guid": "741841936c41147e6839f9c0f48a9689",
+      "family": "Exterior Building 1",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "ExteriorBuilding1_Walls5Inside",
+      "guid": "022822eb6ec704f05914f8f98bcb658b",
+      "family": "Exterior Building 1",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "ExteriorBuilding1_Walls5Outside",
+      "guid": "7ab485235ef4d473ea42c3ac6b279876",
+      "family": "Exterior Building 1",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "ExteriorBuilding1_Walls6Inside",
+      "guid": "941d37b2f690b412b81a5feebd72df9f",
+      "family": "Exterior Building 1",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "ExteriorBuilding1_Walls6Outside",
+      "guid": "11beb8f881c654e229d2260bbf87138e",
+      "family": "Exterior Building 1",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "ExteriorBuilding1_Walls7Inside",
+      "guid": "c52de0446553e46538aafed8c5269d1c",
+      "family": "Exterior Building 1",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "ExteriorBuilding1_Walls7Outside",
+      "guid": "3de632d866957441abf1d71a5e36273b",
+      "family": "Exterior Building 1",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "ExteriorBuilding1_Walls8Inside",
+      "guid": "0df78c6943d18426da53adfed70b82b6",
+      "family": "Exterior Building 1",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "ExteriorBuilding1_Walls8Outside",
+      "guid": "12493dc4bb127499cb0f218c4b32032b",
+      "family": "Exterior Building 1",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "ExteriorBuilding1FoundationA",
+      "guid": "36fd3a24c6c954a3fa98c60cd68a9f96",
+      "family": "Exterior Building 1",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "ExteriorBuilding1FoundationA",
+      "guid": "fe0979e67ffff471fa087e946214b687",
+      "family": "Exterior Building 1",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "ExteriorBuilding1FoundationB",
+      "guid": "21009b7c6656a487480e9b08db301a16",
+      "family": "Exterior Building 1",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "ExteriorBuilding1FoundationB",
+      "guid": "03d7e054288384cf7918150b86880a22",
+      "family": "Exterior Building 1",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "ExteriorBuilding1FoundationBLip",
+      "guid": "5c8ee6c34376a4d7ba02fb53022d1fb0",
+      "family": "Exterior Building 1",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "ExteriorBuilding1FoundationBLip",
+      "guid": "7fe2cca6636d1424eb20813416b26fb4",
+      "family": "Exterior Building 1",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Facade_GroupA",
+      "guid": "a6e3be309d12a4db1b151cbbeb094662",
+      "family": "Facades",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Facade_GroupB",
+      "guid": "eb759ae1f52484d1da83cff8e93342aa",
+      "family": "Facades",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Facade_GroupC",
+      "guid": "d21395a18f2814d1997ea9ae0974524f",
+      "family": "Facades",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Facade_GroupD",
+      "guid": "c05b9466238934a9389cc2f7fa4f04d0",
+      "family": "Facades",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "FacadeA",
+      "guid": "3a1ebc3ef2a454e4b93201165ccabe46",
+      "family": "Facades",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "FacadeB",
+      "guid": "a504370ca87ae4e2e9126db63889d18b",
+      "family": "Facades",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "FacadeC",
+      "guid": "97d69285512554c909fb66ca30a9266e",
+      "family": "Facades",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "FacadeD",
+      "guid": "ef3095df4dfcb4d6992e9a1f22c0cd33",
+      "family": "Facades",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "FacadeE",
+      "guid": "76ca250bc50be473faba5920ae50ac79",
+      "family": "Facades",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "FacadeF",
+      "guid": "3cb12515f07b447ef803ccbf416e721a",
+      "family": "Facades",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "FacadeG",
+      "guid": "d85dda7bfe91a4e038b4f713295254d1",
+      "family": "Facades",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "FacadeH",
+      "guid": "02d1db890774c4c8fbf8d0a1f22ee0b5",
+      "family": "Facades",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "FacadeI",
+      "guid": "642952e02dfd941a99819e58ae04da1c",
+      "family": "Facades",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "FacadeJ",
+      "guid": "a9e630721f2ae491bbe52322163bca74",
+      "family": "Facades",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "FacadeK",
+      "guid": "87d32f5754eba41d78669eba26153666",
+      "family": "Facades",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "FacadeL",
+      "guid": "48115ce505f4e43338ee99e053e52b2a",
+      "family": "Facades",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "FacadeM",
+      "guid": "9ef1f602f639647d3888c453a8dc608a",
+      "family": "Facades",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "FacadeN",
+      "guid": "9b10870ef604d480cac38fc4cdfcb202",
+      "family": "Facades",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "FacadeO",
+      "guid": "268fdac2e1a5741b7b59bd816b3848ca",
+      "family": "Facades",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "FacadeP",
+      "guid": "713f2b307aae64bd0825429b7613a425",
+      "family": "Facades",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "FacadeQ",
+      "guid": "3c9a9f3bfa72e4f7098381e4faf01e49",
+      "family": "Facades",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "FacadeR",
+      "guid": "06af8af950cf24476a72d5747e2e871f",
+      "family": "Facades",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "FacadeS",
+      "guid": "2f313c053edb046259f9e83589a5978b",
+      "family": "Facades",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "FacadeT",
+      "guid": "54f58b3d7185d46c8912e294e8e0d9b2",
+      "family": "Facades",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "FacadeU",
+      "guid": "8ad3c6b0b74dc4375a2723c49dd8147c",
+      "family": "Facades",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "FacadeV",
+      "guid": "a46ecfda750be4ba38194e00e36cf1de",
+      "family": "Facades",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "FacadeW",
+      "guid": "f6fe166dd4b444f2b964728056af3157",
+      "family": "Facades",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "FacadeX",
+      "guid": "e1167506413af48b79e395cc881c0642",
+      "family": "Facades",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "FacadeY",
+      "guid": "8740deecc4a7247ada97c70827823cb5",
+      "family": "Facades",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "FacadeZ",
+      "guid": "69a2523cd9b9f42078c95291d53d7429",
+      "family": "Facades",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "MarketStall01",
+      "guid": "9f7ae7f0b3ad241eaac060cc7ef3217d",
+      "family": "Market Stalls",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "MarketStall01 Variant 1",
+      "guid": "6ec681846f0d140f598e26d30a859775",
+      "family": "Market Stalls",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "MarketStall01 Variant 2",
+      "guid": "c80251bfcf7aa074b9a9812f92731eec",
+      "family": "Market Stalls",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "MarketStall01 Variant 3",
+      "guid": "58c73af87eefcdf4aadfe40761acd2a0",
+      "family": "Market Stalls",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "MarketStall02",
+      "guid": "340f2aeb28d8841398468f5e5b50dbe5",
+      "family": "Market Stalls",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "MarketStall02 Variant 1",
+      "guid": "b04171a7863f749ae89f8f4e6862aa4a",
+      "family": "Market Stalls",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "MarketStall02 Variant 2",
+      "guid": "8824926ffd74044c88f9a483409d4b99",
+      "family": "Market Stalls",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "MarketStall02 Variant 3",
+      "guid": "4353dc3bec3f24a0b99ab557c8e52060",
+      "family": "Market Stalls",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "MarketStall02b",
+      "guid": "15e8823bfc057412d9dd5fb99d63be09",
+      "family": "Market Stalls",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "MarketStall03",
+      "guid": "57e5c50831662427c87e83329d53d260",
+      "family": "Market Stalls",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "MarketStall03 Variant 1",
+      "guid": "3308853d08fb840e785cabb719896308",
+      "family": "Market Stalls",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "MarketStall03 Variant 2",
+      "guid": "645d5483260db4956ad4bcb1c4e1bb35",
+      "family": "Market Stalls",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "MarketStall03 Variant 3",
+      "guid": "faad0f70a31c1470db795b49ba6089cd",
+      "family": "Market Stalls",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "MarketStall03b",
+      "guid": "6943829d67ef64b9da7cccc17517e125",
+      "family": "Market Stalls",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Rampart Wall 1 10m",
+      "guid": "e2a595d27703c4f72a11cbf87be2696d",
+      "family": "Ramparts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Rampart Wall 1 12m",
+      "guid": "2c6f777fd18c24dfeaaa8e4f0fd503bc",
+      "family": "Ramparts",
+      "demoPosition": [
+        12,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        -180.00002,
+        0
+      ]
+    },
+    {
+      "label": "Rampart Wall 1 3m",
+      "guid": "01876a0493ab946908a91bcf468629c5",
+      "family": "Ramparts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Rampart Wall 1 5m",
+      "guid": "30e29916b49bc4732b8bcbe2ad4aa116",
+      "family": "Ramparts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Rampart Wall 2 10m",
+      "guid": "485d6ceb41c5642ab906de3b377238f5",
+      "family": "Ramparts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Rampart Wall 2 12m",
+      "guid": "06fc3596094f84a6882cfe7af35f8567",
+      "family": "Ramparts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Rampart Wall 2 3m",
+      "guid": "6079c5bfe567c4c56a2028c79a372c38",
+      "family": "Ramparts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Rampart Wall 2 5m",
+      "guid": "4f5f7b1633c654ce0a131dcb3817b407",
+      "family": "Ramparts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Rampart Wall Corner 1",
+      "guid": "2e3232c26b24141c8ba0cb1e957d1ce1",
+      "family": "Ramparts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Rampart Wall Corner 2",
+      "guid": "c940c38a112dc419c99aa1e788482489",
+      "family": "Ramparts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Rampart Wall Corner 3",
+      "guid": "52c7cc22c2f704ddfb5f114ee94be162",
+      "family": "Ramparts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Rampart Wall Corner 4",
+      "guid": "6157d9e29bae5428ea4bd3451c776d19",
+      "family": "Ramparts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Rampart Wall Corner 5",
+      "guid": "958b58f0771ab4d03892b0822bfe1d23",
+      "family": "Ramparts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Rampart Wall Corner 6",
+      "guid": "e70855d89285b4324856029fd0a23d68",
+      "family": "Ramparts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Rampart1 10m",
+      "guid": "5778fc15d57384bb8afd5005c183ed2b",
+      "family": "Ramparts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Rampart1 12m",
+      "guid": "a01a974341b814be0a73537d8115a069",
+      "family": "Ramparts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Rampart1 1m",
+      "guid": "e475cbfe6752345d0ad918e9a37e45cb",
+      "family": "Ramparts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Rampart1 2m",
+      "guid": "6dc98e3c904bc4ad080b0f596f79f438",
+      "family": "Ramparts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Rampart1 3m",
+      "guid": "4f066e2f0739e46bd9c9f034e499ab12",
+      "family": "Ramparts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Rampart1 5m",
+      "guid": "9380bb1a83e124c5d9f92e0836533d2f",
+      "family": "Ramparts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Rampart2 1",
+      "guid": "01af27869593c400aadbdd2a3c14ddda",
+      "family": "Ramparts",
+      "demoPosition": [
+        -0.46706334,
+        0.83584434,
+        -0.0041713635
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Rampart2 2",
+      "guid": "faea2c242fcb6476ca80b4179bf88944",
+      "family": "Ramparts",
+      "demoPosition": [
+        -0.46706334,
+        0.83584434,
+        -0.0041713635
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Rampart2 3",
+      "guid": "24df032d458d74841af8dc48d95c4243",
+      "family": "Ramparts",
+      "demoPosition": [
+        -0.46706334,
+        0.83584434,
+        -0.0041713635
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Rampart2 4",
+      "guid": "ad6838e876c124d0787d25fa39faefd8",
+      "family": "Ramparts",
+      "demoPosition": [
+        -0.46706334,
+        0.83584434,
+        -0.0041713635
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Rampart2 5",
+      "guid": "03944b8afda4f4d89b516e2cc8d510bd",
+      "family": "Ramparts",
+      "demoPosition": [
+        -0.46706334,
+        0.83584434,
+        -0.0041713635
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Rampart2 6",
+      "guid": "49c705543eff841f48f75e7f8bc5a149",
+      "family": "Ramparts",
+      "demoPosition": [
+        -0.46706334,
+        0.83584434,
+        -0.0041713635
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Rampart2 Opening",
+      "guid": "6e18e2f05d63a4ea9badf7f79204719c",
+      "family": "Ramparts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Rampart3 1.66m",
+      "guid": "eb375ae02246f489ba4f554e17e604b9",
+      "family": "Ramparts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Rampart3 10m",
+      "guid": "ca4922d45fbf241d2ba89cddb24aeb3a",
+      "family": "Ramparts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Rampart3 12m",
+      "guid": "a7e7dd7d8d86642c0b6f594f4818fce4",
+      "family": "Ramparts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Rampart3 3m",
+      "guid": "9892d60f8f7a64a63b3e3bbc376bbedd",
+      "family": "Ramparts",
+      "demoPosition": [
+        1.5,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Rampart3 5m",
+      "guid": "1ed1599d0b53a4ef59eaa356d3c413fe",
+      "family": "Ramparts",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Facade Stairs",
+      "guid": "68712a0cf82da483fa135cb598c094ad",
+      "family": "Stairs",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Stairs L",
+      "guid": "df0d8c0424e8342c6a8cedd9c7a956ae",
+      "family": "Stairs",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Stairs L Variant 1",
+      "guid": "b15b1916e36634ad695596c9e6728d7f",
+      "family": "Stairs",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Stairs1",
+      "guid": "5fd31a89b15164ea6b3727f154b7a303",
+      "family": "Stairs",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "WoodenStairs",
+      "guid": "d1dced74043d9428484b82d2700dd413",
+      "family": "Stairs",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "LionFountain",
+      "guid": "9dd1ddc1e228e4861989bddedc7b5211",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "MetalFence1M",
+      "guid": "7b394b8cb19c14f7fb4f11f9deb3f19f",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "MetalFence1M Short",
+      "guid": "584b2ec3bf5254d41932a2e88a4c6170",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "MetalFence2M",
+      "guid": "671dcbc65c7d64e888921ae07a222777",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "MetalFence2M Short",
+      "guid": "b7753c7e1bedb425f89a9eff7217446f",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "MetalFence3M",
+      "guid": "500156992acf14aada71e8d3b0992585",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "MetalFence3M Short",
+      "guid": "25c399969052e41858a0b239b59d34bb",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "MetalFence4M",
+      "guid": "5b4c6c7a0dea04a91ab0fcd9b344cc94",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "MetalFence4M Short",
+      "guid": "d8b6aefbaa8d54316876c27374293a88",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "MetalFence5M",
+      "guid": "bc51d4629391e40bdafe35e40899da6f",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "MetalFence5M Short",
+      "guid": "2b2cc8fcc6ab94731b61ee0bfdccafd1",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Village Wall Set A 1m",
+      "guid": "3c771971211534565ae898c79ef7dfde",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Village Wall Set A 2m",
+      "guid": "f6399961d2770446ebdabc01a9690891",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Village Wall Set A 3m",
+      "guid": "f6bd6ec9572064cfb967d92de09c961f",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Village Wall Set A 4m",
+      "guid": "f4f3ad916b17b436d9dce55c210ab076",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Village Wall Set A 5m",
+      "guid": "adeedecdf0b3449828d74059cffc5ee4",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Village Wall Set B 1m",
+      "guid": "888f9cefee6a145899b0aa6cf03603d9",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Village Wall Set B 2m",
+      "guid": "33425f4abfd4444ea91a2c9e22dfaaf5",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Village Wall Set B 3m",
+      "guid": "58a64c62438eb456085766dd22227cc1",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Village Wall Set B 4m",
+      "guid": "efe5341e39e824a01b231faaab193c3b",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Village Wall Set B 5m",
+      "guid": "3201433b5a51d42d0bab186723624d1e",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Village Wall Set C 1m",
+      "guid": "2173b6c61386047dd8b91760a16c7754",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Village Wall Set C 2m",
+      "guid": "bc7a408c3706b41489928ed5a4740614",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Village Wall Set C 3m",
+      "guid": "5e6f2bf44155349749aac565878f4301",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Village Wall Set C 4m",
+      "guid": "cba03936029364260948c31850f9bb0e",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Village Wall Set C 5m",
+      "guid": "40174e39e68fd4d87bc3fc873b471c6f",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Village Wall Set D 1m",
+      "guid": "2d225fb26391441c3855c00dfb516103",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Village Wall Set D 2m",
+      "guid": "164b789d6b86f4183a41dfb5fc9596c0",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Village Wall Set D 3m",
+      "guid": "5690fe9b0b536424b844c4fe8bf80fab",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Village Wall Set D 4m",
+      "guid": "ae699b011b14249caab3eaee648cceda",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Village Wall Set D 5m",
+      "guid": "1d7eab5332cc84f06bb3bb00921d5bd0",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "VillageWall1M",
+      "guid": "4dc7cbf7490eb4855bc807d9c1dafd34",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "VillageWall1MEndCap",
+      "guid": "4514598384a244b118b53004e7223f4a",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "VillageWall1X1End",
+      "guid": "8dfb40af1b2fe4dea82380637a9ab882",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "VillageWall2M",
+      "guid": "0c8e28d2078f84fb3b96ee93eb9d9cae",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "VillageWall3M",
+      "guid": "f347a584d340e463aa4e295a1825b387",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "VillageWall4M",
+      "guid": "8685d438a171440efb27df1115d86edb",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "VillageWall5M",
+      "guid": "cdec84f3f125e4c708a4884b022a4b29",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "VillageWallSupport",
+      "guid": "8f1a32aca6f76463f9a13d6948512d18",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "VillageWallTop1M",
+      "guid": "7a871795e40524ef7be5db6fc85bdc4b",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "VillageWallTop2M",
+      "guid": "4ddb8b649e96d40da94ceca60be48180",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "VillageWallTop3M",
+      "guid": "bf7a55e30dfdb4e68b98f034be04855d",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "VillageWallTop4M",
+      "guid": "9069aaf605fac47b0905b8f19592bd74",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "VillageWallTop5M",
+      "guid": "562fcdaa339a64f3cb4a808a2f4a6714",
+      "family": "Village Wall",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Window1 - Closed Variant",
+      "guid": "ef507547d6a094a219d295d1271f0ea4",
+      "family": "Windows",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Window1 - Opened",
+      "guid": "e859b58c3efde4e28bb819e56c7c4dad",
+      "family": "Windows",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Windows1",
+      "guid": "fe1ca620e666944b1b59dc5400597af3",
+      "family": "Windows",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "BrokenWood1",
+      "guid": "4a270b981db384d10ae1fea53c2d1beb",
+      "family": "Wood",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "BrokenWood2",
+      "guid": "11b693e3f84fa4d82bb7e790a6d0429a",
+      "family": "Wood",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Log Pile A",
+      "guid": "9f4c79b5439d54f1687cc2088308c6f9",
+      "family": "Wood",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Log Pile B",
+      "guid": "0fa9dc7b731494db18ed1fd5f577539c",
+      "family": "Wood",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "LogA",
+      "guid": "a66dac6436b914c72b6591dc7c78d4b9",
+      "family": "Wood",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "LogA Spiked",
+      "guid": "c3c3e8c8561404e72943c6a21176c12a",
+      "family": "Wood",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "LogB",
+      "guid": "744cccde82da04bf69e5adabdbfe8e17",
+      "family": "Wood",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "LogB Spiked",
+      "guid": "98ecd802b1a9247458ee2c3da61b065d",
+      "family": "Wood",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Wood - Basic Building 1 Tall Corners",
+      "guid": "ed4d6604fe2ba49a98601d404d9a187f",
+      "family": "Wood",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Wood Step 1",
+      "guid": "2478ae919d15b48c4a1e6c351ffaf72e",
+      "family": "Wood",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Wood1a",
+      "guid": "f8c1ba81f2b444284969d2ab608a543b",
+      "family": "Wood",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Wood1b",
+      "guid": "353ed1a07cc9743849c2255c6e8a2294",
+      "family": "Wood",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Wood2a",
+      "guid": "663680fd21d544f0c944c598141ed7c0",
+      "family": "Wood",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Wood2b",
+      "guid": "70f10a858d67b4e348c0d2a59aa5924b",
+      "family": "Wood",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Wood3a",
+      "guid": "e43683b74d3594be4a897e3fa8904d9e",
+      "family": "Wood",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Wood3b",
+      "guid": "e750177b68b2c4f79ad7d752ffa4c02a",
+      "family": "Wood",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Wood3c",
+      "guid": "a956535c1178e42e2a8f556f2ba29b97",
+      "family": "Wood",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Wood3d",
+      "guid": "8ae7d62f9f6c84d15b81b5a62a9f1efa",
+      "family": "Wood",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Wood4a",
+      "guid": "cd45f0896add74c87bd0e0ab54e6d3e7",
+      "family": "Wood",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Wood4b",
+      "guid": "44f8798537c3b46db94653f13fde04f0",
+      "family": "Wood",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Wood4c",
+      "guid": "4ac283e83fb514518905003ed4cd3c6d",
+      "family": "Wood",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Wood4d",
+      "guid": "21f5b324e232b4bc28778b8961e3b5c6",
+      "family": "Wood",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Wood5",
+      "guid": "e7d1dfcbd312f440d89c66c74cb61230",
+      "family": "Wood",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "Wood6",
+      "guid": "20777e6aa312a45c6aa759ae4096813a",
+      "family": "Wood",
+      "demoPosition": [
+        0,
+        0,
+        0
+      ],
+      "demoRotation": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}
