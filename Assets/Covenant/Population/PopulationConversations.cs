@@ -38,6 +38,7 @@ public sealed class PopulationConversations : MonoBehaviour
     void Update()
     {
         if(world==null||lifetime==null||Now<nextScan)return;
+        if(string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("COVENANT_DIALOGUE_ENDPOINT"))||string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("COVENANT_DIALOGUE_MODEL")))return;
         var mode=Covenant.Core.GameLifecycle.Instance;
         if(mode==null||!mode.Modes.AcceptsMovement)return;
         nextScan=Now+30;
@@ -67,24 +68,25 @@ public sealed class PopulationConversations : MonoBehaviour
             if(string.IsNullOrWhiteSpace(endpoint)||string.IsNullOrWhiteSpace(model))return;
             var engine=new DialogueEngine(host.World.Memory,new LocalLanguageModel(http,new Uri(endpoint),model));
             var session=new ConversationSession();string input=null;
+            var spoken=new HashSet<string>();
             var crowd=residents.Where(m=>m!=a&&m!=b&&Available(m)&&Social(m)&&Reach(a,m)).Take(4).ToArray();
             var participants=new[]{a,b}.Concat(crowd).ToArray();
             for(int turn=0;turn<12;turn++)
             {
                 if(!Reach(a,b)||!Social(a)||!Social(b))break;
                 var current=participants[turn%participants.Length];var previous=participants[(turn+participants.Length-1)%participants.Length];
-                if(!Reach(a,current)&&current!=a)continue;
+                if(!Available(current)||!Social(current)||(current!=a&&!Reach(a,current)))continue;
                 var speaker=current.GetComponent<NpcIdentity>();var listener=previous.GetComponent<NpcIdentity>();if(speaker==null||listener==null)continue;
                 var decision=world.Conversations.Assess(speaker,listener.Id,Now,false,turn/2,turn<2,host.World);
-                if(decision!=ConversationMind.Decision.Continue)break;
+                if(decision!=ConversationMind.Decision.Continue)continue;
                 world.Conversations.Reinforce(speaker.Id,listener.Id,host.World);
                 var request=new DialogueRequest(speaker.Id,listener.Id,speaker.Occupation,
                     new EnvironmentContext(speaker.HomeSettlement,"","","","Socialise"),speaker.Personality,speaker.Emotion,
                     host.World.RelationshipsOf(speaker.Id),Intent.SmallTalk,input,Array.Empty<QuestContext>(),new[]{listener.Id,speaker.HomeSettlement});
                 var response=await engine.SpeakAsync(request,session,lifetime.Token);
-                if(lifetime.IsCancellationRequested||!Reach(a,b))break;
+                if(lifetime.IsCancellationRequested||!Reach(a,b)||!Available(current)||!Social(current))break;
                 if(response.Silence){world.Conversations.Refused(speaker.Id,listener.Id,Now);break;}
-                speech[speaker.Id]=response.Text;input=response.Text;
+                spoken.Add(speaker.Id);speech[speaker.Id]=response.Text;input=response.Text;
                 if(response.PositiveWeight.HasValue&&response.NegativeWeight.HasValue&&response.PositiveWeight.Value>0&&response.NegativeWeight.Value>0&&Mathf.Abs(response.PositiveWeight.Value-response.NegativeWeight.Value)<=.1f&&speaker.Personality.Aggression<.65f){world.Conversations.ResolveDisagreement(host.World,speaker,listener.Id,Now,response.PositiveWeight.Value,response.NegativeWeight.Value);break;}
             }
         }
