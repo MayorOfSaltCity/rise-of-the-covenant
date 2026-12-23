@@ -17,6 +17,7 @@ namespace Covenant.Characters {
   public Vector3 Velocity {get;private set;}
   public bool Grounded=>motor!=null&&motor.isGrounded;
   void Awake(){motor=GetComponent<CharacterController>();}
+  public void SetMovementReference(Transform reference){movementReference=reference;}
   public void SetSource(MonoBehaviour source){intentSource=source;}
   void Update(){var source=intentSource as IMotionSource;if(source!=null)Step(source.ReadMotion(),Time.deltaTime);}
   public void Step(MotionIntent input,float dt){

@@ -74,7 +74,7 @@ public sealed class IrenInteraction : MonoBehaviour
             target=FindObjectsByType<PopulationMember>(FindObjectsSortMode.None).Where(Reach)
                 .OrderBy(n=>(n.transform.position-transform.position).sqrMagnitude).FirstOrDefault();
         }
-        if(target!=null&&target.Sheet!=null&&Now>=nextInitiation){nextInitiation=Now+600;var will=streamer?.FreeWill?.Get(target.Sheet.StableId);if(will!=null&&will.Action==FreeWillController.Intent.Socialise&&UnityEngine.Random.value<.35f)Open("Talk",true);}
+        if(target!=null&&target.Sheet!=null&&Now>=nextInitiation){nextInitiation=Now+600;var will=streamer?.FreeWill?.Get(target.Sheet.StableId);if(will!=null&&will.Action==FreeWillController.Intent.Socialise&&UnityEngine.Random.value<.65f)Open("Talk",true);}
         if(PanelOpen)return;
         if(Input.GetKeyDown(KeyCode.E))Open("Talk");
         if(Input.GetKeyDown(KeyCode.T))Open("Trade");
@@ -122,8 +122,8 @@ public sealed class IrenInteraction : MonoBehaviour
             string model=Environment.GetEnvironmentVariable("COVENANT_DIALOGUE_MODEL");
             if(string.IsNullOrWhiteSpace(endpoint)||string.IsNullOrWhiteSpace(model))
             {
-                reply=message=="Hello."?"Greetings. I am "+npc.DisplayName+".":"I have nothing more to say right now.";
-                status="Local dialogue model not configured; basic greetings only.";return;
+                reply=ResidentDialogueFallback.Reply(npc,partner,message,initiated,turns);
+                status="Local conversation (offline).";return;
             }
             streamer.Conversations.Reinforce(npc.Id,"CH001",host.World);
             var engine=new DialogueEngine(host.World.Memory,new LocalLanguageModel(http,new Uri(endpoint),model));
@@ -138,7 +138,7 @@ public sealed class IrenInteraction : MonoBehaviour
             }
         }
         catch(OperationCanceledException){}
-        catch(Exception e){if(!token.IsCancellationRequested)status="Dialogue unavailable: "+e.Message;}
+        catch(Exception e){if(!token.IsCancellationRequested&&pending==token&&Reach(partner)){reply=ResidentDialogueFallback.Reply(npc,partner,message,initiated,turns);status="Local conversation (offline).";Debug.LogWarning("Dialogue service: "+e.Message);}}
         finally{if(pending==token)pending=null;token.Dispose();}
     }
     void Trade(Good good,int price,bool buy)
@@ -174,7 +174,7 @@ public sealed class IrenInteraction : MonoBehaviour
         GUILayout.Label(partner!=null?partner.DisplayName:"Resident");
         if(panel=="Talk")
         {
-            GUILayout.Label(reply);input=GUILayout.TextField(input,300);
+            GUILayout.Label(pending!=null?"Thinking…":reply);input=GUILayout.TextField(input,300);
             if(GUILayout.Button("Say")&&pending==null){var text=input;input="";Speak(text);}
         }
         else if(streamer?.Industry!=null&&owner?.Inventory!=null&&partner?.Sheet!=null)

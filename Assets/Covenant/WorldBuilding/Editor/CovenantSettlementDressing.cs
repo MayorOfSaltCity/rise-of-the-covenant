@@ -124,7 +124,186 @@ public static class CovenantSettlementDressing
                 if (detail != null && detail.name == TemporaryName) UnityEngine.Object.DestroyImmediate(detail.gameObject);
             throw;
         }
+        Forests(settlements);
         Debug.Log($"Covenant dressing: {settlements.Count} existing sites, {props} functional props, {trees} trees. No landmarks moved.");
+    }
+
+
+    const string GroundedTrees = "Assets/World/GroundedTrees";
+    static GameObject GroundedTree(GameObject source)
+    {
+        Directory.CreateDirectory(GroundedTrees);
+        AssetDatabase.Refresh();
+        string guid=AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(source));
+        string path=GroundedTrees+"/"+guid+".prefab";
+        var root=new GameObject(source.name+" (terrain)");
+        var temporary=new List<Mesh>();
+        try
+        {
+            var model=(GameObject)PrefabUtility.InstantiatePrefab(source,root.transform);
+            model.transform.localPosition=Vector3.zero;
+            model.transform.localRotation=Quaternion.identity;
+            var filters=model.GetComponentsInChildren<MeshFilter>(true).Where(f=>{
+                var renderer=f.GetComponent<MeshRenderer>();
+                if(f.sharedMesh==null||renderer==null||!renderer.enabled||!f.gameObject.activeInHierarchy)return false;
+                var lod=f.GetComponentInParent<LODGroup>();
+                return lod==null||lod.GetLODs().Length==0||lod.GetLODs()[0].renderers.Contains(renderer);
+            }).ToArray();
+            Require(filters.Length>0,"No usable LOD0 geometry: "+source.name);
+            var groups=new Dictionary<Material,List<CombineInstance>>();
+            foreach(var filter in filters)
+            {
+                var mesh=filter.sharedMesh;
+                if(!mesh.isReadable)
+                {
+                    string assetPath=AssetDatabase.GetAssetPath(mesh);
+                    var importer=AssetImporter.GetAtPath(assetPath) as ModelImporter;
+                    Require(importer!=null,"Unreadable tree mesh: "+assetPath);
+                    importer.isReadable=true;importer.SaveAndReimport();
+                    mesh=filter.sharedMesh;
+                }
+                var mats=filter.GetComponent<MeshRenderer>().sharedMaterials;
+                Require(mesh!=null&&mesh.isReadable&&mats.Length>=mesh.subMeshCount,"Invalid tree geometry/materials: "+source.name);
+                for(int sub=0;sub<mesh.subMeshCount;sub++)
+                {
+                    var mat=mats[sub];Require(mat!=null,"Missing tree material: "+source.name);
+                    if(!groups.TryGetValue(mat,out var list))groups.Add(mat,list=new List<CombineInstance>());
+                    list.Add(new CombineInstance{mesh=mesh,subMeshIndex=sub,transform=root.transform.worldToLocalMatrix*filter.transform.localToWorldMatrix});
+                }
+            }
+            var parts=new List<CombineInstance>();
+            foreach(var group in groups)
+            {
+                var part=new Mesh{indexFormat=IndexFormat.UInt32};
+                temporary.Add(part);part.CombineMeshes(group.Value.ToArray(),true,true);
+                parts.Add(new CombineInstance{mesh=part,transform=Matrix4x4.identity});
+            }
+            var combined=new Mesh{ name=source.name+" grounded LOD0",indexFormat=IndexFormat.UInt32 };
+            temporary.Add(combined);combined.CombineMeshes(parts.ToArray(),false,false);
+            combined.RecalculateBounds();
+            float bottom=combined.bounds.min.y;
+            var vertices=combined.vertices;
+            for(int v=0;v<vertices.Length;v++)vertices[v].y-=bottom;
+            combined.vertices=vertices;combined.RecalculateBounds();
+            Require(combined.vertexCount>0&&combined.subMeshCount==groups.Count,"Empty or invalid combined tree: "+source.name);
+            string meshPath=GroundedTrees+"/"+guid+".asset";
+            var saved=AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
+            if(saved==null){AssetDatabase.CreateAsset(combined,meshPath);saved=combined;temporary.Remove(combined);}
+            else {EditorUtility.CopySerialized(combined,saved);EditorUtility.SetDirty(saved);}
+            UnityEngine.Object.DestroyImmediate(model);
+            root.AddComponent<MeshFilter>().sharedMesh=saved;
+            root.AddComponent<MeshRenderer>().sharedMaterials=groups.Keys.ToArray();
+            var prefab=PrefabUtility.SaveAsPrefabAsset(root,path);
+            Require(prefab!=null&&prefab.GetComponent<MeshRenderer>()!=null&&prefab.GetComponent<MeshFilter>().sharedMesh!=null,"Invalid terrain tree: "+source.name);
+            Debug.Log($"Grounded terrain mesh {source.name}: {saved.vertexCount} vertices, {saved.subMeshCount} materials, offset {-bottom:F2}m");
+            return prefab;
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(root);
+            foreach(var mesh in temporary)if(mesh!=null)UnityEngine.Object.DestroyImmediate(mesh);
+        }
+    }
+
+    // Terrain instances, not thousands of individual scene objects.
+    public static void GenerateForests(Scene scene)
+    {
+        world=scene.GetRootGameObjects().Single(g=>g.name=="Trivium World").transform;
+        terrains=world.GetComponentsInChildren<Terrain>(true);
+        var sites=new List<Transform>();
+        foreach(Transform civ in world)if(civ.name.StartsWith("C0",StringComparison.Ordinal))foreach(Transform site in civ)sites.Add(site);
+        prefabs.Clear();
+        Forests(sites);
+    }
+
+    [MenuItem("Covenant/World/Regenerate Forests")]
+    public static void RegenerateForests()
+    {
+        if(!Application.isBatchMode&&!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
+        var scene=EditorSceneManager.OpenScene(ScenePath,OpenSceneMode.Single);
+        GenerateForests(scene);
+        EditorSceneManager.MarkSceneDirty(scene);EditorSceneManager.SaveScene(scene);AssetDatabase.SaveAssets();
+    }
+
+    static void Forests(List<Transform> settlements)
+    {
+        var sites = new List<Bounds>();
+        foreach(var site in settlements)
+        {
+            bool found=false; Bounds bounds=default;
+            foreach(Transform child in site)
+                if(!Generated(child)&&RenderBounds(child,out var part))
+                {if(!found){bounds=part;found=true;}else bounds.Encapsulate(part);}
+            if(found)sites.Add(bounds);
+        }
+        var prototypes = TreeSpecies.SelectMany(species=>Enumerable.Range(1,3)
+            .Select(variant=>new TreePrototype{prefab=GroundedTree(Load(TreePath(species,variant)))})).ToArray();
+        // Explicit local prefab bindings; do not discover arbitrary vendor assets.
+        int total=0;
+        foreach(var terrain in terrains)
+        {
+            var data=terrain.terrainData;var origin=terrain.transform.position;var size=data.size;
+            var rng=new Random(Seed(terrain.name+"/forest-v2"));
+            var weights=data.GetAlphamaps(0,0,data.alphamapWidth,data.alphamapHeight);
+            var localSites=sites.Where(q=>q.max.x>origin.x-350&&q.min.x<origin.x+size.x+350&&q.max.z>origin.z-350&&q.min.z<origin.z+size.z+350).ToArray();
+            var instances=new List<TreeInstance>();
+            terrain.drawTreesAndFoliage=true;
+            // Jittered 4m lattice; continuous world-space noise creates stands and clearings.
+            for(float z=2;z<size.z;z+=4)
+            for(float x=2;x<size.x;x+=4)
+            {
+                float u=(x+Next(rng,-1.7f,1.7f))/size.x,v=(z+Next(rng,-1.7f,1.7f))/size.z;
+                float wx=origin.x+u*size.x,wz=origin.z+v*size.z;
+                float h=data.GetInterpolatedHeight(u,v)+origin.y;
+                if(h<=20||data.GetSteepness(u,v)>36)continue;
+                int ix=Mathf.Clamp((int)(u*data.alphamapWidth),0,data.alphamapWidth-1),iz=Mathf.Clamp((int)(v*data.alphamapHeight),0,data.alphamapHeight-1);
+                float grass=0,blocked=0;
+                for(int k=0;k<data.terrainLayers.Length;k++)
+                {
+                    var layer=data.terrainLayers[k];if(layer==null)continue;
+                    string name=layer.name.ToLowerInvariant();
+                    if(name.Contains("grass"))grass+=weights[iz,ix,k];
+                    if(name.Contains("paving")||name.Contains("dirt")||name.Contains("soil")||name.Contains("sand")||name.Contains("ash"))blocked+=weights[iz,ix,k];
+                }
+                if(blocked>.15f||grass<.35f)continue;
+                float distance=350;
+                foreach(var q in localSites)
+                {
+                    float dx=Mathf.Max(0,Mathf.Max(q.min.x-wx,wx-q.max.x));
+                    float dz=Mathf.Max(0,Mathf.Max(q.min.z-wz,wz-q.max.z));
+                    distance=Mathf.Min(distance,Mathf.Sqrt(dx*dx+dz*dz));
+                }
+                if(distance<5)continue;
+                float wilderness=Mathf.SmoothStep(0,1,Mathf.InverseLerp(5,65,distance));
+                float moisture=Mathf.Clamp01(WorldWearPolicy.Moisture(wx,wz));
+                float stand=Mathf.PerlinNoise(wx*.006f+13,wz*.006f+27);
+                float clearing=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.22f,.47f,stand));
+                float altitude=Mathf.InverseLerp(65,145,h);
+                float density=Mathf.Lerp(.12f,1f,wilderness)*Mathf.Lerp(.35f,1f,clearing)*Mathf.Lerp(.72f,1f,moisture)*(1-.75f*Mathf.InverseLerp(135,175,h));
+                if(rng.NextDouble()>density)continue;
+                // Cooler uplands favour spruce/birch; moist lowlands favour willow/chestnut.
+                int species;
+                if(altitude>.55f)species=rng.NextDouble()<.8?3:1;
+                else if(moisture>.72f&&h<55)species=rng.NextDouble()<.55?4:2;
+                else if(moisture>.45f)species=rng.NextDouble()<.55?2:1;
+                else species=0;
+                float scale=Next(rng,.75f,1.25f);
+                instances.Add(new TreeInstance{position=new Vector3(u,(h-origin.y)/size.y,v),prototypeIndex=species*3+rng.Next(3),heightScale=scale,widthScale=scale*Next(rng,.85f,1.15f),rotation=Next(rng,0,Mathf.PI*2),color=Color.white,lightmapColor=Color.white});
+            }
+            // Preserve unrelated terrain prototypes and instances; replace only our exact palette.
+            var previous=data.treePrototypes;var old=data.treeInstances;
+            var merged=previous.ToList();var indices=new int[prototypes.Length];
+            for(int i=0;i<prototypes.Length;i++){int index=merged.FindIndex(q=>q.prefab==prototypes[i].prefab);if(index<0){index=merged.Count;merged.Add(prototypes[i]);}indices[i]=index;}
+            var retained=old.Where(q=>q.prototypeIndex>=0&&q.prototypeIndex<previous.Length&&!prototypes.Any(p=>p.prefab==previous[q.prototypeIndex].prefab)&&!TreeSpecies.Any(species=>Enumerable.Range(1,3).Any(variant=>AssetDatabase.GetAssetPath(previous[q.prototypeIndex].prefab)==TreePath(species,variant)))).ToList();
+            foreach(var tree in instances){var item=tree;item.prototypeIndex=indices[item.prototypeIndex];retained.Add(item);}
+            data.treePrototypes=merged.ToArray();data.SetTreeInstances(retained.ToArray(),true);
+            terrain.treeDistance=1100;terrain.treeBillboardDistance=180;terrain.treeMaximumFullLODCount=500;
+            EditorUtility.SetDirty(data);EditorUtility.SetDirty(terrain);
+            total+=instances.Count;
+            Debug.Log($"Forest {terrain.name}: {instances.Count} ecological trees; layers: {string.Join(", ",data.terrainLayers.Select(l=>l==null?"null":l.name))}");
+        }
+        if(total==0)throw new InvalidOperationException("Forest generation produced zero trees. Inspect terrain layer names and tile diagnostics in Console.");
+        Debug.Log($"COVENANT_FORESTS_GENERATED: {total} trees");
     }
 
     static bool Generated(Transform transform)
@@ -271,8 +450,8 @@ public static class CovenantSettlementDressing
             Physics.SyncTransforms();
             if (!RenderBounds(instance.transform, out Bounds bounds)) return false;
             if (tree ? bounds.size.y < 2f || bounds.size.y > 30f : bounds.size.y < .05f || bounds.size.y > 3f) return false;
-            // Tree foliage may extend downwards; trunks retain the authored prefab pivot.
-            if (!tree) instance.transform.position += Vector3.up * (y - bounds.min.y);
+            // Ground both props and trees against the actual rendered base.
+            instance.transform.position += Vector3.up * (y - bounds.min.y);
             if (!RenderBounds(instance.transform,out bounds)) return false;
             if (occupied.Any(b => Overlaps(bounds,b,tree ? 1f : .55f))) return false;
             float radius = tree ? .9f : Mathf.Min(1.5f, Mathf.Max(bounds.extents.x,bounds.extents.z));

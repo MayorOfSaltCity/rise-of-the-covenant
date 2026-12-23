@@ -54,6 +54,7 @@ public static class CovenantWorldAssembly
         foreach (var site in sites) site();
         Bridges();
         Paint(terrains);
+        CovenantSettlementDressing.GenerateForests(scene);
         Atmosphere(scene);
 
         EditorSceneManager.MarkSceneDirty(scene);
