@@ -6,6 +6,7 @@ using Covenant.Combat;
 using Covenant.Persistence;
 public sealed class IrenPlayer:MonoBehaviour,ISaveParticipant {
  PopulationMember member; PopulationAnimationLibrary library; CharacterMotion motion; CharacterActions actions; Combatant combat; PlayerMotionInput input; CharacterController motor; WorldSaveService save;
+ OrbitCamera orbit;
  readonly PopulationAnimationDriver animation=new PopulationAnimationDriver();
  public string SaveKey=>"player:CH001";
  [System.Serializable] sealed class State {public Vector3 Position;public Quaternion Rotation;public float Health,Stamina,Hunger,Thirst,Fatigue;}
@@ -17,7 +18,7 @@ public sealed class IrenPlayer:MonoBehaviour,ISaveParticipant {
  save=WorldSaveService.Instance;save?.Register(this);}
  void LateUpdate(){if(motion==null)return;var life=GameLifecycle.Instance;if(life==null||!life.Modes.AcceptsMovement)return;
  if(member!=null&&animation.Ensure(GetComponentInChildren<Animator>(),library,member.Sheet,1,member.AvatarRevision))animation.Tick(Vector3.ProjectOnPlane(motion.Velocity,Vector3.up).magnitude,PopulationMotionTask.None,Time.deltaTime);
- var camera=Camera.main;if(camera!=null){var target=transform.position+new Vector3(0,4,-6);camera.transform.position=Vector3.Lerp(camera.transform.position,target,1-Mathf.Exp(-8*Time.deltaTime));camera.transform.LookAt(transform.position+Vector3.up*1.3f);}
+ var camera=Camera.main;if(camera!=null&&(orbit==null||orbit.gameObject!=camera.gameObject)){orbit=camera.GetComponent<OrbitCamera>();if(orbit==null)orbit=camera.gameObject.AddComponent<OrbitCamera>();orbit.SetTarget(transform);motion.SetMovementReference(camera.transform);}
  if(!actions.Condition.Conscious)life.Enter(GameMode.Death);}
  void OnGUI(){if(actions==null||GameLifecycle.Instance==null||!GameLifecycle.Instance.Modes.AcceptsMovement)return;var old=GUI.matrix;float s=Mathf.Min(Screen.width/960f,Screen.height/540f);GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-960*s)/2,(Screen.height-540*s)/2,0),Quaternion.identity,new Vector3(s,s,1));GUILayout.BeginArea(new Rect(12,132,260,126),GUI.skin.box);GUILayout.Label("IREN");Bar("Health",actions.Condition.Health,new Color(.7f,.15f,.15f));Bar("Stamina",actions.Condition.Stamina,new Color(.25f,.65f,.3f));GUILayout.Label("Hunger "+Mathf.RoundToInt(actions.Condition.Hunger)+"   Thirst "+Mathf.RoundToInt(actions.Condition.Thirst));GUILayout.EndArea();GUI.matrix=old;}
  void Bar(string label,float value,Color color){GUILayout.Label(label+"  "+Mathf.RoundToInt(value)+"/100");var rect=GUILayoutUtility.GetRect(230,10);GUI.Box(rect,"");var old=GUI.color;GUI.color=color;GUI.DrawTexture(new Rect(rect.x,rect.y,rect.width*Mathf.Clamp01(value/100),rect.height),Texture2D.whiteTexture);GUI.color=old;}
