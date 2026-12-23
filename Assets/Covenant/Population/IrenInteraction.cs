@@ -83,6 +83,7 @@ public sealed class IrenInteraction : MonoBehaviour
     void Open(string kind)
     {
         if(!Reach(target)){status="Move closer to a resident.";return;}
+        if(kind=="Talk"&&streamer?.Social?.Busy(target.Sheet.StableId)==true){status="They are already talking to someone.";return;}
         if(kind=="Trade"&&!Merchant(target)){status="This resident is not a merchant.";return;}
         partner=target;turns=0;panel=kind;PlayerInteractionState.PanelOpen=true;status="";input="";reply="";session=new ConversationSession();
         if(kind=="Talk")Speak("Hello.");
