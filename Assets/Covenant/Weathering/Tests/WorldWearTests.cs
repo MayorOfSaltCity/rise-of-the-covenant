@@ -20,6 +20,16 @@ public sealed class WorldWearTests
     }
 
     [Test]
+    public void ForgeAtmosphereScalesWithoutBypassingLowTier()
+    {
+        Assert.Zero(WorldWearPolicy.ForgeSmokeBudget(PerformanceTier.Low));
+        Assert.Zero(WorldWearPolicy.ForgeEmberBudget(PerformanceTier.Low));
+        Assert.Greater(WorldWearPolicy.ForgeSmokeBudget(PerformanceTier.Balanced),0);
+        Assert.Greater(WorldWearPolicy.ForgeSmokeBudget(PerformanceTier.High),WorldWearPolicy.ForgeSmokeBudget(PerformanceTier.Balanced));
+        Assert.Greater(WorldWearPolicy.ForgeEmberBudget(PerformanceTier.High),WorldWearPolicy.ForgeEmberBudget(PerformanceTier.Balanced));
+    }
+
+    [Test]
     public void PerformancePressureAndQualityCapWin()
     {
         Assert.AreEqual(PerformanceTier.Low,WorldWearPolicy.EffectiveTier(PerformanceTier.High,PerformanceTier.Low));

@@ -79,12 +79,12 @@ public sealed class WorldWeatheringSmokeTests
             Assert.Greater(ground.sharedMesh.vertexCount, 0, "No ground wear on the paved market area.");
             var foliage = world.transform.Find("Raised climbing foliage (streamed)");
             Assert.NotNull(foliage, "Raised foliage renderer not installed.");
-            foreach (string child in new[]{"Settled leaves","Settled pebbles","Windblown leaves","Airborne sand","Airborne dust"})
+            foreach (string child in new[]{"Settled leaves","Settled pebbles","Windblown leaves","Airborne sand","Airborne dust","Forge smoke","Forge embers"})
                 Assert.NotNull(world.transform.Find(child)?.GetComponent<ParticleSystem>(), child + " system missing.");
 
             // Low quality retains static wear, but deliberately has no heavy airborne systems.
             yield return new WaitForSecondsRealtime(.7f);
-            foreach (string child in new[]{"Airborne sand","Airborne dust"})
+            foreach (string child in new[]{"Airborne sand","Airborne dust","Forge smoke","Forge embers"})
             {
                 var ps = world.transform.Find(child).GetComponent<ParticleSystem>();
                 Assert.AreEqual(0, ps.particleCount, child + " particles spawned at Low quality.");

@@ -11,6 +11,8 @@ namespace Covenant.Weathering
         public static int LeafBudget(PerformanceTier tier) => tier == PerformanceTier.Low ? 0 : tier == PerformanceTier.Balanced ? 24 : 64;
         public static int SandBudget(PerformanceTier tier) => tier == PerformanceTier.High ? 96 : 0;
         public static int DustBudget(PerformanceTier tier) => tier == PerformanceTier.High ? 64 : 0;
+        public static int ForgeSmokeBudget(PerformanceTier tier) => tier == PerformanceTier.High ? 72 : tier == PerformanceTier.Balanced ? 24 : 0;
+        public static int ForgeEmberBudget(PerformanceTier tier) => tier == PerformanceTier.High ? 48 : tier == PerformanceTier.Balanced ? 12 : 0;
 
         public static float AirborneAmount(WeatherState weather, float wetness)
         {

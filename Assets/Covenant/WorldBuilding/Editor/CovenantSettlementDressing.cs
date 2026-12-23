@@ -1,0 +1,403 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Covenant.Weathering;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+using Random = System.Random;
+
+/// <summary>Enhances the existing authored settlement layout; never assembles terrain, moves landmarks or changes population.</summary>
+public static class CovenantSettlementDressing
+{
+    const string ScenePath = "Assets/Scenes/GameWorld.unity";
+    const string RootName = "Settlement dressing (generated)";
+    const string TemporaryName = "Settlement dressing (staging)";
+    const string Props = "Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Prefabs/";
+    const string Trees = "Assets/Realistic Tree/Prefabs/Standard/";
+    const string Materials = "Assets/World/DressingMaterials";
+    static readonly string[] HomeProps = { "Barrel 01", "Wooden_Bucket_1", "Wooden Box 01", "Vase_2", "Crate_01", "Clay Pot" };
+    static readonly string[] TradeProps = { "Barrel 01", "Crate_01", "Crate_02", "Crate_03", "Handcart", "Old_Table", "Wooden_Bucket_1" };
+    static readonly string[] TreeSpecies = { "Ash", "Birch", "Chestnut", "Spruce", "Weeping Willow" };
+    static readonly Dictionary<string, GameObject> prefabs = new Dictionary<string, GameObject>();
+    static readonly Dictionary<Material, Material> converted = new Dictionary<Material, Material>();
+    static readonly List<Bounds> occupied = new List<Bounds>();
+    static Terrain[] terrains;
+    static Transform world;
+
+    [MenuItem("Covenant/World/Upgrade Existing Settlements")]
+    public static void Apply()
+    {
+        if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        ApplyToScene(scene);
+        VerifyScene(scene);
+        EditorSceneManager.MarkSceneDirty(scene);
+        if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Unable to save the settlement upgrade.");
+        AssetDatabase.SaveAssets();
+        Debug.Log("COVENANT_SETTLEMENT_DRESSING_VERIFIED");
+    }
+
+    [MenuItem("Covenant/World/Verify Settlement Upgrade")]
+    public static void Verify()
+    {
+        if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        VerifyScene(scene);
+        Debug.Log("COVENANT_SETTLEMENT_DRESSING_VERIFIED");
+    }
+
+    static void Require(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException(message);
+    }
+
+    static GameObject Load(string path)
+    {
+        if (!prefabs.TryGetValue(path, out var prefab))
+        {
+            prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            Require(prefab != null, "Missing local imported prefab: " + path);
+            Require(prefab.GetComponentsInChildren<MeshRenderer>(true).Length > 0, "No mesh renderers: " + path);
+            prefabs.Add(path, prefab);
+        }
+        return prefab;
+    }
+
+    static string TreePath(string type, int variant) =>
+        Trees + type + "/" + (type == "Weeping Willow" ? "Weeping_Willow" : type) + " " + variant + ".prefab";
+
+    static void ApplyToScene(Scene scene)
+    {
+        Require(GraphicsSettings.currentRenderPipeline == null,
+            "Settlement dressing is configured for the project's Built-in Render Pipeline. Do not migrate the render pipeline.");
+        world = scene.GetRootGameObjects().Single(g => g.name == "Trivium World").transform;
+        terrains = world.GetComponentsInChildren<Terrain>(true);
+        Require(terrains.Length == 24, "Expected the existing 24 terrain tiles.");
+        // Preflight the actual templates before any scene changes.
+        prefabs.Clear(); converted.Clear(); occupied.Clear();
+        foreach (string name in HomeProps.Concat(TradeProps).Distinct()) Load(Props + name + ".prefab");
+        foreach (string species in TreeSpecies)
+            for (int variant = 1; variant <= 3; variant++) Load(TreePath(species, variant));
+        Require(Shader.Find("Standard") != null, "Built-in Standard shader not available.");
+        Directory.CreateDirectory(Materials);
+        AssetDatabase.Refresh();
+
+        Physics.SyncTransforms();
+        foreach (var collider in world.GetComponentsInChildren<Collider>(true))
+            if (collider != null && collider.enabled && !collider.isTrigger &&
+                !(collider is TerrainCollider) && !Generated(collider.transform))
+                occupied.Add(collider.bounds);
+
+        var settlements = new List<Transform>();
+        foreach (Transform civilisation in world)
+            if (civilisation.name.StartsWith("C0", StringComparison.Ordinal))
+                foreach (Transform settlement in civilisation) settlements.Add(settlement);
+        Require(settlements.Count >= 20, "Authored settlement hierarchy missing.");
+        var staged = new List<Transform>();
+        int props = 0, trees = 0;
+        try
+        {
+            foreach (var settlement in settlements)
+            {
+                Require(settlement.Find(TemporaryName) == null, "Unexpected staging root; remove only after inspecting: " + settlement.name);
+                var detail = new GameObject(TemporaryName).transform;
+                detail.SetParent(settlement, false);
+                staged.Add(detail);
+                Dress(settlement, detail, ref props, ref trees);
+            }
+            Require(props > 20 && trees > 10, $"Insufficient legal dressing placements: {props} props, {trees} trees.");
+            // Only replace our own previously generated grouping after a successful staging pass.
+            foreach (var detail in staged)
+            {
+                var old = detail.parent.Find(RootName);
+                if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject);
+                detail.name = RootName;
+            }
+        }
+        catch
+        {
+            foreach (var detail in staged)
+                if (detail != null && detail.name == TemporaryName) UnityEngine.Object.DestroyImmediate(detail.gameObject);
+            throw;
+        }
+        Debug.Log($"Covenant dressing: {settlements.Count} existing sites, {props} functional props, {trees} trees. No landmarks moved.");
+    }
+
+    static bool Generated(Transform transform)
+    {
+        for (var node = transform; node != null; node = node.parent)
+            if (node.name == RootName || node.name == TemporaryName) return true;
+        return false;
+    }
+
+    static bool Home(string name) => new[] {"EmberHouse", "RiverHouse", "PortHouse", "Manor", "FreeHouse"}
+        .Any(prefix => name.StartsWith(prefix, StringComparison.Ordinal));
+
+    static bool Trade(string name)
+    {
+        name = name.ToLowerInvariant();
+        return name.Contains("marketstall") || name.Contains("forgestall") || name.Contains("warehouse") ||
+            name.Contains("barn") || name.Contains("furnace") || name.Contains("shipyard") || name.Contains("mine head");
+    }
+
+    static int Seed(string path)
+    {
+        unchecked { int seed = 19; foreach (char ch in path) seed = seed * 31 + ch; return seed; }
+    }
+
+    static float Next(Random rng, float min, float max) => Mathf.Lerp(min, max, (float)rng.NextDouble());
+
+    static bool RenderBounds(Transform root, out Bounds bounds)
+    {
+        bounds = default; bool found = false;
+        foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            if (!renderer.enabled || renderer.bounds.size.sqrMagnitude < .001f) continue;
+            if (!found) { bounds = renderer.bounds; found = true; }
+            else bounds.Encapsulate(renderer.bounds);
+        }
+        return found;
+    }
+
+    static float Extent(Bounds b, Vector3 direction) =>
+        Mathf.Abs(direction.x) * b.extents.x + Mathf.Abs(direction.z) * b.extents.z;
+
+    static void Dress(Transform settlement, Transform detail, ref int props, ref int trees)
+    {
+        var rng = new Random(Seed(settlement.parent.name + "/" + settlement.name));
+        var buildings = new List<Transform>();
+        foreach (Transform child in settlement)
+            if (!Generated(child) && RenderBounds(child, out _)) buildings.Add(child);
+        if (buildings.Count == 0) return;
+        bool ruins = settlement.parent.name.StartsWith("C06", StringComparison.Ordinal);
+        string civ = settlement.parent.name.Substring(0, 3);
+        var propsRoot = new GameObject("Props").transform; propsRoot.SetParent(detail, false);
+        var treesRoot = new GameObject("Trees").transform; treesRoot.SetParent(detail, false);
+        int targetProps = Mathf.Clamp(buildings.Count / 2, 4, 30), placedProps = 0;
+        // Markets/industrial sites get functional crates and handcarts. Homes get ordinary domestic goods.
+        if (!ruins)
+        foreach (var anchor in buildings.Where(a => Trade(a.name)).Concat(buildings.Where(a => Home(a.name))))
+        {
+            if (placedProps >= targetProps || !RenderBounds(anchor, out Bounds bounds)) break;
+            bool trade = Trade(anchor.name);
+            string[] palette = trade ? TradeProps : HomeProps;
+            // Place props against side/rear walls, not in the doorway or across the middle of a street.
+            int count = trade ? 3 : 1;
+            for (int i = 0; i < count && placedProps < targetProps; i++)
+            {
+                var prefab = Load(Props + palette[rng.Next(palette.Length)] + ".prefab");
+                for (int attempt = 0; attempt < 6; attempt++)
+                {
+                    Vector3 side = attempt % 3 == 0 ? anchor.right : attempt % 3 == 1 ? -anchor.right : -anchor.forward;
+                    side.y = 0; side.Normalize();
+                    Vector3 along = Vector3.Cross(Vector3.up, side);
+                    Vector3 point = bounds.center + side * (Extent(bounds, side) + Next(rng,.8f,2.4f))
+                        + along * Next(rng, -Extent(bounds, along)*.55f, Extent(bounds, along)*.55f);
+                    if (!TryPlace(prefab, propsRoot, point, anchor.eulerAngles.y + Next(rng,-18f,18f), 1f, false)) continue;
+                    placedProps++; props++; break;
+                }
+            }
+        }
+
+        Bounds site = new Bounds(buildings[0].position, Vector3.zero);
+        foreach (var b in buildings) site.Encapsulate(b.position);
+        int targetTrees = Mathf.Clamp(buildings.Count / 5 + 2, 2, 15);
+        if (civ == "C01" || ruins) targetTrees = Mathf.Min(3, targetTrees);
+        // Bias to the outskirts, keep existing roofs, walls, fields and authored tracks clear.
+        int placedTrees = 0;
+        for (int attempt = 0; attempt < targetTrees * 38 && placedTrees < targetTrees; attempt++)
+        {
+            float x = Next(rng, site.min.x - 14, site.max.x + 14);
+            float z = Next(rng, site.min.z - 14, site.max.z + 14);
+            var point = new Vector3(x,0,z);
+            if (!Ground(point, true, out _, out _)) continue;
+            float moisture = WorldWearPolicy.Moisture(x,z);
+            string species = civ == "C04" ? (rng.Next(4) == 0 ? "Birch" : "Spruce")
+                : civ == "C02" && moisture > .65f ? (rng.Next(3) == 0 ? "Weeping Willow" : "Birch")
+                : civ == "C01" || ruins ? "Ash" : rng.Next(2) == 0 ? "Ash" : "Chestnut";
+            var prefab = Load(TreePath(species, rng.Next(1,4)));
+            if (TryPlace(prefab, treesRoot, point, Next(rng,0,360), Next(rng,.75f,1.10f), true))
+            { placedTrees++; trees++; }
+        }
+    }
+
+    static bool Ground(Vector3 point, bool tree, out float y, out Terrain chosen)
+    {
+        foreach (var terrain in terrains)
+        {
+            Vector3 origin = terrain.transform.position, size = terrain.terrainData.size;
+            float u = (point.x - origin.x) / size.x, v = (point.z - origin.z) / size.z;
+            if (u < 0 || v < 0 || u >= 1 || v >= 1) continue;
+            var data = terrain.terrainData;
+            y = terrain.SampleHeight(point) + origin.y; chosen = terrain;
+            if (y <= 19.5f || data.GetSteepness(u,v) > (tree ? 21f : 12f)) return false;
+            if (!tree) return true;
+            int ix = Mathf.Clamp((int)(u * data.alphamapWidth),0,data.alphamapWidth-1);
+            int iz = Mathf.Clamp((int)(v * data.alphamapHeight),0,data.alphamapHeight-1);
+            var weights = data.GetAlphamaps(ix,iz,1,1);
+            float blocked = 0, grass = 0;
+            for (int i = 0; i < data.terrainLayers.Length; i++)
+            {
+                var layer = data.terrainLayers[i]; if (layer == null) continue;
+                if (layer.name == "grass") grass += weights[0,0,i];
+                if (layer.name == "paving" || layer.name == "dirt" || layer.name == "sand" || layer.name == "ash")
+                    blocked += weights[0,0,i];
+            }
+            return grass > .35f && blocked < .25f;
+        }
+        y = 0; chosen = null; return false;
+    }
+
+    static bool Overlaps(Bounds a, Bounds b, float gap)
+    {
+        // Buildings, props and trees cannot share their horizontal footprints.
+        return Mathf.Abs(a.center.x - b.center.x) < a.extents.x+b.extents.x+gap &&
+            Mathf.Abs(a.center.z - b.center.z) < a.extents.z+b.extents.z+gap;
+    }
+
+    static bool TryPlace(GameObject prefab, Transform parent, Vector3 point, float yaw, float scale, bool tree)
+    {
+        if (!Ground(point, tree, out float y, out _)) return false;
+        var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+        bool keep = false;
+        try
+        {
+            instance.transform.SetPositionAndRotation(new Vector3(point.x,y,point.z), Quaternion.Euler(0,yaw,0));
+            instance.transform.localScale *= scale;
+            Physics.SyncTransforms();
+            if (!RenderBounds(instance.transform, out Bounds bounds)) return false;
+            if (tree ? bounds.size.y < 2f || bounds.size.y > 30f : bounds.size.y < .05f || bounds.size.y > 3f) return false;
+            // Tree foliage may extend downwards; trunks retain the authored prefab pivot.
+            if (!tree) instance.transform.position += Vector3.up * (y - bounds.min.y);
+            if (!RenderBounds(instance.transform,out bounds)) return false;
+            if (occupied.Any(b => Overlaps(bounds,b,tree ? 1f : .55f))) return false;
+            float radius = tree ? .9f : Mathf.Min(1.5f, Mathf.Max(bounds.extents.x,bounds.extents.z));
+            foreach (var delta in new[] {Vector3.right,Vector3.left,Vector3.forward,Vector3.back})
+            {
+                if (!Ground(point + delta * radius, tree, out float edge, out _) || Mathf.Abs(edge-y) > (tree ? .7f : .25f))
+                    return false;
+            }
+            if (tree)
+            {
+                // Vendor falling-leaf effects would bypass the existing mobile particle budgets.
+                foreach (var ps in instance.GetComponentsInChildren<ParticleSystem>(true))
+                {
+                    ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                    var main = ps.main; main.playOnAwake = false; main.prewarm = false;
+                    var emission = ps.emission; emission.enabled = false;
+                    ps.GetComponent<ParticleSystemRenderer>().enabled = false;
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(ps);
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(ps.GetComponent<ParticleSystemRenderer>());
+                }
+                if (!instance.GetComponentsInChildren<Collider>(true).Any(c => c.enabled))
+                {
+                    var trunk = instance.AddComponent<CapsuleCollider>();
+                    trunk.radius = .35f; trunk.height = 2.6f; trunk.center = Vector3.up * 1.3f;
+                }
+            }
+            else
+            {
+                foreach (var renderer in instance.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    renderer.sharedMaterials = renderer.sharedMaterials.Select(ConvertMaterial).ToArray();
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
+                }
+            }
+            foreach (var renderer in instance.GetComponentsInChildren<MeshRenderer>(true))
+                foreach (var material in renderer.sharedMaterials)
+                    Require(material != null && material.shader != null && material.shader.isSupported &&
+                        material.shader.name != "Hidden/InternalErrorShader", "Unsupported material on " + instance.name);
+            occupied.Add(bounds);
+            instance.name = (tree ? "Tree - " : "Prop - ") + prefab.name;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(instance.transform);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(instance);
+            keep = true;
+            return true;
+        }
+        finally { if (!keep) UnityEngine.Object.DestroyImmediate(instance); }
+    }
+
+    // Read serialized URP material textures even where URP itself is not installed.
+    static Texture TextureValue(Material material, params string[] keys)
+    {
+        var list = new SerializedObject(material).FindProperty("m_SavedProperties.m_TexEnvs");
+        foreach (var key in keys)
+        {
+            if (material.HasProperty(key) && material.GetTexture(key) != null) return material.GetTexture(key);
+            if (list == null) continue;
+            for (int i = 0; i < list.arraySize; i++)
+            {
+                var entry = list.GetArrayElementAtIndex(i);
+                if (entry.FindPropertyRelative("first").stringValue != key) continue;
+                var tex = entry.FindPropertyRelative("second.m_Texture").objectReferenceValue as Texture;
+                if (tex != null) return tex;
+            }
+        }
+        return null;
+    }
+
+    static Material ConvertMaterial(Material source)
+    {
+        Require(source != null, "Source prop material is missing.");
+        if (converted.TryGetValue(source, out var existing)) return existing;
+        string guid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(source));
+        Require(!string.IsNullOrEmpty(guid), "Source material is not a persistent asset: " + source.name);
+        var albedo = TextureValue(source, "_BaseMap", "_MainTex");
+        Require(albedo != null, "Missing imported prop albedo: " + source.name);
+        string path = Materials + "/" + guid + ".mat";
+        var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (material == null)
+        {
+            material = new Material(Shader.Find("Standard")) { name = source.name + " (Built-in)" };
+            AssetDatabase.CreateAsset(material, path);
+        }
+        material.shader = Shader.Find("Standard");
+        material.SetTexture("_MainTex", albedo);
+        material.SetColor("_Color", source.HasProperty("_BaseColor") ? source.GetColor("_BaseColor") : Color.white);
+        var normal = TextureValue(source, "_BumpMap");
+        material.SetTexture("_BumpMap", normal);
+        if (normal != null) material.EnableKeyword("_NORMALMAP"); else material.DisableKeyword("_NORMALMAP");
+        var metallic = TextureValue(source,"_MetallicGlossMap");
+        material.SetTexture("_MetallicGlossMap",metallic);
+        if (metallic != null) material.EnableKeyword("_METALLICGLOSSMAP"); else material.DisableKeyword("_METALLICGLOSSMAP");
+        material.SetTexture("_OcclusionMap", TextureValue(source, "_OcclusionMap"));
+        material.SetFloat("_Glossiness", .34f);
+        material.enableInstancing = true;
+        EditorUtility.SetDirty(material);
+        converted.Add(source, material);
+        return material;
+    }
+
+    static void VerifyScene(Scene scene)
+    {
+        var root = scene.GetRootGameObjects().Single(g => g.name == "Trivium World").transform;
+        Require(root.GetComponentsInChildren<Terrain>(true).Length == 24, "Terrain changed.");
+        Require(scene.GetRootGameObjects().Any(g => g.name == "Trivium People"), "Population root missing.");
+        Require(root.Find("C01 Ember hearth-clans/Hearthspire (Ember city)/Market arch") != null, "Market anchor missing.");
+        Require(root.Find("C04 Highland dominion/Celestial capital/Celestial palace") != null, "Capital anchor missing.");
+        int props = 0, trees = 0, sites = 0;
+        foreach (Transform civ in root)
+            if (civ.name.StartsWith("C0", StringComparison.Ordinal))
+            foreach (Transform settlement in civ)
+            {
+                Require(settlement.Find(TemporaryName) == null, "Staging hierarchy remains.");
+                var dressing = settlement.Find(RootName);
+                Require(dressing != null, "Missing generated site: " + settlement.name);
+                Require(dressing.Find("Props") != null && dressing.Find("Trees") != null, "Missing dressing groups.");
+                props += dressing.Find("Props").childCount;
+                trees += dressing.Find("Trees").childCount;
+                sites++;
+                foreach (var ps in dressing.GetComponentsInChildren<ParticleSystem>(true))
+                    Require(!ps.main.playOnAwake && !ps.emission.enabled, "Unbudgeted vendor particle system.");
+                foreach (var renderer in dressing.GetComponentsInChildren<MeshRenderer>(true))
+                    foreach (var mat in renderer.sharedMaterials)
+                        Require(mat != null && mat.shader != null && mat.shader.isSupported && mat.shader.name != "Hidden/InternalErrorShader", "Broken dressing material.");
+            }
+        Require(sites >= 20 && props > 20 && trees > 10, $"Dressing verification failed: {sites} sites, {props} props, {trees} trees.");
+        Debug.Log($"Settlement verification: {sites} sites, {props} props and {trees} trees; terrain, people and landmarks retained.");
+    }
+}

@@ -9,7 +9,7 @@ using UnityEngine.SceneManagement;
 namespace Covenant.Weathering
 {
     /// <summary>Presentation-only, world-anchored wear and camera-local debris. Never changes authored locations or colliders.</summary>
-    public sealed class WorldLivedIn : MonoBehaviour
+    public sealed partial class WorldLivedIn : MonoBehaviour
     {
         const int Radius = 6;
         const float Cell = 6f;
@@ -112,6 +112,8 @@ namespace Covenant.Weathering
                 flyingLeaves = CreateParticles("Windblown leaves", leafMaterial, leafMesh, 64, false);
                 sand = CreateParticles("Airborne sand", dustMaterial, null, 96, false);
                 dust = CreateParticles("Airborne dust", dustMaterial, null, 64, false);
+                ConfigureMovingParticles(flyingLeaves, sand, dust);
+                InitializeSettlementAir(particle);
             }
             tier = CurrentTier();
             ConfigureTier();
@@ -161,6 +163,7 @@ namespace Covenant.Weathering
             SetBudget(flyingLeaves, WorldWearPolicy.LeafBudget(tier));
             SetBudget(sand, WorldWearPolicy.SandBudget(tier));
             SetBudget(dust, WorldWearPolicy.DustBudget(tier));
+            ConfigureSettlementAirTier();
         }
 
         static void SetBudget(ParticleSystem ps, int budget)
@@ -198,11 +201,13 @@ namespace Covenant.Weathering
                 }
             }
 
+            if (dt <= 0f) return;
             airClock += dt;
             if (airClock < .1f) return;
             float elapsed = Mathf.Min(.25f, airClock);
             airClock = 0;
             EmitAir(centre, weather, elapsed);
+            EmitSettlementAir(centre, weather, elapsed);
         }
 
         struct Sample
@@ -400,6 +405,7 @@ namespace Covenant.Weathering
         {
             if (weather.Precipitation != Precipitation.None)
             {
+                if (flyingLeaves != null) flyingLeaves.Clear();
                 if (sand != null) sand.Clear();
                 if (dust != null) dust.Clear();
                 sandDebt = dustDebt = leafDebt = 0;
@@ -423,18 +429,24 @@ namespace Covenant.Weathering
             int n=Mathf.Min(8,(int)debt); debt-=n;
             for(int i=0;i<n;i++)
             {
-                Vector2 offset=UnityEngine.Random.insideUnitCircle*13f;
+                // Emit upwind of the viewer, with a deterministic presentation-only random stream.
+                float radius = Mathf.Sqrt(AirRandom()) * 13f;
+                float theta = AirRandom() * Mathf.PI * 2;
+                Vector2 offset = new Vector2(Mathf.Cos(theta), Mathf.Sin(theta)) * radius;
+                offset -= new Vector2(wind.x, wind.z).normalized * 3f;
                 float x=centre.x+offset.x,z=centre.z+offset.y;
                 if(!ReadSurface(x,z,out Sample s)) continue;
                 if(type!=0 && s.sand+s.soil+s.ash+s.paving*.35f<.25f) continue;
-                float y=s.ground+(type==2?UnityEngine.Random.Range(.25f,1.6f):UnityEngine.Random.Range(.1f,.35f));
-                var v=wind*(type==0?.6f:type==1?.45f:.28f)+Vector3.up*(type==0?.16f:.04f);
-                float size=type==0?UnityEngine.Random.Range(.12f,.24f):type==1?UnityEngine.Random.Range(.035f,.095f):UnityEngine.Random.Range(.65f,1.8f);
+                if(type==0 && s.sand+s.ash>.7f) continue;
+                float y=s.ground+(type==2?AirRange(.25f,1.6f):AirRange(.1f,.35f));
+                var v=wind*(type==0?.6f:type==1?.45f:.28f)+Vector3.up*(type==0?.55f:.10f);
+                if(Physics.Raycast(new Vector3(x,y+1.5f,z), Vector3.down, out var hit, 1.8f, ~0, QueryTriggerInteraction.Ignore) && hit.collider is not TerrainCollider) continue;
+                float size=type==0?AirRange(.12f,.24f):type==1?AirRange(.035f,.095f):AirRange(.65f,1.8f);
                 Color tint=type==0?new Color(.43f,.31f,.10f,.9f):type==1?new Color(.66f,.52f,.32f,.37f):new Color(.59f,.51f,.41f,.14f);
                 if(s.ash>.4f && type!=0) tint=new Color(.29f,.25f,.23f,tint.a);
                 ps.Emit(new ParticleSystem.EmitParams { position=new Vector3(x,y,z),velocity=v,startSize=size,
                     startLifetime=type==0?3.5f:type==1?2f:4f,startColor=tint,
-                    rotation3D=new Vector3(UnityEngine.Random.Range(0,360),UnityEngine.Random.Range(0,360),UnityEngine.Random.Range(0,360)) },1);
+                    rotation3D=new Vector3(AirRange(0,360),AirRange(0,360),AirRange(0,360)) },1);
             }
         }
 
