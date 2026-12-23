@@ -182,6 +182,7 @@ public sealed class IrenInteraction : MonoBehaviour
                 else if(GUILayout.Button("Offer to help frightened residents")){opening.Discuss(partner.Sheet.StableId,"help");Close();}
                 GUILayout.EndArea();return;
             }
+            if(opening!=null&&opening.CanOfferAid(partner)&&GUILayout.Button("Offer to accompany resident to shelter")){reply=opening.OfferAid(partner);}
             GUILayout.Label(reply);input=GUILayout.TextField(input,300);
             if(GUILayout.Button("Say")&&pending==null){var text=input;input="";Speak(text);}
         }
