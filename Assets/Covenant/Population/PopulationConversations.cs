@@ -17,6 +17,8 @@ public sealed class PopulationConversations : MonoBehaviour
     readonly Dictionary<string,double> next=new();
     readonly HashSet<string> busy=new();
     readonly Dictionary<string,string> speech=new();
+    readonly Dictionary<string,Guid> speechOwners=new();
+    int activeConversations;
     CancellationTokenSource lifetime;
     static readonly HttpClient http=new HttpClient{Timeout=TimeSpan.FromSeconds(20)};
     double nextScan;
@@ -37,7 +39,7 @@ public sealed class PopulationConversations : MonoBehaviour
     }
     void Update()
     {
-        if(world==null||lifetime==null||Now<nextScan)return;
+        if(world==null||lifetime==null||Now<nextScan||activeConversations>=3)return;
         if(string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("COVENANT_DIALOGUE_ENDPOINT"))||string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("COVENANT_DIALOGUE_MODEL")))return;
         var mode=Covenant.Core.GameLifecycle.Instance;
         if(mode==null||!mode.Modes.AcceptsMovement)return;
@@ -51,6 +53,7 @@ public sealed class PopulationConversations : MonoBehaviour
             if(b==null)continue;
             next[id]=Now+600;next[b.Sheet.StableId]=Now+600;
             Converse(a,b);
+            if(activeConversations>=3)break;
         }
     }
     async void Converse(PopulationMember a,PopulationMember b)
@@ -60,7 +63,8 @@ public sealed class PopulationConversations : MonoBehaviour
         var ax=a.GetComponent<CharacterActions>();var ay=b.GetComponent<CharacterActions>();
         if(!ax.State.TrySpeech(SpeechAction.Speaking))return;
         if(!ay.State.TrySpeech(SpeechAction.Listening)){ax.State.TrySpeech(SpeechAction.Silent);return;}
-        busy.Add(x.Id);busy.Add(y.Id);
+        busy.Add(x.Id);busy.Add(y.Id);activeConversations++;
+        var conversationId=Guid.NewGuid();
         try
         {
             var endpoint=Environment.GetEnvironmentVariable("COVENANT_DIALOGUE_ENDPOINT");
@@ -86,7 +90,7 @@ public sealed class PopulationConversations : MonoBehaviour
                 var response=await engine.SpeakAsync(request,session,lifetime.Token);
                 if(lifetime.IsCancellationRequested||!Reach(a,b)||!Available(current)||!Social(current))break;
                 if(response.Silence){world.Conversations.Refused(speaker.Id,listener.Id,Now);break;}
-                spoken.Add(speaker.Id);speech[speaker.Id]=response.Text;input=response.Text;
+                spoken.Add(speaker.Id);speech[speaker.Id]=response.Text;speechOwners[speaker.Id]=conversationId;input=response.Text;
                 if(response.PositiveWeight.HasValue&&response.NegativeWeight.HasValue&&response.PositiveWeight.Value>0&&response.NegativeWeight.Value>0&&Mathf.Abs(response.PositiveWeight.Value-response.NegativeWeight.Value)<=.1f&&speaker.Personality.Aggression<.65f){world.Conversations.ResolveDisagreement(host.World,speaker,listener.Id,Now,response.PositiveWeight.Value,response.NegativeWeight.Value);break;}
             }
         }
@@ -94,7 +98,8 @@ public sealed class PopulationConversations : MonoBehaviour
         catch(Exception e){Debug.LogWarning("Resident conversation: "+e.Message);}
         finally
         {
-            busy.Remove(x.Id);busy.Remove(y.Id);speech.Remove(x.Id);speech.Remove(y.Id);foreach(var resident in residents)if(resident!=null&&!busy.Contains(resident.Sheet.StableId))speech.Remove(resident.Sheet.StableId);
+            busy.Remove(x.Id);busy.Remove(y.Id);activeConversations--;
+            foreach(var id in speechOwners.Where(kv=>kv.Value==conversationId).Select(kv=>kv.Key).ToArray()){speechOwners.Remove(id);speech.Remove(id);}
             if(ax!=null)ax.State.TrySpeech(SpeechAction.Silent);
             if(ay!=null)ay.State.TrySpeech(SpeechAction.Silent);
         }
