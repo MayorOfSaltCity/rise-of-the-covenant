@@ -57,19 +57,19 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         initialGovernment=Government.Capture();
         foreach(var member in members)
         {
-            var identity=member.GetComponent<NpcIdentity>()??member.gameObject.AddComponent<NpcIdentity>();
+            if(!member.TryGetComponent<NpcIdentity>(out var identity))identity=member.gameObject.AddComponent<NpcIdentity>();
             identity.ConfigureCharacterSheet(member.Sheet.StableId,member.Sheet.CanonId,member.Sheet.Name,member.Sheet.Biography,member.Sheet.Settlement);
             // Register a durable mind before any activation; never re-register on a job change.
             if(!host.World.IsRegistered(identity.Id))host.World.Register(identity.Id,identity.Personality,Array.Empty<Relationship>());
-            var actions=member.GetComponent<CharacterActions>()??member.gameObject.AddComponent<CharacterActions>();
-            var actor=member.GetComponent<Combatant>()??member.gameObject.AddComponent<Combatant>();
+            if(!member.TryGetComponent<CharacterActions>(out var actions))actions=member.gameObject.AddComponent<CharacterActions>();
+            if(!member.TryGetComponent<Combatant>(out var actor))actor=member.gameObject.AddComponent<Combatant>();
             var role=member.Sheet.InitialOccupation;
             var location=member.Sheet.Settlement??"";
             var faction=role==PopulationOccupation.Bandit?"Bandit":location.Split('/')[0];
             if(actor.Actions==null)actor.ConfigurePopulation(actions,(role==PopulationOccupation.Guard||PopulationMilitaryPolicy.IsService(role))?CombatRank.Trained:
                 role==PopulationOccupation.Bandit?CombatRank.Creep:CombatRank.Civilian,faction);
             actor.DamageReceived+=ReportDamage;
-            var life=member.GetComponent<PopulationLife>()??member.gameObject.AddComponent<PopulationLife>();
+            if(!member.TryGetComponent<PopulationLife>(out var life))life=member.gameObject.AddComponent<PopulationLife>();
             life.Initialize(member,navigation,clock,Roster,animationLibrary,Government);
         }
         Roster.CareerChanged+=RememberCareer;
