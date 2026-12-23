@@ -16,6 +16,7 @@ using UnityEngine.SceneManagement;
 public static class CovenantModularArchitect
 {
     const string Manifest = "Design/architecture/medieval-kit-index.json";
+    const string VendorPackName = "Medieval Environment Pack";
     const string StudioFolder = "Assets/World/ArchitecturalStudies";
     const string ReportFolder = "Logs/Architecture";
     const float Tolerance = .08f;
@@ -41,7 +42,8 @@ public static class CovenantModularArchitect
 
     [Serializable] sealed class MeasuredPart
     {
-        public string label, guid, family, path, status;
+        public string label, guid, family, path, status, guidPath, resolution;
+        public string[] candidatePaths;
         public Vector3 centre, size, nativeScale;
         public int meshes, vertices, colliders;
         public string[] materials;
@@ -54,7 +56,9 @@ public static class CovenantModularArchitect
     [Serializable] sealed class SurveyReport
     {
         public string sourceScene;
-        public int referenced, resolved, ready, missing;
+        public string[] packFolders, sourceScenePaths;
+        public int referenced, resolved, ready, missing, ambiguous, meshless, incompatible, nameResolved;
+        public int candidateAssets, indexedNameMatches;
         public MeasuredPart[] parts;
     }
 
@@ -99,7 +103,7 @@ public static class CovenantModularArchitect
     public static void Survey()
     {
         var report = MeasureKit();
-        Debug.Log($"COVENANT_KIT_SURVEY: {report.ready}/{report.referenced} ready; {report.missing} missing. {ReportFolder}/kit-measurements.json");
+        Debug.Log($"COVENANT_KIT_SURVEY: {report.ready}/{report.referenced} ready; {report.nameResolved} resolved by name; {report.missing} missing; {report.ambiguous} ambiguous; {report.meshless} without meshes; {report.incompatible} material/pipeline incompatible. {ReportFolder}/kit-measurements.json");
     }
 
     [MenuItem("Covenant/Architecture/Build Measured Architectural Studies")]
@@ -107,7 +111,7 @@ public static class CovenantModularArchitect
     {
         var measured = MeasureKit();
         if (measured.ready == 0)
-            throw new InvalidOperationException("No usable source meshes. Import/restore the actual vendor kit; see Logs/Architecture/kit-measurements.json.");
+            throw new InvalidOperationException(NoReadyMessage(measured));
 
         var fits = Briefs.Select(b => FindFit(b,measured.parts)).ToArray();
         var results = Briefs.Select((b,i) => Receipt(b,fits[i])).ToArray();
@@ -172,7 +176,7 @@ public static class CovenantModularArchitect
     {
         var measured=MeasureKit();
         var families=measured.parts.Where(p=>p.Ready).GroupBy(p=>p.family).ToArray();
-        if(families.Length==0)throw new InvalidOperationException("No measured assets to display. Restore the vendor kit first.");
+        if(families.Length==0)throw new InvalidOperationException(NoReadyMessage(measured));
         Directory.CreateDirectory(StudioFolder);AssetDatabase.Refresh();
         var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Additive);
         string path=AssetDatabase.GenerateUniqueAssetPath(StudioFolder+"/Native Scale Kit Atlas.unity");
@@ -215,23 +219,112 @@ public static class CovenantModularArchitect
         var index=JsonUtility.FromJson<Index>(File.ReadAllText(Manifest));
         if (index==null || index.items==null || index.items.Length==0)
             throw new InvalidDataException("Invalid kit index.");
+        // Refresh once, then discover assets through Unity's database instead of assuming
+        // that the vendor's current directory layout or imported GUIDs match the demo index.
+        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+        var allPaths=AssetDatabase.GetAllAssetPaths();
+        var sourceScenes=allPaths.Where(p=>p.EndsWith("/"+Path.GetFileName(index.sourceScene),
+            StringComparison.OrdinalIgnoreCase)).ToArray();
+        var folders=allPaths.Select(PackFolder).Where(p=>p!=null)
+            .Concat(sourceScenes.Select(ScenePackFolder).Where(p=>p!=null))
+            .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(p=>p,StringComparer.Ordinal).ToArray();
+        var packPaths=allPaths.Where(p=>folders.Any(root=>p.StartsWith(root+"/",StringComparison.OrdinalIgnoreCase)))
+            .OrderBy(p=>p,StringComparer.Ordinal).ToArray();
+        var candidateAssets=packPaths.Where(p=>p.EndsWith(".prefab",StringComparison.OrdinalIgnoreCase) ||
+            (!string.IsNullOrEmpty(Path.GetExtension(p)) && AssetImporter.GetAtPath(p) is ModelImporter)).ToArray();
+        var byName=candidateAssets.GroupBy(p=>NameKey(Path.GetFileNameWithoutExtension(p)))
+            .ToDictionary(g=>g.Key,g=>g.ToArray());
+        // Some distinct demo GUIDs share a name. Never silently map them to one physical asset.
+        var ambiguousNames=new HashSet<string>(index.items.GroupBy(i=>NameKey(i.label))
+            .Where(g=>g.Select(i=>i.guid).Distinct().Count()>1).Select(g=>g.Key));
         var report=new SurveyReport { sourceScene=index.sourceScene,referenced=index.items.Length,
-            parts=index.items.Select(Measure).ToArray() };
+            packFolders=folders,sourceScenePaths=sourceScenes,candidateAssets=candidateAssets.Length,
+            indexedNameMatches=index.items.Count(i=>byName.ContainsKey(NameKey(i.label))),
+            parts=index.items.Select(i=>Measure(i,byName,ambiguousNames)).ToArray() };
         report.resolved=report.parts.Count(p=>p.prefab!=null);
         report.ready=report.parts.Count(p=>p.Ready);
         report.missing=report.parts.Count(p=>p.status=="Missing source");
+        report.ambiguous=report.parts.Count(p=>p.status=="Ambiguous source");
+        report.meshless=report.parts.Count(p=>p.status=="Missing mesh");
+        report.incompatible=report.parts.Count(p=>p.status=="Material or render pipeline incompatible");
+        report.nameResolved=report.parts.Count(p=>p.resolution=="Pack name match");
         Directory.CreateDirectory(ReportFolder);
         File.WriteAllText(Path.Combine(ReportFolder,"kit-measurements.json"),JsonUtility.ToJson(report,true));
         return report;
     }
 
-    static MeasuredPart Measure(KitItem item)
+    static string PackFolder(string assetPath)
+    {
+        var segments=assetPath.Split('/');
+        for(int i=1;i<segments.Length;i++)
+            if(string.Equals(segments[i],VendorPackName,StringComparison.OrdinalIgnoreCase))
+                return string.Join("/",segments.Take(i+1));
+        return null;
+    }
+
+    static string ScenePackFolder(string scenePath)
+    {
+        // Also handle a renamed kit root if the original creation scene has moved with it.
+        int demo=scenePath.LastIndexOf("/_Demo Scenes/",StringComparison.OrdinalIgnoreCase);
+        if(demo<=0) return null;
+        string root=scenePath.Substring(0,demo);
+        return root.IndexOf('/')>=0 ? root : null;
+    }
+
+    static string NameKey(string name) =>
+        Regex.Replace(name??string.Empty,@"[^a-zA-Z0-9]","").ToLowerInvariant();
+
+    static string NoReadyMessage(SurveyReport report) =>
+        $"No usable source meshes. Found {report.packFolders.Length} pack folder(s), " +
+        $"{report.candidateAssets} prefab/model assets ({report.indexedNameMatches} indexed name matches), " +
+        $"{report.resolved}/{report.referenced} resolved, " +
+        $"{report.missing} missing, {report.ambiguous} ambiguous, {report.meshless} without meshes, " +
+        $"{report.incompatible} material/pipeline incompatible. See {ReportFolder}/kit-measurements.json " +
+        "for searched folders, source paths and per-module status.";
+
+    static MeasuredPart Measure(KitItem item,Dictionary<string,string[]> byName,HashSet<string> ambiguousNames)
     {
         var part=new MeasuredPart { label=item.label, guid=item.guid, family=item.family,
-            path=AssetDatabase.GUIDToAssetPath(item.guid),status="Missing source" };
-        if (string.IsNullOrEmpty(part.path)) return part;
-        part.prefab=AssetDatabase.LoadAssetAtPath<GameObject>(part.path);
-        if (part.prefab==null) { part.status="Source is not an imported GameObject"; return part; }
+            guidPath=AssetDatabase.GUIDToAssetPath(item.guid),status="Missing source" };
+        part.path=part.guidPath;
+        if (!string.IsNullOrEmpty(part.path))
+            part.prefab=AssetDatabase.LoadAssetAtPath<GameObject>(part.path);
+        if (part.prefab!=null)
+            part.resolution="GUID";
+        else
+        {
+            // GUIDs survive a folder move, but not a reimport with regenerated metadata.
+            // Only consider exact module-name matches within the named vendor pack.
+            var key=NameKey(item.label);
+            if (!byName.TryGetValue(key,out var paths)) paths=Array.Empty<string>();
+            part.candidatePaths=paths;
+            if (paths.Length==0)
+            {
+                if (!string.IsNullOrEmpty(part.guidPath)) part.status="Source is not an imported GameObject";
+                return part;
+            }
+            if (ambiguousNames.Contains(key))
+            {
+                part.status="Ambiguous source";
+                return part;
+            }
+            // Prefer the vendor prefab over its raw model; prefab carries material/pivot setup.
+            var prefabs=paths.Where(p=>p.EndsWith(".prefab",StringComparison.OrdinalIgnoreCase)).ToArray();
+            if (prefabs.Length>0) paths=prefabs;
+            var familyKey=NameKey(item.family);
+            var familyMatches=paths.Where(p=>p.Split('/').Take(p.Split('/').Length-1)
+                .Any(segment=>NameKey(segment)==familyKey)).ToArray();
+            if (familyMatches.Length==1) paths=familyMatches;
+            if (paths.Length!=1)
+            {
+                part.status="Ambiguous source";
+                return part;
+            }
+            part.path=paths[0];
+            part.prefab=AssetDatabase.LoadAssetAtPath<GameObject>(part.path);
+            if (part.prefab==null) { part.status="Source is not an imported GameObject"; return part; }
+            part.resolution="Pack name match";
+        }
 
         Transform origin=part.prefab.transform;
         part.nativeScale=origin.localScale;
