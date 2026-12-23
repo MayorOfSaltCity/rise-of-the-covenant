@@ -214,7 +214,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             change.Reason=="retired"?"Retired from service as "+change.Occupation:
             change.Reason=="deserted"?"Deserted service as "+change.Occupation:
             change.Reason=="discharged"?"Discharged from service as "+change.Occupation:"Qualified for "+change.Occupation;
-        host.World.Memory.Add(new Memory(Guid.NewGuid(),sheet.StableId,sheet.StableId,sheet.Settlement??"",DateTimeOffset.UtcNow,text));
+        host.World.Memory.Add(new Memory(Guid.NewGuid(),sheet.StableId,sheet.StableId,sheet.Settlement??"",DateTimeOffset.UnixEpoch.AddSeconds(clock.WorldSeconds),text));
     }
 
     void ReflectAssignments()
