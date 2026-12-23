@@ -26,6 +26,11 @@ public sealed partial class MemoryModel
             new(memory.Originator, memory.Id, null, memory.OccurredAt));
     }
 
+    public void CompressConversation(Guid id,string content)
+    {
+        if(!memories.TryGetValue(id,out var memory)||!memory.Content.StartsWith("Conversation: ",StringComparison.Ordinal))return;
+        memories[id]=memory with { Content=content };
+    }
     public bool Knows(string npc, Guid id) => knowledge.ContainsKey((npc, id));
 
     public void Share(string source, string recipient, Guid id, DateTimeOffset at)
