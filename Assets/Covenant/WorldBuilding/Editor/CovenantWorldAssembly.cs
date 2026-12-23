@@ -30,6 +30,7 @@ public static class CovenantWorldAssembly
     [MenuItem("Covenant/World/Assemble World")]
     public static void Assemble()
     {
+        CovenantPrefabLibraryAudit.RequireIdle();
         random = new Random(1107);
         roads.Clear(); occupied.Clear(); river.Clear(); patches.Clear();
         LoadHeights();

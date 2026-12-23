@@ -124,8 +124,7 @@ public static class CovenantModularArchitect
         }
 
         // A separate editor-only review scene. No GameWorld or build settings edits.
-        Directory.CreateDirectory(StudioFolder);
-        AssetDatabase.Refresh();
+        EnsureStudioFolder();
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Additive);
         string savePath = AssetDatabase.GenerateUniqueAssetPath(StudioFolder+"/Measured Architecture Studio.unity");
         try
@@ -177,7 +176,7 @@ public static class CovenantModularArchitect
         var measured=MeasureKit();
         var families=measured.parts.Where(p=>p.Ready).GroupBy(p=>p.family).ToArray();
         if(families.Length==0)throw new InvalidOperationException(NoReadyMessage(measured));
-        Directory.CreateDirectory(StudioFolder);AssetDatabase.Refresh();
+        EnsureStudioFolder();
         var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Additive);
         string path=AssetDatabase.GenerateUniqueAssetPath(StudioFolder+"/Native Scale Kit Atlas.unity");
         try
@@ -208,6 +207,15 @@ public static class CovenantModularArchitect
         catch {EditorSceneManager.CloseScene(scene,true);throw;}
     }
 
+    static void EnsureStudioFolder()
+    {
+        CovenantPrefabLibraryAudit.RequireIdle();
+        if (!AssetDatabase.IsValidFolder("Assets/World"))
+            throw new InvalidOperationException("The authored world folder is missing.");
+        if (!AssetDatabase.IsValidFolder(StudioFolder))
+            AssetDatabase.CreateFolder("Assets/World","ArchitecturalStudies");
+    }
+
     static Transform NewRoot(string name, Scene scene)
     {
         var go=new GameObject(name); SceneManager.MoveGameObjectToScene(go,scene); return go.transform;
@@ -215,13 +223,12 @@ public static class CovenantModularArchitect
 
     static SurveyReport MeasureKit()
     {
+        CovenantPrefabLibraryAudit.RequireIdle();
         if (!File.Exists(Manifest)) throw new FileNotFoundException("Kit manifest missing",Manifest);
         var index=JsonUtility.FromJson<Index>(File.ReadAllText(Manifest));
         if (index==null || index.items==null || index.items.Length==0)
             throw new InvalidDataException("Invalid kit index.");
-        // Refresh once, then discover assets through Unity's database instead of assuming
-        // that the vendor's current directory layout or imported GUIDs match the demo index.
-        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+        // Survey only assets already imported by Unity. No forced nested refresh or vendor writes.
         var allPaths=AssetDatabase.GetAllAssetPaths();
         var sourceScenes=allPaths.Where(p=>p.EndsWith("/"+Path.GetFileName(index.sourceScene),
             StringComparison.OrdinalIgnoreCase)).ToArray();

@@ -760,9 +760,10 @@ namespace Covenant.WorldBuilding
 
         public static void Build(string root)
         {
+            CovenantPrefabLibraryAudit.RequireIdle();
             var folder = root + "/Buildings";
-            Directory.CreateDirectory(folder);
-            AssetDatabase.Refresh();
+            if (!AssetDatabase.IsValidFolder(root)) throw new InvalidOperationException("Missing generated-world root: " + root);
+            if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder(root, "Buildings");
             prefabs.Clear();
 
             void One(string key, Action<WorldShape, Random> design) => Save(folder, key, design, 1);

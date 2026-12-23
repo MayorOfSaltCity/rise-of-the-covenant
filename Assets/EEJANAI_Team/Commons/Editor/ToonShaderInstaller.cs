@@ -5,14 +5,21 @@ using UnityEngine;
 
 namespace EEjanaiTeam
 {
-    [InitializeOnLoad]
     public static class ToonShaderInstaller
     {
         private static ListRequest listRequest;
         private static AddRequest addRequest;
 
-        static ToonShaderInstaller()
+        // Package dependencies are resolved by Packages/manifest.json. Never mutate them on editor reload.
+        [MenuItem("Covenant/Tools/Check or Install Unity Toon Shader")]
+        public static void CheckOrInstall()
         {
+            if (EditorApplication.isUpdating || EditorApplication.isCompiling || EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                Debug.LogWarning("Wait for Unity to finish importing and compiling before checking packages.");
+                return;
+            }
+            if (listRequest != null && !listRequest.IsCompleted || addRequest != null && !addRequest.IsCompleted) return;
             listRequest = Client.List();
             EditorApplication.update += CheckForToonShader;
         }
@@ -23,6 +30,11 @@ namespace EEjanaiTeam
 
             EditorApplication.update -= CheckForToonShader;
 
+            if (listRequest.Status != StatusCode.Success)
+            {
+                Debug.LogError("Could not query Unity packages: " + listRequest.Error?.message);
+                return;
+            }
             bool isToonShaderInstalled = false;
             foreach (var package in listRequest.Result)
             {
@@ -35,6 +47,7 @@ namespace EEjanaiTeam
 
             if (!isToonShaderInstalled)
             {
+                if (!EditorUtility.DisplayDialog("Unity Toon Shader", "Install the manifest's Toon Shader package?", "Install", "Cancel")) return;
                 Debug.Log("Installing Unity Toon Shader (0.11.0-preview)...");
                 addRequest = Client.Add("com.unity.toonshader@0.11.0-preview");
                 EditorApplication.update += InstallToonShader;
