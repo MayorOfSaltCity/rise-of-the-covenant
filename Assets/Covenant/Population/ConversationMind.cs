@@ -11,10 +11,10 @@ public sealed class ConversationMind
     public enum Decision { Continue, Refuse, Warn, Report, Fight }
     [Serializable] public sealed class Contact { public string Npc, Other; public float Irritation; public double Last, RefusedUntil; }
     [Serializable] public sealed class Episode { public string Id,Npc,Other,Location,Goal,Outcome,Detail; public int Reward,Compression,Recalls; public string[] Facts; public long Day; }
-    [Serializable] public sealed class Snapshot { public Contact[] Contacts; public Episode[] Episodes; public long Day=-1; }
+    [Serializable] public sealed class Snapshot { public Contact[] Contacts; public Episode[] Episodes; public long Day=-1; public long NewsHour=-1; }
     readonly List<Contact> contacts=new();
     readonly List<Episode> episodes=new();
-    long day=-1;
+    long day=-1,newsHour=-1;
     Contact Get(string npc,string other,double now)
     {
         var c=contacts.FirstOrDefault(x=>x.Npc==npc&&x.Other==other);
@@ -36,12 +36,12 @@ public sealed class ConversationMind
     public void Refused(string npc,string other,double now){var c=Get(npc,other,now);c.RefusedUntil=Math.Max(c.RefusedUntil,now+900);}
     public void Remember(WorldMind world,string npc,string other,string location,double now,string goal,string outcome,int reward,string detail,string[] facts=null)
     {
-        if(reward==0||world==null)return;
+        if(world==null)return;
         var e=new Episode{Id=Guid.NewGuid().ToString(),Npc=npc,Other=other,Location=location,Goal=goal,Outcome=outcome,Reward=reward,Detail=detail??"",Facts=facts??Array.Empty<string>(),Day=(long)(now/86400)};
         episodes.Add(e);
         var id=Guid.Parse(e.Id);
         world.Memory.Add(new Memory(id,other,npc,location,DateTimeOffset.UnixEpoch.AddSeconds(now),Describe(e)));
-        world.Describe(npc,new MemoryFact(id,reward>0?FactKind.Aid:FactKind.Threat,other,npc,Mathf.Clamp01(Mathf.Abs(reward)/5f)));
+        if(reward!=0)world.Describe(npc,new MemoryFact(id,reward>0?FactKind.Aid:FactKind.Threat,other,npc,Mathf.Clamp01(Mathf.Abs(reward)/5f)));
     }
     static string Describe(Episode e)=>"Conversation: "+e.Goal+"; "+e.Outcome+"; "+string.Join("; ",e.Facts??Array.Empty<string>())+"; "+e.Detail;
     public void Advance(double now,WorldMind world)
@@ -67,6 +67,39 @@ public sealed class ConversationMind
     {
         Remember(world,npc,other,location,now,"Exchange goods","Completed voluntary trade",1,"",new[]{(buy?"Sold ":"Bought ")+good,"Price "+price+" gold"});
     }
-    public Snapshot Capture()=>new Snapshot{Contacts=contacts.ToArray(),Episodes=episodes.ToArray(),Day=day};
-    public void Restore(Snapshot s){contacts.Clear();episodes.Clear();day=-1;if(s==null)return;contacts.AddRange(s.Contacts??Array.Empty<Contact>());episodes.AddRange(s.Episodes??Array.Empty<Episode>());day=s.Day;}
+    public void ResolveDisagreement(WorldMind world,NpcIdentity npc,string other,double now,float positive,float negative)
+    {
+        if(Mathf.Abs(positive-negative)>.1f||npc.Personality.Aggression>=.65f)return;
+        Remember(world,npc.Id,other,npc.HomeSettlement,now,"Discuss differing views","Agreed to disagree",0,"");
+        Refused(npc.Id,other,now);
+    }
+    public void SpreadNews(double now,WorldMind world,PopulationRoster roster,FreeWillController will)
+    {
+        long hour=(long)(now/3600);
+        if(hour<=newsHour)return;
+        newsHour=hour;
+        foreach(var town in roster.Sheets.Where(s=>!roster.IsDead(s.StableId)).GroupBy(s=>s.Settlement))
+        {
+            var people=town.OrderBy(s=>s.StableId,StringComparer.Ordinal).ToArray();
+            if(people.Length<2)continue;
+            for(int i=0;i<people.Length;i++)
+            {
+                var source=people[i];if(will.Get(source.StableId)?.Action!=FreeWillController.Intent.Socialise)continue;
+                var recipient=people[(i+1+(int)(hour%(people.Length-1)))%people.Length];
+                var news=world.Memory.KnownNews(source.StableId).FirstOrDefault(m=>
+                    !world.Memory.Knows(recipient.StableId,m.Id)&&
+                    (m.Content.StartsWith("Rumor: ",StringComparison.Ordinal)||world.Infer(source.StableId,m.Subject).Any(f=>f.MemoryId==m.Id&&f.Severity>=.5f)));
+                if(news==null)continue;
+                var at=DateTimeOffset.UnixEpoch.AddSeconds(now);
+                var id=Guid.NewGuid();
+                // A retelling is a separate belief, never a modification of the original evidence.
+                string detail=news.Content.StartsWith("Rumor: ",StringComparison.Ordinal)?"Unconfirmed reports concerning "+news.Subject:"Reported event concerning "+news.Subject+": "+news.Content;
+                world.Memory.Add(new Memory(id,news.Subject,source.StableId,town.Key??"",at,"Rumor: "+detail));
+                world.Memory.Connect(source.StableId,news.Id,id,"unverified retelling");
+                world.Memory.Share(source.StableId,recipient.StableId,id,at);
+            }
+        }
+    }
+    public Snapshot Capture()=>new Snapshot{Contacts=contacts.ToArray(),Episodes=episodes.ToArray(),Day=day,NewsHour=newsHour};
+    public void Restore(Snapshot s){contacts.Clear();episodes.Clear();day=-1;newsHour=-1;if(s==null)return;contacts.AddRange(s.Contacts??Array.Empty<Contact>());episodes.AddRange(s.Episodes??Array.Empty<Episode>());day=s.Day;newsHour=s.NewsHour;}
 }
