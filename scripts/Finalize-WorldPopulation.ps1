@@ -10,6 +10,7 @@
 param(
     [string] $UnityPath,
     [switch] $VerifyOnly,
+    [switch] $SkipCoreSpecs,
     [ValidateRange(5,120)][int] $UnityTimeoutMinutes = 45,
     [ValidateRange(1,60)][int] $DotNetTimeoutMinutes = 10
 )
@@ -166,7 +167,6 @@ try {
         }
     }
     if (-not (Test-Path -LiteralPath $Scene -PathType Leaf)) { throw 'GameWorld scene missing. Do not rebuild without checking the checkout.' }
-    $dotnet = (Get-Command dotnet -ErrorAction Stop).Source
     New-Item -ItemType Directory -Path $LogRoot -Force | Out-Null
 
     if (-not $VerifyOnly) {
@@ -174,13 +174,18 @@ try {
         Write-Host "Scene backup: $LogRoot\GameWorld.before.unity" -ForegroundColor Cyan
     }
 
-    Invoke-DotNetStage -Name 'dotnet-info' -Arguments @('--info')
-    foreach ($spec in @('WorldMemory','Emotion','Mind','Reasoning','Integration','Dialogue')) {
-        $project = Join-Path $Root "tests/$spec.Specs/$spec.Specs.csproj"
-        if (-not (Test-Path -LiteralPath $project -PathType Leaf)) { throw "Spec project missing: $project" }
-        # Separate restore from build/test so a network or NuGet stall is unambiguous.
-        Invoke-DotNetStage -Name "$spec.Specs.restore" -Arguments @('restore',$project,'--verbosity','normal')
-        Invoke-DotNetStage -Name "$spec.Specs" -Arguments @('run','--project',$project,'--no-restore','--verbosity','normal')
+    if ($SkipCoreSpecs) {
+        Write-Warning 'Local .NET core specifications explicitly skipped; Unity verification still runs. This is not a full local verification pass.'
+    } else {
+        $dotnet = (Get-Command dotnet -ErrorAction Stop).Source
+        Invoke-DotNetStage -Name 'dotnet-info' -Arguments @('--info')
+        foreach ($spec in @('WorldMemory','Emotion','Mind','Reasoning','Integration','Dialogue')) {
+            $project = Join-Path $Root "tests/$spec.Specs/$spec.Specs.csproj"
+            if (-not (Test-Path -LiteralPath $project -PathType Leaf)) { throw "Spec project missing: $project" }
+            # Separate restore from build/test so a network or NuGet stall is unambiguous.
+            Invoke-DotNetStage -Name "$spec.Specs.restore" -Arguments @('restore',$project,'--verbosity','normal')
+            Invoke-DotNetStage -Name "$spec.Specs" -Arguments @('run','--project',$project,'--no-restore','--verbosity','normal')
+        }
     }
 
     if ($VerifyOnly) {
@@ -200,7 +205,11 @@ try {
     Invoke-UnityBatch -Name 'playmode' -Arguments @('-runTests','-testPlatform','playmode','-assemblyNames','Covenant.Weathering.PlayModeTests','-testResults',$play) | Out-Null
     Assert-TestResults -Path $play -Required @('WorldWeatheringSmokeTests.AssembledWorldInstallsWeatheringAndKeepsLowTierCleanOfAirborneDust','WorldWeatheringSmokeTests.HearthspirePopulationWalksOnNavigableGroundAndLightingHasContrast')
 
-    Write-Host 'PASS: population finalisation/verification and tests.' -ForegroundColor Green
+    if ($SkipCoreSpecs) {
+        Write-Host 'PASS: Unity population finalisation/verification and Unity tests only (local .NET core specs skipped).' -ForegroundColor Green
+    } else {
+        Write-Host 'PASS: population finalisation/verification and all tests.' -ForegroundColor Green
+    }
     Write-Host 'Open GameWorld in Unity and visually inspect the three staffed settlements before committing the updated scene.'
     Write-Host 'No git commit or push has been performed. Review git status and stage only intended scene changes.'
     Write-Host "Logs: $LogRoot"
