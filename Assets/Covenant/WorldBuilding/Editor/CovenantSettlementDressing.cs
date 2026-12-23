@@ -244,13 +244,13 @@ public static class CovenantSettlementDressing
                     float dz=Mathf.Max(0,Mathf.Max(q.min.z-wz,wz-q.max.z));
                     distance=Mathf.Min(distance,Mathf.Sqrt(dx*dx+dz*dz));
                 }
-                if(distance<12)continue;
-                float wilderness=Mathf.SmoothStep(0,1,Mathf.InverseLerp(12,260,distance));
+                if(distance<5)continue;
+                float wilderness=Mathf.SmoothStep(0,1,Mathf.InverseLerp(5,65,distance));
                 float moisture=Mathf.Clamp01(WorldWearPolicy.Moisture(wx,wz));
                 float stand=Mathf.PerlinNoise(wx*.006f+13,wz*.006f+27);
                 float clearing=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.22f,.47f,stand));
                 float altitude=Mathf.InverseLerp(65,145,h);
-                float density=wilderness*clearing*Mathf.Lerp(.35f,.95f,moisture)*(1-.75f*Mathf.InverseLerp(135,175,h));
+                float density=Mathf.Lerp(.12f,1f,wilderness)*Mathf.Lerp(.35f,1f,clearing)*Mathf.Lerp(.72f,1f,moisture)*(1-.75f*Mathf.InverseLerp(135,175,h));
                 if(rng.NextDouble()>density)continue;
                 // Cooler uplands favour spruce/birch; moist lowlands favour willow/chestnut.
                 int species;
@@ -268,7 +268,7 @@ public static class CovenantSettlementDressing
             var retained=old.Where(q=>q.prototypeIndex>=0&&q.prototypeIndex<previous.Length&&!prototypes.Any(p=>p.prefab==previous[q.prototypeIndex].prefab)&&!TreeSpecies.Any(species=>Enumerable.Range(1,3).Any(variant=>AssetDatabase.GetAssetPath(previous[q.prototypeIndex].prefab)==TreePath(species,variant)))).ToList();
             foreach(var tree in instances){var item=tree;item.prototypeIndex=indices[item.prototypeIndex];retained.Add(item);}
             data.treePrototypes=merged.ToArray();data.SetTreeInstances(retained.ToArray(),true);
-            terrain.treeDistance=1100;terrain.treeBillboardDistance=100;terrain.treeMaximumFullLODCount=150;
+            terrain.treeDistance=1100;terrain.treeBillboardDistance=180;terrain.treeMaximumFullLODCount=500;
             EditorUtility.SetDirty(data);EditorUtility.SetDirty(terrain);
             total+=instances.Count;
             Debug.Log($"Forest {terrain.name}: {instances.Count} ecological trees; layers: {string.Join(", ",data.terrainLayers.Select(l=>l==null?"null":l.name))}");
