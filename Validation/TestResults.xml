@@ -1,0 +1,840 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="73" result="Passed" total="73" passed="73" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0,61144">
+  <test-suite type="TestSuite" id="1000" name="rise-of-the-covenant" fullname="rise-of-the-covenant" runstate="Runnable" testcasecount="73" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.611440" total="73" passed="73" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1009" name="Covenant.Animation.Tests.dll" fullname="C:/Users/kazuy/rise-of-the-covenant/Library/ScriptAssemblies/Covenant.Animation.Tests.dll" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.044092" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="35796" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1010" name="Covenant" fullname="Covenant" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.043537" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1011" name="Animation" fullname="Covenant.Animation" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.043374" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1012" name="Tests" fullname="Covenant.Animation.Tests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.043112" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1001" name="SocketTests" fullname="Covenant.Animation.Tests.SocketTests" classname="Covenant.Animation.Tests.SocketTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.033208" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1002" name="MissingSocketRejectsAttachment" fullname="Covenant.Animation.Tests.SocketTests.MissingSocketRejectsAttachment" methodname="MissingSocketRejectsAttachment" classname="Covenant.Animation.Tests.SocketTests" runstate="Runnable" seed="441284435" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.017602" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1003" name="VisemeTests" fullname="Covenant.Animation.Tests.VisemeTests" classname="Covenant.Animation.Tests.VisemeTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.008610" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-suite type="ParameterizedMethod" id="1008" name="CueUsesHalfOpenInterval" fullname="Covenant.Animation.Tests.VisemeTests.CueUsesHalfOpenInterval" classname="Covenant.Animation.Tests.VisemeTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.007814" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties />
+                <test-case id="1004" name="CueUsesHalfOpenInterval(0.0f,0.0f)" fullname="Covenant.Animation.Tests.VisemeTests.CueUsesHalfOpenInterval(0.0f,0.0f)" methodname="CueUsesHalfOpenInterval" classname="Covenant.Animation.Tests.VisemeTests" runstate="Runnable" seed="399108043" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.006232" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1005" name="CueUsesHalfOpenInterval(1.0f,0.8f)" fullname="Covenant.Animation.Tests.VisemeTests.CueUsesHalfOpenInterval(1.0f,0.8f)" methodname="CueUsesHalfOpenInterval" classname="Covenant.Animation.Tests.VisemeTests" runstate="Runnable" seed="347968166" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000172" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1006" name="CueUsesHalfOpenInterval(1.5f,0.8f)" fullname="Covenant.Animation.Tests.VisemeTests.CueUsesHalfOpenInterval(1.5f,0.8f)" methodname="CueUsesHalfOpenInterval" classname="Covenant.Animation.Tests.VisemeTests" runstate="Runnable" seed="734516775" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000138" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1007" name="CueUsesHalfOpenInterval(2.0f,0.0f)" fullname="Covenant.Animation.Tests.VisemeTests.CueUsesHalfOpenInterval(2.0f,0.0f)" methodname="CueUsesHalfOpenInterval" classname="Covenant.Animation.Tests.VisemeTests" runstate="Runnable" seed="1871347756" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000107" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+    <test-suite type="Assembly" id="1015" name="Covenant.Audio.Tests.dll" fullname="C:/Users/kazuy/rise-of-the-covenant/Library/ScriptAssemblies/Covenant.Audio.Tests.dll" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.003764" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="35796" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1016" name="Covenant" fullname="Covenant" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.003372" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1017" name="Audio" fullname="Covenant.Audio" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.003157" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1018" name="Tests" fullname="Covenant.Audio.Tests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.002896" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1013" name="AudioProfileTests" fullname="Covenant.Audio.Tests.AudioProfileTests" classname="Covenant.Audio.Tests.AudioProfileTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.002636" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1014" name="ProfileDoesNotRequireEmbeddedMusic" fullname="Covenant.Audio.Tests.AudioProfileTests.ProfileDoesNotRequireEmbeddedMusic" methodname="ProfileDoesNotRequireEmbeddedMusic" classname="Covenant.Audio.Tests.AudioProfileTests" runstate="Runnable" seed="52627791" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.001614" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+    <test-suite type="Assembly" id="1027" name="Covenant.Characters.Tests.dll" fullname="C:/Users/kazuy/rise-of-the-covenant/Library/ScriptAssemblies/Covenant.Characters.Tests.dll" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.009956" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="35796" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1028" name="Covenant" fullname="Covenant" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.008835" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1029" name="Characters" fullname="Covenant.Characters" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.008645" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1030" name="Tests" fullname="Covenant.Characters.Tests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.008456" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1019" name="ActionTests" fullname="Covenant.Characters.Tests.ActionTests" classname="Covenant.Characters.Tests.ActionTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.004007" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1021" name="EatingBlocksSpeech" fullname="Covenant.Characters.Tests.ActionTests.EatingBlocksSpeech" methodname="EatingBlocksSpeech" classname="Covenant.Characters.Tests.ActionTests" runstate="Runnable" seed="1125748006" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000915" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1023" name="NutritionAndStaminaBounded" fullname="Covenant.Characters.Tests.ActionTests.NutritionAndStaminaBounded" methodname="NutritionAndStaminaBounded" classname="Covenant.Characters.Tests.ActionTests" runstate="Runnable" seed="1402406504" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.001196" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1022" name="SleepRequiresProneAndSilence" fullname="Covenant.Characters.Tests.ActionTests.SleepRequiresProneAndSilence" methodname="SleepRequiresProneAndSilence" classname="Covenant.Characters.Tests.ActionTests" runstate="Runnable" seed="1256315734" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000323" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1020" name="WalkingAndListeningCanCoexist" fullname="Covenant.Characters.Tests.ActionTests.WalkingAndListeningCanCoexist" methodname="WalkingAndListeningCanCoexist" classname="Covenant.Characters.Tests.ActionTests" runstate="Runnable" seed="292959684" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000228" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1024" name="MotionIntentTests" fullname="Covenant.Characters.Tests.MotionIntentTests" classname="Covenant.Characters.Tests.MotionIntentTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.004113" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1026" name="DefaultIntentIsNeutral" fullname="Covenant.Characters.Tests.MotionIntentTests.DefaultIntentIsNeutral" methodname="DefaultIntentIsNeutral" classname="Covenant.Characters.Tests.MotionIntentTests" runstate="Runnable" seed="298918005" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.001913" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1025" name="DiagonalInputIsBounded" fullname="Covenant.Characters.Tests.MotionIntentTests.DiagonalInputIsBounded" methodname="DiagonalInputIsBounded" classname="Covenant.Characters.Tests.MotionIntentTests" runstate="Runnable" seed="1544232256" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.001349" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+    <test-suite type="Assembly" id="1036" name="Covenant.Climate.Tests.dll" fullname="C:/Users/kazuy/rise-of-the-covenant/Library/ScriptAssemblies/Covenant.Climate.Tests.dll" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.008614" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="35796" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1037" name="Covenant" fullname="Covenant" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.008373" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1038" name="Climate" fullname="Covenant.Climate" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.008251" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1039" name="Tests" fullname="Covenant.Climate.Tests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.008098" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1031" name="ClimateTests" fullname="Covenant.Climate.Tests.ClimateTests" classname="Covenant.Climate.Tests.ClimateTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.007911" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1034" name="ColdPrecipitation" fullname="Covenant.Climate.Tests.ClimateTests.ColdPrecipitation" methodname="ColdPrecipitation" classname="Covenant.Climate.Tests.ClimateTests" runstate="Runnable" seed="51880969" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.004395" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1032" name="Deterministic" fullname="Covenant.Climate.Tests.ClimateTests.Deterministic" methodname="Deterministic" classname="Covenant.Climate.Tests.ClimateTests" runstate="Runnable" seed="565391641" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000523" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1033" name="DryRegion" fullname="Covenant.Climate.Tests.ClimateTests.DryRegion" methodname="DryRegion" classname="Covenant.Climate.Tests.ClimateTests" runstate="Runnable" seed="2098580641" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000526" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1035" name="SeasonProgresses" fullname="Covenant.Climate.Tests.ClimateTests.SeasonProgresses" methodname="SeasonProgresses" classname="Covenant.Climate.Tests.ClimateTests" runstate="Runnable" seed="1611715448" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000475" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+    <test-suite type="Assembly" id="1048" name="Covenant.Combat.Tests.dll" fullname="C:/Users/kazuy/rise-of-the-covenant/Library/ScriptAssemblies/Covenant.Combat.Tests.dll" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.008557" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="35796" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1049" name="Covenant" fullname="Covenant" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.008295" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1050" name="Combat" fullname="Covenant.Combat" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.008171" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1051" name="Tests" fullname="Covenant.Combat.Tests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.007995" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1040" name="CombatDecisionTests" fullname="Covenant.Combat.Tests.CombatDecisionTests" classname="Covenant.Combat.Tests.CombatDecisionTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.001882" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1041" name="CorneredFrightenedCombatantSurrenders" fullname="Covenant.Combat.Tests.CombatDecisionTests.CorneredFrightenedCombatantSurrenders" methodname="CorneredFrightenedCombatantSurrenders" classname="Covenant.Combat.Tests.CombatDecisionTests" runstate="Runnable" seed="1301431086" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000496" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1043" name="ExhaustedCombatantDefends" fullname="Covenant.Combat.Tests.CombatDecisionTests.ExhaustedCombatantDefends" methodname="ExhaustedCombatantDefends" classname="Covenant.Combat.Tests.CombatDecisionTests" runstate="Runnable" seed="1438728875" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000207" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1042" name="ThreatenedAllyCanTriggerProtection" fullname="Covenant.Combat.Tests.CombatDecisionTests.ThreatenedAllyCanTriggerProtection" methodname="ThreatenedAllyCanTriggerProtection" classname="Covenant.Combat.Tests.CombatDecisionTests" runstate="Runnable" seed="1391347591" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000172" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1044" name="FerocityTests" fullname="Covenant.Combat.Tests.FerocityTests" classname="Covenant.Combat.Tests.FerocityTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.005759" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1045" name="AngerRaisesDamageAndSpread" fullname="Covenant.Combat.Tests.FerocityTests.AngerRaisesDamageAndSpread" methodname="AngerRaisesDamageAndSpread" classname="Covenant.Combat.Tests.FerocityTests" runstate="Runnable" seed="1541401771" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.004077" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1047" name="CalmAttackIsUnmodified" fullname="Covenant.Combat.Tests.FerocityTests.CalmAttackIsUnmodified" methodname="CalmAttackIsUnmodified" classname="Covenant.Combat.Tests.FerocityTests" runstate="Runnable" seed="1962267680" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000271" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1046" name="DisciplinePreservesPrecision" fullname="Covenant.Combat.Tests.FerocityTests.DisciplinePreservesPrecision" methodname="DisciplinePreservesPrecision" classname="Covenant.Combat.Tests.FerocityTests" runstate="Runnable" seed="1167504064" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000456" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+    <test-suite type="Assembly" id="1057" name="Covenant.Core.Tests.dll" fullname="C:/Users/kazuy/rise-of-the-covenant/Library/ScriptAssemblies/Covenant.Core.Tests.dll" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.003183" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="35796" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1058" name="Covenant" fullname="Covenant" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.002957" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1059" name="Core" fullname="Covenant.Core" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.002843" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1060" name="Tests" fullname="Covenant.Core.Tests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.002700" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1052" name="GameModesTests" fullname="Covenant.Core.Tests.GameModesTests" classname="Covenant.Core.Tests.GameModesTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.002498" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1053" name="BootCannotSkipMenu" fullname="Covenant.Core.Tests.GameModesTests.BootCannotSkipMenu" methodname="BootCannotSkipMenu" classname="Covenant.Core.Tests.GameModesTests" runstate="Runnable" seed="2108658169" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000545" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1056" name="ConversationAllowsMovementAndCombat" fullname="Covenant.Core.Tests.GameModesTests.ConversationAllowsMovementAndCombat" methodname="ConversationAllowsMovementAndCombat" classname="Covenant.Core.Tests.GameModesTests" runstate="Runnable" seed="385919138" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000309" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1054" name="NewGamePath" fullname="Covenant.Core.Tests.GameModesTests.NewGamePath" methodname="NewGamePath" classname="Covenant.Core.Tests.GameModesTests" runstate="Runnable" seed="133056266" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000282" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1055" name="PauseRestoresCombat" fullname="Covenant.Core.Tests.GameModesTests.PauseRestoresCombat" methodname="PauseRestoresCombat" classname="Covenant.Core.Tests.GameModesTests" runstate="Runnable" seed="2044808824" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000302" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+    <test-suite type="Assembly" id="1063" name="Covenant.Factions.Tests.dll" fullname="C:/Users/kazuy/rise-of-the-covenant/Library/ScriptAssemblies/Covenant.Factions.Tests.dll" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.002522" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="35796" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1064" name="Covenant" fullname="Covenant" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.002282" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1065" name="Factions" fullname="Covenant.Factions" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.002160" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1066" name="Tests" fullname="Covenant.Factions.Tests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.002011" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1061" name="FactionTests" fullname="Covenant.Factions.Tests.FactionTests" classname="Covenant.Factions.Tests.FactionTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.001811" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1062" name="NeutralWithoutDirector" fullname="Covenant.Factions.Tests.FactionTests.NeutralWithoutDirector" methodname="NeutralWithoutDirector" classname="Covenant.Factions.Tests.FactionTests" runstate="Runnable" seed="1871577604" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000991" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+    <test-suite type="Assembly" id="1074" name="Covenant.Inventory.Tests.dll" fullname="C:/Users/kazuy/rise-of-the-covenant/Library/ScriptAssemblies/Covenant.Inventory.Tests.dll" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.015086" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="35796" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1075" name="Covenant" fullname="Covenant" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.014728" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1076" name="Inventory" fullname="Covenant.Inventory" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.014603" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1077" name="Tests" fullname="Covenant.Inventory.Tests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.014461" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1067" name="InventoryTests" fullname="Covenant.Inventory.Tests.InventoryTests" classname="Covenant.Inventory.Tests.InventoryTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.014245" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1071" name="EquippedWeight" fullname="Covenant.Inventory.Tests.InventoryTests.EquippedWeight" methodname="EquippedWeight" classname="Covenant.Inventory.Tests.InventoryTests" runstate="Runnable" seed="1616652167" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.003984" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1072" name="GoldTransfer" fullname="Covenant.Inventory.Tests.InventoryTests.GoldTransfer" methodname="GoldTransfer" classname="Covenant.Inventory.Tests.InventoryTests" runstate="Runnable" seed="1932244088" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.001972" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1073" name="SnapshotRoundTrip" fullname="Covenant.Inventory.Tests.InventoryTests.SnapshotRoundTrip" methodname="SnapshotRoundTrip" classname="Covenant.Inventory.Tests.InventoryTests" runstate="Runnable" seed="867761141" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.002882" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1068" name="StackLimits" fullname="Covenant.Inventory.Tests.InventoryTests.StackLimits" methodname="StackLimits" classname="Covenant.Inventory.Tests.InventoryTests" runstate="Runnable" seed="1445968783" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.001496" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1069" name="TransferRejectsFullTarget" fullname="Covenant.Inventory.Tests.InventoryTests.TransferRejectsFullTarget" methodname="TransferRejectsFullTarget" classname="Covenant.Inventory.Tests.InventoryTests" runstate="Runnable" seed="1774604626" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.001226" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1070" name="UniqueItem" fullname="Covenant.Inventory.Tests.InventoryTests.UniqueItem" methodname="UniqueItem" classname="Covenant.Inventory.Tests.InventoryTests" runstate="Runnable" seed="1470245075" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.001137" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+    <test-suite type="Assembly" id="1083" name="Covenant.Navigation.Tests.dll" fullname="C:/Users/kazuy/rise-of-the-covenant/Library/ScriptAssemblies/Covenant.Navigation.Tests.dll" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.011168" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="35796" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1084" name="Covenant" fullname="Covenant" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.010922" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1085" name="Navigation" fullname="Covenant.Navigation" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.010792" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1086" name="Tests" fullname="Covenant.Navigation.Tests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.010634" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1078" name="WorldMapTests" fullname="Covenant.Navigation.Tests.WorldMapTests" classname="Covenant.Navigation.Tests.WorldMapTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.010435" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1079" name="CheapestRoute" fullname="Covenant.Navigation.Tests.WorldMapTests.CheapestRoute" methodname="CheapestRoute" classname="Covenant.Navigation.Tests.WorldMapTests" runstate="Runnable" seed="141188158" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.005563" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1081" name="DiscoveryPersists" fullname="Covenant.Navigation.Tests.WorldMapTests.DiscoveryPersists" methodname="DiscoveryPersists" classname="Covenant.Navigation.Tests.WorldMapTests" runstate="Runnable" seed="703170951" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.002608" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1080" name="OneWayRespected" fullname="Covenant.Navigation.Tests.WorldMapTests.OneWayRespected" methodname="OneWayRespected" classname="Covenant.Navigation.Tests.WorldMapTests" runstate="Runnable" seed="49565061" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000559" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1082" name="UnknownWaypointRejected" fullname="Covenant.Navigation.Tests.WorldMapTests.UnknownWaypointRejected" methodname="UnknownWaypointRejected" classname="Covenant.Navigation.Tests.WorldMapTests" runstate="Runnable" seed="1525082200" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000493" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+    <test-suite type="Assembly" id="1095" name="Covenant.Performance.Tests.dll" fullname="C:/Users/kazuy/rise-of-the-covenant/Library/ScriptAssemblies/Covenant.Performance.Tests.dll" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.004397" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="35796" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1096" name="Covenant" fullname="Covenant" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.003968" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1097" name="Performance" fullname="Covenant.Performance" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.003837" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1098" name="Tests" fullname="Covenant.Performance.Tests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.003669" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1087" name="BudgetTests" fullname="Covenant.Performance.Tests.BudgetTests" classname="Covenant.Performance.Tests.BudgetTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.001873" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1089" name="LowTierLimitsTokens" fullname="Covenant.Performance.Tests.BudgetTests.LowTierLimitsTokens" methodname="LowTierLimitsTokens" classname="Covenant.Performance.Tests.BudgetTests" runstate="Runnable" seed="240200020" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000763" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1088" name="SlowHighDropsToBalanced" fullname="Covenant.Performance.Tests.BudgetTests.SlowHighDropsToBalanced" methodname="SlowHighDropsToBalanced" classname="Covenant.Performance.Tests.BudgetTests" runstate="Runnable" seed="1373254201" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000330" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1090" name="PerformanceTests" fullname="Covenant.Performance.Tests.PerformanceTests" classname="Covenant.Performance.Tests.PerformanceTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.001500" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1093" name="LowBatteryForcesLow" fullname="Covenant.Performance.Tests.PerformanceTests.LowBatteryForcesLow" methodname="LowBatteryForcesLow" classname="Covenant.Performance.Tests.PerformanceTests" runstate="Runnable" seed="1481265998" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000175" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1091" name="MemoryPressureForcesLow" fullname="Covenant.Performance.Tests.PerformanceTests.MemoryPressureForcesLow" methodname="MemoryPressureForcesLow" classname="Covenant.Performance.Tests.PerformanceTests" runstate="Runnable" seed="90320080" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000137" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1092" name="ThermalPressureForcesLow" fullname="Covenant.Performance.Tests.PerformanceTests.ThermalPressureForcesLow" methodname="ThermalPressureForcesLow" classname="Covenant.Performance.Tests.PerformanceTests" runstate="Runnable" seed="1950363273" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000129" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1094" name="UnknownBatteryIsNotEmpty" fullname="Covenant.Performance.Tests.PerformanceTests.UnknownBatteryIsNotEmpty" methodname="UnknownBatteryIsNotEmpty" classname="Covenant.Performance.Tests.PerformanceTests" runstate="Runnable" seed="1470921864" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000130" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+    <test-suite type="Assembly" id="1104" name="Covenant.Persistence.Tests.dll" fullname="C:/Users/kazuy/rise-of-the-covenant/Library/ScriptAssemblies/Covenant.Persistence.Tests.dll" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.059472" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="35796" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1105" name="Covenant" fullname="Covenant" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.059304" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1106" name="Persistence" fullname="Covenant.Persistence" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.059170" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1107" name="Tests" fullname="Covenant.Persistence.Tests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.059015" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1099" name="SaveStorageTests" fullname="Covenant.Persistence.Tests.SaveStorageTests" classname="Covenant.Persistence.Tests.SaveStorageTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.058820" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1101" name="CorruptPrimaryRecoversBackup" fullname="Covenant.Persistence.Tests.SaveStorageTests.CorruptPrimaryRecoversBackup" methodname="CorruptPrimaryRecoversBackup" classname="Covenant.Persistence.Tests.SaveStorageTests" runstate="Runnable" seed="1261722238" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.042622" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1102" name="RejectTraversal" fullname="Covenant.Persistence.Tests.SaveStorageTests.RejectTraversal" methodname="RejectTraversal" classname="Covenant.Persistence.Tests.SaveStorageTests" runstate="Runnable" seed="1112001533" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.003257" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1100" name="RoundTrip" fullname="Covenant.Persistence.Tests.SaveStorageTests.RoundTrip" methodname="RoundTrip" classname="Covenant.Persistence.Tests.SaveStorageTests" runstate="Runnable" seed="1056776442" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.010128" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1103" name="UpgradeVersion" fullname="Covenant.Persistence.Tests.SaveStorageTests.UpgradeVersion" methodname="UpgradeVersion" classname="Covenant.Persistence.Tests.SaveStorageTests" runstate="Runnable" seed="1148042162" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.001488" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+    <test-suite type="Assembly" id="1111" name="Covenant.Quests.Tests.dll" fullname="C:/Users/kazuy/rise-of-the-covenant/Library/ScriptAssemblies/Covenant.Quests.Tests.dll" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.007726" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="35796" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1112" name="Covenant" fullname="Covenant" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.007298" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1113" name="Quests" fullname="Covenant.Quests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.007079" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1114" name="Tests" fullname="Covenant.Quests.Tests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.006823" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1108" name="QuestJournalTests" fullname="Covenant.Quests.Tests.QuestJournalTests" classname="Covenant.Quests.Tests.QuestJournalTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.006639" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1110" name="DeadlinePersists" fullname="Covenant.Quests.Tests.QuestJournalTests.DeadlinePersists" methodname="DeadlinePersists" classname="Covenant.Quests.Tests.QuestJournalTests" runstate="Runnable" seed="196095183" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.004931" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1109" name="DuplicateEventsDoNotAdvance" fullname="Covenant.Quests.Tests.QuestJournalTests.DuplicateEventsDoNotAdvance" methodname="DuplicateEventsDoNotAdvance" classname="Covenant.Quests.Tests.QuestJournalTests" runstate="Runnable" seed="1147986838" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000833" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+    <test-suite type="Assembly" id="1121" name="Covenant.Spawning.Tests.dll" fullname="C:/Users/kazuy/rise-of-the-covenant/Library/ScriptAssemblies/Covenant.Spawning.Tests.dll" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.006496" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="35796" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1122" name="Covenant" fullname="Covenant" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.006139" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1123" name="Spawning" fullname="Covenant.Spawning" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.006003" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1124" name="Tests" fullname="Covenant.Spawning.Tests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.005838" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1115" name="SpawnRegistryTests" fullname="Covenant.Spawning.Tests.SpawnRegistryTests" classname="Covenant.Spawning.Tests.SpawnRegistryTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.005630" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1117" name="NeverRespawns" fullname="Covenant.Spawning.Tests.SpawnRegistryTests.NeverRespawns" methodname="NeverRespawns" classname="Covenant.Spawning.Tests.SpawnRegistryTests" runstate="Runnable" seed="77902610" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.001620" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1116" name="PendingLootSurvivesSnapshotAndClearsOnConsumption" fullname="Covenant.Spawning.Tests.SpawnRegistryTests.PendingLootSurvivesSnapshotAndClearsOnConsumption" methodname="PendingLootSurvivesSnapshotAndClearsOnConsumption" classname="Covenant.Spawning.Tests.SpawnRegistryTests" runstate="Runnable" seed="1127672717" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.001343" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1120" name="SnapshotRetainsConsumption" fullname="Covenant.Spawning.Tests.SpawnRegistryTests.SnapshotRetainsConsumption" methodname="SnapshotRetainsConsumption" classname="Covenant.Spawning.Tests.SpawnRegistryTests" runstate="Runnable" seed="36355897" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000380" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1118" name="TimedRespawn" fullname="Covenant.Spawning.Tests.SpawnRegistryTests.TimedRespawn" methodname="TimedRespawn" classname="Covenant.Spawning.Tests.SpawnRegistryTests" runstate="Runnable" seed="1538071468" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000687" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1119" name="UniqueDefinition" fullname="Covenant.Spawning.Tests.SpawnRegistryTests.UniqueDefinition" methodname="UniqueDefinition" classname="Covenant.Spawning.Tests.SpawnRegistryTests" runstate="Runnable" seed="1742659778" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000370" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+    <test-suite type="Assembly" id="1135" name="Covenant.Streaming.Tests.dll" fullname="C:/Users/kazuy/rise-of-the-covenant/Library/ScriptAssemblies/Covenant.Streaming.Tests.dll" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.004587" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="35796" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1136" name="Covenant" fullname="Covenant" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.004338" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1137" name="Streaming" fullname="Covenant.Streaming" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.004215" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1138" name="Tests" fullname="Covenant.Streaming.Tests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.004063" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1125" name="RegionalLifecycleTests" fullname="Covenant.Streaming.Tests.RegionalLifecycleTests" classname="Covenant.Streaming.Tests.RegionalLifecycleTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.001947" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1127" name="AbstractNeedsAdvanceOnce" fullname="Covenant.Streaming.Tests.RegionalLifecycleTests.AbstractNeedsAdvanceOnce" methodname="AbstractNeedsAdvanceOnce" classname="Covenant.Streaming.Tests.RegionalLifecycleTests" runstate="Runnable" seed="1671045943" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000532" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1126" name="PredictionApproachesRegion" fullname="Covenant.Streaming.Tests.RegionalLifecycleTests.PredictionApproachesRegion" methodname="PredictionApproachesRegion" classname="Covenant.Streaming.Tests.RegionalLifecycleTests" runstate="Runnable" seed="815497282" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000680" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1128" name="SimulationDistanceTests" fullname="Covenant.Streaming.Tests.SimulationDistanceTests" classname="Covenant.Streaming.Tests.SimulationDistanceTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.001875" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-suite type="ParameterizedMethod" id="1134" name="Classifies" fullname="Covenant.Streaming.Tests.SimulationDistanceTests.Classifies" classname="Covenant.Streaming.Tests.SimulationDistanceTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.001492" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties />
+                <test-case id="1129" name="Classifies(0,Full)" fullname="Covenant.Streaming.Tests.SimulationDistanceTests.Classifies(0,Full)" methodname="Classifies" classname="Covenant.Streaming.Tests.SimulationDistanceTests" runstate="Runnable" seed="631601426" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000371" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1130" name="Classifies(30,Full)" fullname="Covenant.Streaming.Tests.SimulationDistanceTests.Classifies(30,Full)" methodname="Classifies" classname="Covenant.Streaming.Tests.SimulationDistanceTests" runstate="Runnable" seed="873514369" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000110" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1131" name="Classifies(31,Reduced)" fullname="Covenant.Streaming.Tests.SimulationDistanceTests.Classifies(31,Reduced)" methodname="Classifies" classname="Covenant.Streaming.Tests.SimulationDistanceTests" runstate="Runnable" seed="18715478" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000093" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1132" name="Classifies(100,Reduced)" fullname="Covenant.Streaming.Tests.SimulationDistanceTests.Classifies(100,Reduced)" methodname="Classifies" classname="Covenant.Streaming.Tests.SimulationDistanceTests" runstate="Runnable" seed="108738825" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000087" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1133" name="Classifies(101,Abstract)" fullname="Covenant.Streaming.Tests.SimulationDistanceTests.Classifies(101,Abstract)" methodname="Classifies" classname="Covenant.Streaming.Tests.SimulationDistanceTests" runstate="Runnable" seed="573834977" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000092" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+    <test-suite type="Assembly" id="1142" name="Covenant.Tests.dll" fullname="C:/Users/kazuy/rise-of-the-covenant/Library/ScriptAssemblies/Covenant.Tests.dll" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.147210" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="35796" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1143" name="Covenant" fullname="Covenant" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.147003" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1144" name="Tests" fullname="Covenant.Tests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.146818" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1139" name="MemoryTests" fullname="Covenant.Tests.MemoryTests" classname="Covenant.Tests.MemoryTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.146609" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1140" name="KnowledgeRequiresProvenance" fullname="Covenant.Tests.MemoryTests.KnowledgeRequiresProvenance" methodname="KnowledgeRequiresProvenance" classname="Covenant.Tests.MemoryTests" runstate="Runnable" seed="2107319100" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.006235" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1141" name="WorldSaveRoundTrips" fullname="Covenant.Tests.MemoryTests.WorldSaveRoundTrips" methodname="WorldSaveRoundTrips" classname="Covenant.Tests.MemoryTests" runstate="Runnable" seed="2109628160" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.139471" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+    <test-suite type="Assembly" id="1149" name="Covenant.UI.Tests.dll" fullname="C:/Users/kazuy/rise-of-the-covenant/Library/ScriptAssemblies/Covenant.UI.Tests.dll" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.004016" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="35796" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1150" name="Covenant" fullname="Covenant" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.003264" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1151" name="UI" fullname="Covenant.UI" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.003051" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1152" name="Tests" fullname="Covenant.UI.Tests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.002821" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1145" name="MenuNavigationTests" fullname="Covenant.UI.Tests.MenuNavigationTests" classname="Covenant.UI.Tests.MenuNavigationTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.002560" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1146" name="MainCannotOpenInventory" fullname="Covenant.UI.Tests.MenuNavigationTests.MainCannotOpenInventory" methodname="MainCannotOpenInventory" classname="Covenant.UI.Tests.MenuNavigationTests" runstate="Runnable" seed="444036249" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000581" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1147" name="PauseBackReturnsToPause" fullname="Covenant.UI.Tests.MenuNavigationTests.PauseBackReturnsToPause" methodname="PauseBackReturnsToPause" classname="Covenant.UI.Tests.MenuNavigationTests" runstate="Runnable" seed="166830313" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000333" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1148" name="SettingsAvailableFromBothRoots" fullname="Covenant.UI.Tests.MenuNavigationTests.SettingsAvailableFromBothRoots" methodname="SettingsAvailableFromBothRoots" classname="Covenant.UI.Tests.MenuNavigationTests" runstate="Runnable" seed="2088205773" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000251" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+    <test-suite type="Assembly" id="1159" name="Covenant.Weathering.Tests.dll" fullname="C:/Users/kazuy/rise-of-the-covenant/Library/ScriptAssemblies/Covenant.Weathering.Tests.dll" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.238522" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="35796" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestFixture" id="1153" name="WorldWearTests" fullname="WorldWearTests" classname="WorldWearTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.238184" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1158" name="BuildingShaderHasOriginalMaterialChannels" fullname="WorldWearTests.BuildingShaderHasOriginalMaterialChannels" methodname="BuildingShaderHasOriginalMaterialChannels" classname="WorldWearTests" runstate="Runnable" seed="456170698" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.233956" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1157" name="FixedWorldCellSeedsAndRegionalWear" fullname="WorldWearTests.FixedWorldCellSeedsAndRegionalWear" methodname="FixedWorldCellSeedsAndRegionalWear" classname="WorldWearTests" runstate="Runnable" seed="1702889242" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.001372" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1154" name="HeavyAtmosphereOnlyAtHighTier" fullname="WorldWearTests.HeavyAtmosphereOnlyAtHighTier" methodname="HeavyAtmosphereOnlyAtHighTier" classname="WorldWearTests" runstate="Runnable" seed="802920000" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000600" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1155" name="PerformancePressureAndQualityCapWin" fullname="WorldWearTests.PerformancePressureAndQualityCapWin" methodname="PerformancePressureAndQualityCapWin" classname="WorldWearTests" runstate="Runnable" seed="1251738766" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000219" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1156" name="RainAndWetnessSuppressAirborneDebris" fullname="WorldWearTests.RainAndWetnessSuppressAirborneDebris" methodname="RainAndWetnessSuppressAirborneDebris" classname="WorldWearTests" runstate="Runnable" seed="451439731" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000430" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+    </test-suite>
+    <test-suite type="Assembly" id="1163" name="Gilzoide.SqliteNet.Tests.Editor.dll" fullname="C:/Users/kazuy/rise-of-the-covenant/Library/ScriptAssemblies/Gilzoide.SqliteNet.Tests.Editor.dll" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.019521" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="35796" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1164" name="Gilzoide" fullname="Gilzoide" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.019205" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1165" name="SqliteNet" fullname="Gilzoide.SqliteNet" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.019065" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1166" name="Tests" fullname="Gilzoide.SqliteNet.Tests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.018951" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestSuite" id="1167" name="Editor" fullname="Gilzoide.SqliteNet.Tests.Editor" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.018807" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-suite type="TestFixture" id="1160" name="TestSerialization" fullname="Gilzoide.SqliteNet.Tests.Editor.TestSerialization" classname="Gilzoide.SqliteNet.Tests.Editor.TestSerialization" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.018658" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties />
+                <test-suite type="ParameterizedMethod" id="1162" name="TestSQLiteSerialization" fullname="Gilzoide.SqliteNet.Tests.Editor.TestSerialization.TestSQLiteSerialization" classname="Gilzoide.SqliteNet.Tests.Editor.TestSerialization" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.018231" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+                  <properties />
+                  <test-case id="1161" name="TestSQLiteSerialization(100)" fullname="Gilzoide.SqliteNet.Tests.Editor.TestSerialization.TestSQLiteSerialization(100)" methodname="TestSQLiteSerialization" classname="Gilzoide.SqliteNet.Tests.Editor.TestSerialization" runstate="Runnable" seed="556036815" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.017892" asserts="0">
+                    <properties>
+                      <property name="retryIteration" value="0" />
+                      <property name="repeatIteration" value="0" />
+                    </properties>
+                  </test-case>
+                </test-suite>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+    <test-suite type="Assembly" id="1170" name="Unity.Addressables.DocExampleCode.Editor.Tests.dll" fullname="C:/Users/kazuy/rise-of-the-covenant/Library/ScriptAssemblies/Unity.Addressables.DocExampleCode.Editor.Tests.dll" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.001321" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="35796" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1171" name="AddressableAssets" fullname="AddressableAssets" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.001061" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1172" name="DocExampleCode" fullname="AddressableAssets.DocExampleCode" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000906" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1168" name="TestStub" fullname="AddressableAssets.DocExampleCode.TestStub" classname="AddressableAssets.DocExampleCode.TestStub" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000745" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1169" name="RequiredTest" fullname="AddressableAssets.DocExampleCode.TestStub.RequiredTest" methodname="RequiredTest" classname="AddressableAssets.DocExampleCode.TestStub" runstate="Runnable" seed="876848995" result="Passed" start-time="2026-12-23 08:50:43Z" end-time="2026-12-23 08:50:43Z" duration="0.000138" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Saving results to: C:/Users/kazuy/AppData/LocalLow/DefaultCompany/rise-of-the-covenant\TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>
