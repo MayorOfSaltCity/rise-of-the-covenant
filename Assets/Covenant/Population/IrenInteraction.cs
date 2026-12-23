@@ -83,7 +83,7 @@ public sealed class IrenInteraction : MonoBehaviour
     void Open(string kind)
     {
         if(!Reach(target)){status="Move closer to a resident.";return;}
-        if(kind=="Talk"&&streamer?.Social?.Busy(target.Sheet.StableId)==true){status="They are already talking to someone.";return;}
+        
         if(kind=="Trade"&&!Merchant(target)){status="This resident is not a merchant.";return;}
         partner=target;turns=0;panel=kind;PlayerInteractionState.PanelOpen=true;status="";input="";reply="";session=new ConversationSession();
         if(kind=="Talk")Speak("Hello.");
@@ -133,7 +133,7 @@ public sealed class IrenInteraction : MonoBehaviour
             if(!token.IsCancellationRequested&&Reach(partner))
             {
                 if(response.Silence){streamer.Conversations.Refused(npc.Id,"CH001",Now);status=npc.DisplayName+" ends the conversation.";Close();}
-                else reply=response.Text;
+                else {reply=response.Text;if(response.PositiveWeight.HasValue&&response.NegativeWeight.HasValue&&response.PositiveWeight.Value>0&&response.NegativeWeight.Value>0&&Mathf.Abs(response.PositiveWeight.Value-response.NegativeWeight.Value)<=.1f&&npc.Personality.Aggression<.65f){streamer.Conversations.ResolveDisagreement(host.World,npc,"CH001",Now,response.PositiveWeight.Value,response.NegativeWeight.Value);status=npc.DisplayName+": "+reply;Close();}}
             }
         }
         catch(OperationCanceledException){}
