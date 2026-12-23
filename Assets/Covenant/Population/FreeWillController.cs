@@ -78,7 +78,7 @@ public sealed class FreeWillController
     {
         if(s==null||s.People==null||s.People.Length!=people.Count||s.Hour< -1)throw new ArgumentException("Invalid free will snapshot");
         var ids=new HashSet<string>();
-        foreach(var p in s.People)if(p==null||!people.ContainsKey(p.Id)||!ids.Add(p.Id)||!Enum.IsDefined(typeof(Intent),p.Action)||(p.Opponent!=null&&p.Opponent!=""&&!people.ContainsKey(p.Opponent)))throw new ArgumentException("Invalid free will person");
+        foreach(var p in s.People)if(p==null||!people.ContainsKey(p.Id)||!ids.Add(p.Id)||!Enum.IsDefined(typeof(Intent),p.Action)||(p.Opponent!=null&&p.Opponent!=""&&p.Opponent!="CH001"&&!people.ContainsKey(p.Opponent)))throw new ArgumentException("Invalid free will person");
     }
     public void Restore(Snapshot s){Validate(s);hour=s.Hour;foreach(var p in s.People)people[p.Id]=Clone(p);}
 }
