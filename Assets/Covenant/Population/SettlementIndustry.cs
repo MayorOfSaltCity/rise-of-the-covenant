@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Covenant.Industry;
 using Covenant.Construction;
+using Covenant.Inventory;
 using UnityEngine;
 
 /// <summary>Settlement-owned industry, independent of camera visibility and player progress.
@@ -12,13 +13,13 @@ public sealed class SettlementIndustry
     [Serializable] public sealed class Town
     {
         public string Id;public Stock Store=new Stock();
-        public long FoodShortfall,WaterShortfall,SlagDisposed; public long LastRationDay=-1;
+        public long FoodShortfall,WaterShortfall,SlagDisposed,TreasuryGold; public long LastRationDay=-1;
     }
     [Serializable] public sealed class Experience
     {public string Resident;public RecipeId Recipe;public int Hours;}
     [Serializable] public sealed class Snapshot
     {
-        public long Hour=-1,NextCargo;
+        public long Hour=-1,NextCargo;public int MarketVersion;
         public Town[] Towns=Array.Empty<Town>();public Facility[] Facilities=Array.Empty<Facility>();
         public HearthspireFabric.State Fabric;
         public Cargo[] Cargo=Array.Empty<Cargo>();public Experience[] Skills=Array.Empty<Experience>();
@@ -139,7 +140,7 @@ public sealed class SettlementIndustry
         hour=-1;nextCargo=0;Fabric?.Reset();towns.Clear();facilities.Clear();cargo.Clear();skills.Clear();assignments.Clear();used.Clear();requests.Clear();goals.Clear();
         foreach(var id in sites.Keys)
         {
-            var town=new Town{Id=id};towns.Add(id,town);
+            var town=new Town{Id=id,TreasuryGold=OpeningGold(id)};towns.Add(id,town);
             // Explicit finite opening raw inventories. No manufactured construction goods or recurring freebies.
             if(stations.ContainsKey(id+":bench"))town.Store.Add(Good.Logs,60);
             if(stations.ContainsKey(id+":forge")){town.Store.Add(Good.Clay,48);town.Store.Add(Good.Charcoal,24);}
@@ -150,8 +151,66 @@ public sealed class SettlementIndustry
             facilities.Add(station.Id,new Facility{Id=station.Id,Town=station.Town,Deposit=station.Deposit,
                 InitialDeposit=station.Deposit,Allowed=(RecipeId[])station.Recipes.Clone()});
     }
+    long OpeningGold(string id)=>Math.Max(20,roster.Sheets.Count(s=>s.Settlement==id)*12L);
+    public bool HasMarket(string town)=>town!=null&&towns.ContainsKey(town);
+    public long TreasuryAt(string town)=>HasMarket(town)?towns[town].TreasuryGold:0;
+    public static string ItemId(Good good)=>"industry:"+good;
+    public static int BasePrice(Good good)
+    {
+        switch(good){case Good.Food:case Good.Water:case Good.Grain:case Good.Logs:case Good.RoughStone:case Good.Clay:case Good.Sand:return 3;
+        case Good.Timber:case Good.Masonry:case Good.Slate:case Good.Mortar:case Good.Fish:case Good.Charcoal:case Good.Fiber:return 5;
+        case Good.Gilt:case Good.GoldOre:return 16;case Good.Iron:case Good.Bronze:case Good.Glass:case Good.Marble:return 9;
+        default:return 6;}
+    }
+    int Reserve(string town,Good good)
+    {
+        int reserve=Requested(town,good);
+        if(good==Good.Food||good==Good.Water)reserve=Math.Max(reserve,roster.Sheets.Count(s=>s.Settlement==town&&!roster.IsDead(s.StableId)));
+        if(good==Good.Iron||good==Good.Timber)reserve=Math.Max(reserve,facilities.Values.Count(f=>f.Town==town&&f.Condition<60)+2);
+        return reserve;
+    }
+    public int MarketAvailable(string town,Good good)=>HasMarket(town)?Math.Max(0,towns[town].Store.Get(good)-Reserve(town,good)):0;
+    public bool NeedsSupply(string town,Good good)=>HasMarket(town)&&towns[town].Store.Get(good)<Math.Max(6,Reserve(town,good));
+    public int Quote(string town,Good good,bool buying)
+    {
+        if(!HasMarket(town)||good==Good.Count||good==Good.Slag)return 0;
+        int basis=BasePrice(good),quantity=towns[town].Store.Get(good);
+        int scarcity=quantity<Math.Max(6,Reserve(town,good))?2:quantity>60?-1:0;
+        return Math.Max(1,basis+scarcity+(buying?2:-1));
+    }
+    // The storefront is the settlement's actual stock and finite cashbox. Nothing spawns on opening a shop.
+    public bool Exchange(string town,Good good,InventoryModel player,bool buying)
+    {
+        if(player==null||!HasMarket(town)||(int)good<0||(int)good>=(int)Good.Count||good==Good.Slag)return false;
+        var t=towns[town];string item=ItemId(good);int price=Quote(town,good,buying);
+        if(buying)
+        {
+            if(MarketAvailable(town,good)<1||player.Gold<price||!player.CanAdd(item,1)||t.TreasuryGold>long.MaxValue-price)return false;
+            if(!t.Store.Take(good,1))return false;
+            if(!player.Debit(price)){t.Store.Add(good,1);return false;}
+            if(!player.Add(item,1)){player.Credit(price);t.Store.Add(good,1);return false;}
+            t.TreasuryGold+=price;return true;
+        }
+        if(t.TreasuryGold<price||player.Quantity(item)<1||player.Gold>long.MaxValue-price||t.Store.Total>=Stock.Capacity)return false;
+        if(!player.Remove(item,1))return false;
+        if(!t.Store.Add(good,1)){player.Add(item,1);return false;}
+        if(!player.Credit(price)){t.Store.Take(good,1);player.Add(item,1);return false;}
+        t.TreasuryGold-=price;return true;
+    }
+    public bool FulfilSupply(string town,Good good,int quantity,long reward,InventoryModel player,Func<bool> commit)
+    {
+        if(!HasMarket(town)||player==null||commit==null||quantity<=0||reward<0||(int)good>=(int)Good.Count||(int)good<0)return false;
+        var t=towns[town];var id=ItemId(good);
+        if(t.TreasuryGold<reward||player.Quantity(id)<quantity||t.Store.Total+quantity>Stock.Capacity)return false;
+        if(!player.Remove(id,quantity))return false;
+        if(!t.Store.Add(good,quantity)){player.Add(id,quantity);return false;}
+        t.TreasuryGold-=reward;
+        bool success=false;
+        try{success=commit();return success;}
+        finally{if(!success){t.TreasuryGold+=reward;t.Store.Take(good,quantity);player.Add(id,quantity);}}
+    }
     static bool WorkHour(long h)=>h%24>=7&&h%24<10||h%24>=11&&h%24<13||h%24>=14&&h%24<18;
-    bool Duty(string id)=>!roster.IsDead(id)&&will.Get(id)?.Action==FreeWillController.Intent.Duty;
+    bool Duty(string id)=>!roster.IsDead(id)&&will.Get(id)?.Action==FreeWillController.Intent.Duty&&(!bodies.TryGetValue(id,out var body)||body.GetComponent<NpcConversationEndpoint>()?.Talking!=true);
     bool CarrierRole(PopulationOccupation role)=>role==PopulationOccupation.Merchant||role==PopulationOccupation.Courier||
         role==PopulationOccupation.DockWorker||role==PopulationOccupation.Miner||role==PopulationOccupation.Smith||
         role==PopulationOccupation.Repairer||role==PopulationOccupation.Farmer||role==PopulationOccupation.Engineer;
@@ -171,7 +230,7 @@ public sealed class SettlementIndustry
         if(rs.Length>0){var b=rs[0].bounds;foreach(var r in rs)b.Encapsulate(r.bounds);radius=Mathf.Clamp(Mathf.Max(b.extents.x,b.extents.z)+2,4,18);}
         point=anchor.position+dir.normalized*radius;return true;
     }
-    public bool BusyThisHour(string id)=>used.Contains(id)||IsCarrier(id);
+    public bool BusyThisHour(string id)=>used.Contains(id)||IsCarrier(id)||(bodies.TryGetValue(id,out var body)&&body.GetComponent<NpcConversationEndpoint>()?.Talking==true);
     public bool TryGetWorksite(string id,out Vector3 point,out Vector3 target)
     {
         point=target=default;
@@ -482,7 +541,7 @@ public sealed class SettlementIndustry
             " incoming="+cargo.Count(c=>c.Destination==town&&!c.Returning);
     }
     public int QuantityAt(string town,Good good)=>towns.TryGetValue(town,out var t)?t.Store.Get(good):0;
-    public Snapshot Capture()=>new Snapshot{Hour=hour,NextCargo=nextCargo,Fabric=Fabric?.Capture(),Towns=towns.Values.OrderBy(t=>t.Id,StringComparer.Ordinal).ToArray(),
+    public Snapshot Capture()=>new Snapshot{Hour=hour,NextCargo=nextCargo,MarketVersion=1,Fabric=Fabric?.Capture(),Towns=towns.Values.OrderBy(t=>t.Id,StringComparer.Ordinal).ToArray(),
         Facilities=facilities.Values.OrderBy(f=>f.Id,StringComparer.Ordinal).ToArray(),Cargo=cargo.ToArray(),
         Skills=skills.Values.OrderBy(x=>x.Resident,StringComparer.Ordinal).ThenBy(x=>x.Recipe).ToArray()};
     public void Validate(Snapshot snapshot)
@@ -495,7 +554,7 @@ public sealed class SettlementIndustry
         {
             if(town==null||town.Id==null||!sites.ContainsKey(town.Id)||!seen.Add(town.Id)||town.Store==null)throw new ArgumentException("Invalid industry town");
             town.Store.Validate();
-            if(town.FoodShortfall<0||town.WaterShortfall<0||town.SlagDisposed<0||town.LastRationDay< -1)throw new ArgumentException("Invalid ration ledger");
+            if(town.FoodShortfall<0||town.WaterShortfall<0||town.SlagDisposed<0||town.TreasuryGold<0||town.LastRationDay< -1)throw new ArgumentException("Invalid ration ledger");
         }
         seen.Clear();
         foreach(var facility in snapshot.Facilities)
@@ -530,7 +589,7 @@ public sealed class SettlementIndustry
         if(snapshot!=null)
         {
             hour=snapshot.Hour;nextCargo=snapshot.NextCargo;towns.Clear();
-            foreach(var t in snapshot.Towns){t.Store.Expand();towns.Add(t.Id,t);}
+            foreach(var t in snapshot.Towns){t.Store.Expand();if(snapshot.MarketVersion==0)t.TreasuryGold=OpeningGold(t.Id);towns.Add(t.Id,t);}
             foreach(var f in snapshot.Facilities)
             {
                 var station=stations[f.Id];int consumed=f.InitialDeposit-f.Deposit;

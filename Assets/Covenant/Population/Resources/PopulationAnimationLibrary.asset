@@ -59,3 +59,5 @@ MonoBehaviour:
   plow: {fileID: 919132149155446097, guid: 89c45ff7c61674541821ae4c85755161, type: 3}
   rod: {fileID: 919132149155446097, guid: f43d369ad5506ed44b3a0ce431e68f06, type: 3}
   basket: {fileID: 919132149155446097, guid: dd926c5593e86fe468b5c00ce4d1456f, type: 3}
+  lightAttack: {fileID: 7400000, guid: b0d3788de80167f49b9b5ecc4c364e73, type: 2}
+  heavyAttack: {fileID: 7400000, guid: 026b2e9b45206004ebf8b32338975214, type: 2}

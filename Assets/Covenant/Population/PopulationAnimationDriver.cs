@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Playables;
 
-public enum PopulationMotionTask { None, Observe, Speak, Listen, Hold, Gather, GroundRepair, Mining, Plowing, Fishing }
+public enum PopulationMotionTask { None, Observe, Speak, Listen, Hold, Gather, GroundRepair, Mining, Plowing, Fishing, AttackLight, AttackHeavy }
 
 /// <summary>Humanoid-only playables; the CharacterMotion motor, never a clip, owns displacement.</summary>
 public sealed class PopulationAnimationDriver
@@ -99,6 +99,8 @@ public sealed class PopulationAnimationDriver
         AnimationClip first=null,loop=null,stop=null;GameObject tool=null;
         switch(task)
         {
+            case PopulationMotionTask.AttackLight:first=library.lightAttack;break;
+            case PopulationMotionTask.AttackHeavy:first=library.heavyAttack;break;
             case PopulationMotionTask.Observe:loop=(seed&1)==0?library.look:library.lookAlt;break;
             case PopulationMotionTask.Speak:if(Time.time>=nextSpeech)first=set.talk;break;
             case PopulationMotionTask.Listen:if(Time.time>=nextSpeech)first=library.nod;break;

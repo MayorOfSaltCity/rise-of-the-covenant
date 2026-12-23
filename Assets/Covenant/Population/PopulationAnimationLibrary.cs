@@ -10,6 +10,7 @@ public sealed class PopulationAnimationLibrary : ScriptableObject
         public bool Valid=>idle!=null&&walk!=null&&idle.humanMotion&&walk.humanMotion;
     }
     public ClipSet male, female;
+    public AnimationClip lightAttack,heavyAttack;
     public AnimationClip look, lookAlt, greet, nod, hold, cold;
     public GameObject hammer, pickaxe, plow, rod, basket;
     public ClipSet For(PopulationCharacterSheet sheet)=>sheet.Female?female:male;

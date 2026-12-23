@@ -25,6 +25,7 @@ public sealed class WorldMind
     }
     public WorldMind(MemoryModel? memory=null) => Memory=memory??new();
     public bool IsRegistered(string id)=>npcs.ContainsKey(id);
+    public Relationship[] RelationshipsOf(string id)=>npcs.TryGetValue(id,out var n)?n.Relationships.ToArray():Array.Empty<Relationship>();
  public void Register(string id,PersonalityProfile personality,Relationship[] relationships)
         => npcs.Add(id,(new NpcMind(Memory,id,personality),relationships.ToArray()));
     public void Describe(string witness,MemoryFact fact)

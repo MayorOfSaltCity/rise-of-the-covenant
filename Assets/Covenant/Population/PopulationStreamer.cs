@@ -6,6 +6,7 @@ using Covenant.Characters.Actions;
 using Covenant.Combat;
 using Covenant.Integration;
 using Covenant.Persistence;
+using Covenant.Quests;
 using Covenant.WorldMemory;
 using UnityEngine;
 
@@ -29,6 +30,8 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
     public GovernmentSimulation Government { get; private set; }
     public SettlementConstruction Construction { get; private set; }
     public SettlementIndustry Industry { get; private set; }
+    public RuntimeSupplyContracts Contracts {get;private set;}
+    public WorldMind Mind=>host?.World;
     [ContextMenu("Industry/Commission complete Hearthspire reproduction")]
     void CommissionHearthspire()
     {
@@ -52,6 +55,15 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
 
     void Awake()
     {
+        save=WorldSaveService.Instance;
+        if(save==null)save=new GameObject("Population World Save Service").AddComponent<WorldSaveService>();
+        var authoritative=FindFirstObjectByType<QuestWorldClock>();
+        if(authoritative==null)
+        {
+            var clockRoot=new GameObject("Authoritative world clock");clockRoot.SetActive(false);clockRoot.transform.SetParent(transform,false);
+            authoritative=clockRoot.AddComponent<QuestWorldClock>();authoritative.AdvanceWorld(9*3600);clockRoot.SetActive(true);
+        }
+        authoritative.EnsureRegistered();
         members=GetComponentsInChildren<PopulationMember>(true);
         navigation=gameObject.AddComponent<PopulationNavigation>();
         clock=gameObject.AddComponent<PopulationClock>();
@@ -79,6 +91,16 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         Construction.Completed+=RememberConstruction;
         Industry=new SettlementIndustry(Roster,FreeWill,Construction,navigation,world!=null?world.transform:null,members);
         Construction.IndustryBusy=Industry.BusyThisHour;
+        Contracts=new RuntimeSupplyContracts(Roster,Industry);
+        var journal=QuestJournal.Instance;
+        if(journal==null)
+        {
+            var questRoot=new GameObject("World quests");questRoot.SetActive(false);questRoot.transform.SetParent(transform,false);
+            journal=questRoot.AddComponent<QuestJournal>();journal.ConfigureRuntime(Contracts.Definitions,authoritative);
+            if(QuestEventBridge.Instance==null)questRoot.AddComponent<QuestEventBridge>();
+            questRoot.SetActive(true);
+        }
+        else {journal.ConfigureRuntime(Contracts.Definitions,authoritative);if(QuestEventBridge.Instance==null)journal.gameObject.AddComponent<QuestEventBridge>();}
         foreach(var member in members)
         {
             if(!member.TryGetComponent<NpcIdentity>(out var identity))identity=member.gameObject.AddComponent<NpcIdentity>();
@@ -98,6 +120,8 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             life.SetFreeWill(FreeWill);
             life.SetConstruction(Construction);
             life.SetIndustry(Industry);
+            if(!member.TryGetComponent<NpcConversationEndpoint>(out var endpoint))endpoint=member.gameObject.AddComponent<NpcConversationEndpoint>();
+            endpoint.Configure(this,member);
         }
         Roster.CareerChanged+=RememberCareer;
         Covenant.Inventory.ItemContainer.ProtectedItemTaken+=ReportTheft;
@@ -208,7 +232,13 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
     {
         if(Government==null||attacker==null||victim==null||amount<=0)return;
         var subject=victim.GetComponent<PopulationMember>();
-        if(subject==null||subject.Sheet==null||Roster.OccupationOf(subject.Sheet.StableId)==PopulationOccupation.Bandit)return;
+        if(subject==null||subject.Sheet==null)return;
+        if(attacker.GetComponent<IrenPlayer>()!=null)
+        {
+            if(killed)QuestEventBridge.Instance?.Defeated(subject.Sheet.StableId,subject.Sheet.StableId);
+            else FreeWill.RespondToPlayerAttack(subject.Sheet.StableId,(int)victim.Rank>=(int)CombatRank.Trained);
+        }
+        if(Roster.OccupationOf(subject.Sheet.StableId)==PopulationOccupation.Bandit)return;
         var source=attacker.GetComponent<NpcIdentity>();
         string actor=source?.Id;
         if(string.IsNullOrEmpty(actor)&&(attacker.GetComponentInParent<Covenant.Characters.PlayerMotionInput>()!=null||attacker.CompareTag("Player")))actor="CH001";
@@ -343,5 +373,5 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         reflectedRevision=-1;reflectedGovernment=-1;successionRevision=-1;ReflectAssignments();
     }
 
-    void OnDestroy(){Covenant.Inventory.ItemContainer.ProtectedItemTaken-=ReportTheft;if(members!=null)foreach(var member in members)if(member!=null){var a=member.GetComponent<Combatant>();if(a!=null)a.DamageReceived-=ReportDamage;}if(Roster!=null)Roster.CareerChanged-=RememberCareer;if(save!=null&&Roster!=null)save.Unregister(this);if(Construction!=null){Construction.Completed-=RememberConstruction;Construction.Dispose();}}
+    void OnDestroy(){Covenant.Inventory.ItemContainer.ProtectedItemTaken-=ReportTheft;if(members!=null)foreach(var member in members)if(member!=null){var a=member.GetComponent<Combatant>();if(a!=null)a.DamageReceived-=ReportDamage;}if(Roster!=null)Roster.CareerChanged-=RememberCareer;if(save!=null&&Roster!=null)save.Unregister(this);if(Construction!=null){Construction.Completed-=RememberConstruction;Construction.Dispose();}Contracts?.Dispose();}
 }

@@ -5,7 +5,7 @@ namespace Covenant.Core {
   public static GameLifecycle Instance {get;private set;}
   public GameModes Modes {get;private set;}=new GameModes();
   float resumeScale=1f;
-  bool Frozen(GameMode mode)=>mode==GameMode.Boot||mode==GameMode.MainMenu||mode==GameMode.Loading||mode==GameMode.Pause;
+  bool Frozen(GameMode mode)=>mode==GameMode.Boot||mode==GameMode.MainMenu||mode==GameMode.Loading||mode==GameMode.Pause||mode==GameMode.Death;
   [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
   static void ResetStatics(){Instance=null;}
   [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]

@@ -37,6 +37,14 @@ public sealed class FreeWillController
     {
         var p=Get(id);if(p==null)return;p.Hope=Mathf.Clamp01(p.Hope+hope);p.Resentment=Mathf.Clamp01(p.Resentment+resentment);
     }
+    public void RespondToPlayerAttack(string id,bool trained)
+    {
+        var p=Get(id);if(p==null||roster.IsDead(id))return;
+        p.Resentment=Mathf.Clamp01(p.Resentment+.12f);
+        p.Action=trained||p.Courage>=.48f?Intent.Fight:Intent.ReturnHome;
+        p.Opponent=p.Action==Intent.Fight?"CH001":null;p.Armed=trained||roster.OccupationOf(id)==PopulationOccupation.Bandit;
+        p.Until=Math.Max(hour+1,p.Until);
+    }
     public void AdvanceTo(long target,Func<string,string,int> affinity)
     {
         if(hour<0){hour=target-1;foreach(var p in people.Values)p.BirthHour=target-p.InitialAge*8760L;}
@@ -78,7 +86,7 @@ public sealed class FreeWillController
     {
         if(s==null||s.People==null||s.People.Length!=people.Count||s.Hour< -1)throw new ArgumentException("Invalid free will snapshot");
         var ids=new HashSet<string>();
-        foreach(var p in s.People)if(p==null||!people.ContainsKey(p.Id)||!ids.Add(p.Id)||!Enum.IsDefined(typeof(Intent),p.Action)||(p.Opponent!=null&&p.Opponent!=""&&!people.ContainsKey(p.Opponent)))throw new ArgumentException("Invalid free will person");
+        foreach(var p in s.People)if(p==null||!people.ContainsKey(p.Id)||!ids.Add(p.Id)||!Enum.IsDefined(typeof(Intent),p.Action)||(p.Opponent!=null&&p.Opponent!=""&&!people.ContainsKey(p.Opponent)&&p.Opponent!="CH001"))throw new ArgumentException("Invalid free will person");
     }
     public void Restore(Snapshot s){Validate(s);hour=s.Hour;foreach(var p in s.People)people[p.Id]=Clone(p);}
 }
