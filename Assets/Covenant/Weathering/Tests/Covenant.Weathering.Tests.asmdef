@@ -1,0 +1,15 @@
+{
+  "name": "Covenant.Weathering.Tests",
+  "references": [
+    "Covenant.Weathering",
+    "Covenant.Performance",
+    "Covenant.Climate"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
+}

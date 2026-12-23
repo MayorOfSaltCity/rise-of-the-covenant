@@ -10,6 +10,8 @@ public sealed class PopulationMember : MonoBehaviour
     public string DisplayName;
     public Color Primary = Color.white;
     public Color Secondary = Color.white;
+    // Authored at population generation; older scenes receive a role/landmark fallback at runtime.
+    public string Role, SettlementPath, Landmark;
     bool hooked;
 
     void Awake() => Hook();

@@ -284,6 +284,7 @@ public static class CovenantPopulation
             {
                 bool citizen = i >= place.civilians;
                 var person = Stranger(random, place.civ);
+                person.Settlement = place.settlement;
                 person.Outfit = citizen ? (i % 2 == 0 ? place.work : person.Female ? "dressFine" : "official")
                     : i % 3 == 0 ? place.work : person.Female && i % 2 == 0 ? "dress" : "peasant";
                 var primary = citizen ? palette.primary : palette.civilian;
@@ -298,6 +299,7 @@ public static class CovenantPopulation
             {
                 var person = Stranger(random, "C06");
                 person.Outfit = "bandit";
+                person.Settlement = settlement;
                 var palette = Palette("C06");
                 Scatter(group, "Bandit", person, palette.primary, palette.secondary, centre, 45, 90, random);
             }
@@ -380,6 +382,9 @@ public static class CovenantPopulation
         member.DisplayName = name;
         member.Primary = primary;
         member.Secondary = secondary;
+        member.Role = person.Outfit;
+        member.SettlementPath = person.Settlement;
+        member.Landmark = person.Landmark;
     }
 
     static void Wear(DynamicCharacterAvatar avatar, UMATextRecipe recipe)

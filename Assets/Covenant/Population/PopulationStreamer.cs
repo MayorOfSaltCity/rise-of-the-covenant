@@ -8,11 +8,22 @@ public sealed class PopulationStreamer : MonoBehaviour
     [SerializeField, Min(1)] int maxActive = 30;
     [SerializeField, Min(1)] int buildsPerTick = 2;
     PopulationMember[] members;
+    PopulationNavigation navigation;
+    PopulationClock clock;
 
     void Awake()
     {
         members = GetComponentsInChildren<PopulationMember>(true);
-        foreach (var member in members) member.gameObject.SetActive(false);
+        navigation = gameObject.AddComponent<PopulationNavigation>();
+        clock = gameObject.AddComponent<PopulationClock>();
+        foreach (var member in members)
+        {
+            member.gameObject.SetActive(false);
+            // Iren is the playable protagonist, not an ambient pedestrian.
+            if (member.Id == "CH001") continue;
+            var life = member.GetComponent<PopulationLife>() ?? member.gameObject.AddComponent<PopulationLife>();
+            life.Initialize(member, navigation, clock);
+        }
     }
 
     IEnumerator Start()
@@ -21,7 +32,7 @@ public sealed class PopulationStreamer : MonoBehaviour
         while (true)
         {
             var view = Camera.main;
-            if (view != null) Refresh(view.transform.position);
+            if (view != null) { navigation.Track(view.transform.position); Refresh(view.transform.position); }
             yield return wait;
         }
     }

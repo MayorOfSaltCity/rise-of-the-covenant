@@ -1,0 +1,140 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine.AI;
+using Covenant.Weathering;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+public sealed class WorldWeatheringSmokeTests
+{
+    [UnityTest]
+    public IEnumerator AssembledWorldInstallsWeatheringAndKeepsLowTierCleanOfAirborneDust()
+    {
+        int previousQuality = QualitySettings.GetQualityLevel();
+        GameObject reviewCamera = null;
+        var originalMainCameras = new List<Camera>();
+        try
+        {
+            var loading = SceneManager.LoadSceneAsync("GameWorld", LoadSceneMode.Single);
+            Assert.NotNull(loading, "GameWorld is not registered in Build Settings.");
+            yield return loading;
+            GameObject world = GameObject.Find("Trivium World");
+            Assert.NotNull(world, "Assembled world root does not exist.");
+            Transform hearthspire = world.transform.Find("C01 Ember hearth-clans/Hearthspire (Ember city)");
+            Assert.NotNull(hearthspire);
+            Transform market = hearthspire.Find("Market arch");
+            Assert.NotNull(market, "Hearthspire market arch is missing.");
+
+            // Test the real scene at a known paved location with a stable camera.
+            foreach (Camera cam in Object.FindObjectsByType<Camera>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                if (cam.CompareTag("MainCamera")) { originalMainCameras.Add(cam); cam.tag = "Untagged"; }
+            reviewCamera = new GameObject("Weathering test camera") { tag = "MainCamera" };
+            reviewCamera.AddComponent<Camera>();
+            reviewCamera.transform.position = market.position + new Vector3(0, 3, -8);
+            reviewCamera.transform.LookAt(market.position + Vector3.up);
+            int low = System.Array.IndexOf(QualitySettings.names, "Low");
+            Assert.GreaterOrEqual(low, 0, "Low quality tier is missing.");
+            QualitySettings.SetQualityLevel(low, true);
+
+            // Ensure the self-install hook and the streamed ground mesh have time to run.
+            float deadline = Time.realtimeSinceStartup + 8f;
+            MeshFilter ground = null;
+            while (Time.realtimeSinceStartup < deadline)
+            {
+                var child = world.transform.Find("Ground wear (streamed)");
+                if (child != null) ground = child.GetComponent<MeshFilter>();
+                if (ground != null && ground.sharedMesh != null && ground.sharedMesh.vertexCount > 0) break;
+                yield return null;
+            }
+            Assert.NotNull(world.GetComponent<WorldLivedIn>(), "Weathering did not install on GameWorld.");
+            Assert.NotNull(ground, "Terrain wear renderer not created.");
+            Assert.NotNull(ground.sharedMesh);
+            Assert.Greater(ground.sharedMesh.vertexCount, 0, "No ground wear on the paved market area.");
+            var foliage = world.transform.Find("Raised climbing foliage (streamed)");
+            Assert.NotNull(foliage, "Raised foliage renderer not installed.");
+            foreach (string child in new[]{"Settled leaves","Settled pebbles","Windblown leaves","Airborne sand","Airborne dust"})
+                Assert.NotNull(world.transform.Find(child)?.GetComponent<ParticleSystem>(), child + " system missing.");
+
+            // Low quality retains static wear, but deliberately has no heavy airborne systems.
+            yield return new WaitForSecondsRealtime(.7f);
+            foreach (string child in new[]{"Airborne sand","Airborne dust"})
+            {
+                var ps = world.transform.Find(child).GetComponent<ParticleSystem>();
+                Assert.AreEqual(0, ps.particleCount, child + " particles spawned at Low quality.");
+                Assert.IsFalse(ps.isPlaying, child + " should be stopped at Low quality.");
+            }
+            Assert.Greater(ground.sharedMesh.vertexCount, 0);
+        }
+        finally
+        {
+            QualitySettings.SetQualityLevel(previousQuality,true);
+            if (reviewCamera != null) { reviewCamera.tag = "Untagged"; Object.Destroy(reviewCamera); }
+            foreach(Camera camera in originalMainCameras) if(camera != null) camera.tag = "MainCamera";
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator HearthspirePopulationWalksOnNavigableGroundAndLightingHasContrast()
+    {
+        int previousQuality=QualitySettings.GetQualityLevel();
+        GameObject reviewCamera=null;
+        var originalMainCameras=new List<Camera>();
+        try
+        {
+            var load=SceneManager.LoadSceneAsync("GameWorld",LoadSceneMode.Single);
+            Assert.NotNull(load);yield return load;
+            var world=GameObject.Find("Trivium World");
+            var people=GameObject.Find("Trivium People");
+            Assert.NotNull(world);Assert.NotNull(people,"Authored population missing.");
+            var market=world.transform.Find("C01 Ember hearth-clans/Hearthspire (Ember city)/Market arch");
+            Assert.NotNull(market);
+            foreach(var cam in Object.FindObjectsByType<Camera>(FindObjectsInactive.Exclude,FindObjectsSortMode.None))
+                if(cam.CompareTag("MainCamera")){originalMainCameras.Add(cam);cam.tag="Untagged";}
+            reviewCamera=new GameObject("Life test camera"){tag="MainCamera"};
+            reviewCamera.AddComponent<Camera>();
+            reviewCamera.transform.position=market.position+new Vector3(0,3,-8);
+            reviewCamera.transform.LookAt(market.position+Vector3.up);
+            int medium=System.Array.IndexOf(QualitySettings.names,"Medium");
+            Assert.GreaterOrEqual(medium,0);QualitySettings.SetQualityLevel(medium,true);
+
+            // Population is in Assembly-CSharp (UMA package dependency); this assembly checks the real scene
+            // components by their public contract rather than creating fake stand-ins.
+            bool Flag(MonoBehaviour component,string property)=>
+                component.GetType().GetProperty(property)?.GetValue(component) is bool b && b;
+            MonoBehaviour[] ready=System.Array.Empty<MonoBehaviour>();
+            float deadline=Time.realtimeSinceStartup+45;
+            while(Time.realtimeSinceStartup<deadline)
+            {
+                ready=people.GetComponentsInChildren<MonoBehaviour>(false)
+                    .Where(b=>b!=null && b.GetType().Name=="PopulationLife" && Flag(b,"HasLocomotion") && Flag(b,"HasRoutine")).ToArray();
+                if(ready.Length>=3)break;
+                yield return null;
+            }
+            Assert.GreaterOrEqual(ready.Length,3,"Hearthspire inhabitants did not receive locomotion and reachable routines. Check local UMA controller clips and NavMesh.");
+            Assert.That(ready.Any(n=>NavMesh.SamplePosition(n.transform.position,out _,2,NavMesh.AllAreas)),
+                "No active inhabitants on a navigation mesh.");
+            var positions=ready.ToDictionary(n=>n,n=>n.transform.position);
+            yield return new WaitForSecondsRealtime(6);
+            int moving=ready.Count(n=>n!=null && n.gameObject.activeInHierarchy
+                && Vector3.Distance(n.transform.position,positions[n])>1.0f);
+            Assert.GreaterOrEqual(moving,1,"No resident travelled at least one metre; the world still behaves like a line-up.");
+
+            Assert.NotNull(world.GetComponent<WorldLighting>(),"Runtime lighting did not install.");
+            Assert.AreEqual(ColorSpace.Linear,QualitySettings.activeColorSpace,"Linear lighting is required.");
+            Assert.NotNull(RenderSettings.sun);
+            Assert.AreNotEqual(LightShadows.None,RenderSettings.sun.shadows);
+            Assert.Greater(RenderSettings.ambientSkyColor.grayscale,RenderSettings.ambientGroundColor.grayscale,
+                "Expected differentiated sky and ground fill.");
+            Assert.GreaterOrEqual(world.GetComponentsInChildren<Light>(true).Count(l=>l.name.StartsWith("Pooled settlement light")),2);
+        }
+        finally
+        {
+            QualitySettings.SetQualityLevel(previousQuality,true);
+            if(reviewCamera!=null){reviewCamera.tag="Untagged";Object.Destroy(reviewCamera);}
+            foreach(var cam in originalMainCameras)if(cam!=null)cam.tag="MainCamera";
+        }
+    }
+}
