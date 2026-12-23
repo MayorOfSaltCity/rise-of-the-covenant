@@ -11,6 +11,7 @@ namespace Covenant.UI {
   void Update(){
    if(menu==null&&GameLifecycle.Instance!=null)menu=GameLifecycle.Instance.GetComponent<GameMenu>();
    if(menu==null)return;
+   if(GameLifecycle.Instance.GetComponent<RuntimeRpgMenus>()!=null){document.rootVisualElement.style.display=DisplayStyle.None;return;}
    if(root!=document.rootVisualElement){root=document.rootVisualElement;Bind();}
    if(root==null)return;
    var mode=menu.Mode;
