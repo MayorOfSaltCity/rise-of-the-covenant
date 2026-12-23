@@ -71,7 +71,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         foreach(var protagonist in members.Where(m=>m.Id=="CH001")) { if(!protagonist.TryGetComponent<IrenPlayer>(out var player))player=protagonist.gameObject.AddComponent<IrenPlayer>(); player.Configure(protagonist,animationLibrary); protagonist.gameObject.SetActive(true); }
         var openingPlayer=members.FirstOrDefault(m=>m.Id=="CH001");
         var openingClerk=members.FirstOrDefault(m=>m.Id=="CH002");
-        if(openingPlayer!=null){var opening=openingPlayer.gameObject.AddComponent<OpeningQuest>();opening.Configure(GameObject.Find("Trivium World")?.transform,openingClerk==null?null:openingClerk.transform);}
+        if(openingPlayer!=null){var opening=openingPlayer.gameObject.AddComponent<OpeningQuest>();opening.Configure(GameObject.Find("Trivium World")?.transform,openingClerk==null?null:openingClerk.transform,members,this,host);}
         members=members.Where(m=>m.Id!="CH001").ToArray(); // player protagonist is not a background job candidate
         Roster=new PopulationRoster(members.Select(m=>m.Sheet));
         var world=GameObject.Find("Trivium World");
