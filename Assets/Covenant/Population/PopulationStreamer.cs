@@ -24,6 +24,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
     bool ownsHost;
     int reflectedRevision=-1, successionRevision=-1;
     string initialPayload;
+    public ConversationMind Conversations {get;}=new ConversationMind();
     public FreeWillController FreeWill { get; private set; }
     public PopulationRoster Roster { get; private set; }
     public GovernmentSimulation Government { get; private set; }
@@ -48,7 +49,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
     int reflectedGovernment=-1;
     public string SaveKey=>"world:population-roster";
     public string DefaultPayload=>initialPayload;
-    [Serializable] sealed class State { public PopulationRoster.Snapshot Roster; public string Mind; public GovernmentSimulation.Snapshot Government; public FreeWillController.Snapshot Will; public SettlementConstruction.State Construction; public SettlementIndustry.Snapshot Industry; }
+    [Serializable] sealed class State { public PopulationRoster.Snapshot Roster; public string Mind; public ConversationMind.Snapshot Conversations; public GovernmentSimulation.Snapshot Government; public FreeWillController.Snapshot Will; public SettlementConstruction.State Construction; public SettlementIndustry.Snapshot Industry; }
 
     void Awake()
     {
@@ -129,7 +130,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
                 successionRevision=Roster.Revision;
             }
             ReflectAssignments();
-            if(clock.Authoritative){long h=(long)(clock.WorldSeconds/3600d); Industry.AdvanceTo(h);Construction.AdvanceTo(h);}
+            if(clock.Authoritative){Conversations.Advance(clock.WorldSeconds,host.World);long h=(long)(clock.WorldSeconds/3600d); Industry.AdvanceTo(h);Construction.AdvanceTo(h);}
             var view=Camera.main;
             if(view!=null){navigation.Track(view.transform.position);Refresh(view.transform.position);}
             yield return wait;
@@ -300,7 +301,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         }
     }
 
-    public string Capture(){ObserveDeaths();return JsonUtility.ToJson(new State{Roster=Roster.Capture(),Government=Government.Capture(),Will=FreeWill.Capture(),Construction=Construction.Capture(),Industry=Industry.Capture(),Mind=ownsHost?host.World.Save():null});}
+    public string Capture(){ObserveDeaths();return JsonUtility.ToJson(new State{Conversations=Conversations.Capture(),Roster=Roster.Capture(),Government=Government.Capture(),Will=FreeWill.Capture(),Construction=Construction.Capture(),Industry=Industry.Capture(),Mind=ownsHost?host.World.Save():null});}
     public void Validate(string payload)
     {
         var state=JsonUtility.FromJson<State>(payload);
@@ -316,7 +317,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
     {
         Validate(payload);
         var state=JsonUtility.FromJson<State>(payload);
-        Roster.Restore(state.Roster);
+        Roster.Restore(state.Roster);Conversations.Restore(state.Conversations);
         FreeWill.Restore(state.Will??new FreeWillController(Roster).Capture());
         Government.Restore(state.Government??initialGovernment);clock.ResumeReviewAt(Government.Hour);
         Construction.Restore(state.Construction);
