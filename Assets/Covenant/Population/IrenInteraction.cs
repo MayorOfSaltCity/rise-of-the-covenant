@@ -23,7 +23,7 @@ public sealed class IrenInteraction : MonoBehaviour
     InventoryOwner owner;
     PopulationMember target, partner;
     PopulationStreamer streamer;
-    float nextScan;
+    float nextScan; double nextInitiation; int turns;
     string panel="", input="", reply="", status="";
     Vector2 scroll;
     ConversationSession session;
@@ -74,6 +74,7 @@ public sealed class IrenInteraction : MonoBehaviour
             target=FindObjectsByType<PopulationMember>(FindObjectsSortMode.None).Where(Reach)
                 .OrderBy(n=>(n.transform.position-transform.position).sqrMagnitude).FirstOrDefault();
         }
+        if(target!=null&&Now>=nextInitiation){nextInitiation=Now+600;var will=streamer?.FreeWill?.Get(target.Sheet.StableId);if(will!=null&&will.Action==FreeWillController.Intent.Socialise&&UnityEngine.Random.value<.35f)Open("Talk");}
         if(Input.GetKeyDown(KeyCode.E))Open("Talk");
         if(Input.GetKeyDown(KeyCode.T))Open("Trade");
         if(Input.GetKeyDown(KeyCode.F))Attack();
@@ -83,8 +84,27 @@ public sealed class IrenInteraction : MonoBehaviour
     {
         if(!Reach(target)){status="Move closer to a resident.";return;}
         if(kind=="Trade"&&!Merchant(target)){status="This resident is not a merchant.";return;}
-        partner=target;panel=kind;PlayerInteractionState.PanelOpen=true;status="";input="";reply="";session=new ConversationSession();
+        partner=target;turns=0;panel=kind;PlayerInteractionState.PanelOpen=true;status="";input="";reply="";session=new ConversationSession();
         if(kind=="Talk")Speak("Hello.");
+    }
+    double Now=>QuestWorldClock.SimulationTimestamp.ToUnixTimeSeconds();
+    bool Permit(NpcIdentity npc,string message)
+    {
+        var mind=streamer?.Conversations;if(mind==null)return false;
+        var decision=mind.Assess(npc,"CH001",Now,partner.GetComponent<PopulationLife>()?.IndustryWorking==true,turns,turns==0);
+        if(decision==ConversationMind.Decision.Continue){turns++;return true;}
+        var host=FindFirstObjectByType<NpcWorldHost>();
+        if(decision!=ConversationMind.Decision.Refuse)
+            mind.Remember(host?.World,npc.Id,"CH001",npc.HomeSettlement,Now,"Personal boundaries",decision.ToString(),-3,message);
+        if(decision==ConversationMind.Decision.Report)
+            streamer.Government.SubmitReport("harassment:"+Guid.NewGuid(),npc.HomeSettlement,CivicIncidentKind.Harassment,"CH001",npc.Id,npc.Id);
+        if(decision==ConversationMind.Decision.Fight)
+        {
+            var will=streamer.FreeWill.Get(npc.Id);
+            if(will!=null){will.Action=FreeWillController.Intent.Fight;will.Opponent="CH001";will.Until=(long)(Now/3600)+1;will.Armed=false;}
+        }
+        status=npc.DisplayName+": "+(decision==ConversationMind.Decision.Refuse?"I have other things to do.":decision==ConversationMind.Decision.Warn?"Leave me alone.":decision==ConversationMind.Decision.Report?"I am reporting you.":"Enough!");
+        Close();return false;
     }
     async void Speak(string message)
     {
@@ -92,6 +112,7 @@ public sealed class IrenInteraction : MonoBehaviour
         var npc=partner.GetComponent<NpcIdentity>();
         var host=FindFirstObjectByType<NpcWorldHost>();
         if(npc==null||host==null){reply="Conversation context unavailable.";return;}
+        if(!Permit(npc,message))return;
         var token=new CancellationTokenSource();pending=token;
         try
         {
@@ -105,9 +126,13 @@ public sealed class IrenInteraction : MonoBehaviour
             var engine=new DialogueEngine(host.World.Memory,new LocalLanguageModel(http,new Uri(endpoint),model));
             var request=new DialogueRequest(npc.Id,"CH001",npc.Occupation,
                 new EnvironmentContext(npc.HomeSettlement,"","","",""),npc.Personality,npc.Emotion,
-                Array.Empty<Relationship>(),Intent.Curiosity,message,Array.Empty<QuestContext>(),new[]{"CH001",npc.HomeSettlement});
+                host.World.RelationshipsOf(npc.Id),Intent.Curiosity,message,Array.Empty<QuestContext>(),new[]{"CH001",npc.HomeSettlement});
             var response=await engine.SpeakAsync(request,session,token.Token);
-            if(!token.IsCancellationRequested&&Reach(partner))reply=response.Silence?"The resident declines to answer.":response.Text;
+            if(!token.IsCancellationRequested&&Reach(partner))
+            {
+                if(response.Silence){streamer.Conversations.Refused(npc.Id,"CH001",Now);status=npc.DisplayName+" ends the conversation.";Close();}
+                else reply=response.Text;
+            }
         }
         catch(OperationCanceledException){}
         catch(Exception e){if(!token.IsCancellationRequested)status="Dialogue unavailable: "+e.Message;}
