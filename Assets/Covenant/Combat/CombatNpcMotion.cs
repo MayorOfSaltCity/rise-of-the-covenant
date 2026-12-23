@@ -9,7 +9,9 @@ namespace Covenant.Combat {
  [SerializeField] AttackController attacks;
  [SerializeField] MonoBehaviour assessmentSource;
  [SerializeField,Min(.1f)] float reach=1.5f,decisionInterval=.25f;
- [SerializeField] Transform protectedAlly; readonly NavMeshPath path=new NavMeshPath(); float next;MotionIntent intent;
+ [SerializeField] Transform protectedAlly; NavMeshPath path; float next;MotionIntent intent;
+ // NavMeshPath allocates native Unity state, so construct it after serialization on the main thread.
+ void Awake(){path=new NavMeshPath();}
  public MotionIntent ReadMotion(){
  if(actor==null||!actor.Active||actor.Staggered||Time.timeScale==0)return default;
  if(Time.time<next)return intent;next=Time.time+decisionInterval;intent=default;
