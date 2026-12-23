@@ -65,6 +65,7 @@ public sealed class DialogueEngine
             var prepared=PromptBuilder.Build(memory,request,session);
             var result=await model.GenerateAsync(prepared.Prompt,ct);
             ct.ThrowIfCancellationRequested();
+            if((result.PositiveWeight.HasValue&&((float.IsNaN(result.PositiveWeight.Value)||float.IsInfinity(result.PositiveWeight.Value))||result.PositiveWeight.Value<0||result.PositiveWeight.Value>1))||(result.NegativeWeight.HasValue&&((float.IsNaN(result.NegativeWeight.Value)||float.IsInfinity(result.NegativeWeight.Value))||result.NegativeWeight.Value<0||result.NegativeWeight.Value>1)))throw new InvalidDataException("Invalid dialogue weights.");
             if(result.Silence) return new(null,Array.Empty<Guid>(),true);
             if(string.IsNullOrWhiteSpace(result.Text)||result.Text.Length>1200) throw new InvalidDataException("Invalid dialogue.");
             var ids=(result.Disclosures??Array.Empty<Guid>()).Distinct().ToArray();
