@@ -41,6 +41,8 @@ namespace Covenant.Quests {
  void OnDisable(){if(Instance==this)Instance=null;service?.Unregister(this);}
  void Update(){if(worldClock is IQuestClock source){double now=source.WorldSeconds;if(double.IsNaN(now)||double.IsInfinity(now))return;if(lastWorldSeconds.HasValue&&now>=lastWorldSeconds.Value)Advance(now-lastWorldSeconds.Value);lastWorldSeconds=now;}else Advance(Time.deltaTime);}
  public void Advance(double seconds){if(seconds<0||double.IsNaN(seconds)||double.IsInfinity(seconds))throw new ArgumentException();clock+=seconds;bool changed=false;foreach(var s in states.Values)if((s.Status==QuestStatus.Active||s.Status==QuestStatus.Ready)&&s.Deadline>0&&clock>=s.Deadline){ResolveUnsuccessful(s,"expired");changed=true;}if(changed)Changed?.Invoke();}
+ public bool RegisterDefinition(QuestDefinition definition){if(definition==null||string.IsNullOrEmpty(definition.Id)||Find(definition.Id)!=null)return false;var list=new List<QuestDefinition>(definitions??Array.Empty<QuestDefinition>());list.Add(definition);definitions=list.ToArray();return true;}
+ public bool ObjectiveDone(string id,int index)=>states.TryGetValue(id,out var state)&&index>=0&&index<state.Progress.Length&&state.Progress[index]>=Find(id).Objectives[index].Count;
  QuestDefinition Find(string id)=>Array.Find(definitions??Array.Empty<QuestDefinition>(),d=>d!=null&&d.Id==id);
  public bool IsResolved(string id)=>Status(id)==QuestStatus.Completed||Status(id)==QuestStatus.Failed;
  public bool ResolveWithoutSuccess(string id,string reason){if(!states.TryGetValue(id,out var s)||(s.Status!=QuestStatus.Active&&s.Status!=QuestStatus.Ready)||string.IsNullOrWhiteSpace(reason))return false;ResolveUnsuccessful(s,reason);Changed?.Invoke();return true;}
