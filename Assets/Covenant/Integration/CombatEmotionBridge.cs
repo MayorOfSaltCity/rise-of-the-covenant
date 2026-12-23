@@ -24,7 +24,7 @@ namespace Covenant.Integration {
  float now=Time.time;float dt=Mathf.Max(0,now-last);last=now;next=now+interval;
  float danger=target!=null&&target.Active?Mathf.Clamp01(target.Health/Mathf.Max(1,actor.Health)*.5f):0;
  var context=new SituationalContext(danger,actor.Actions.Condition.Stamina/100,escapeOpportunity,support);
- emotion=memory.World.Evaluate(identity.Identity,other==null?identity.Identity:other.Identity,DateTimeOffset.UtcNow,dt,context);
+ emotion=memory.World.Evaluate(identity.Identity,other==null?identity.Identity:other.Identity,QuestWorldClock.SimulationTimestamp,dt,context);
  Apply(emotion,personality);
  }
  public void Apply(EmotionalState value,PersonalityProfile profile){emotion=value;current=new CombatEmotion(value.Anger,value.Fear,value.Grief,profile.Impulsivity,discipline);}
