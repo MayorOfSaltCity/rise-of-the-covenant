@@ -11,7 +11,9 @@ public sealed class ConversationMind
     public enum Decision { Continue, Refuse, Warn, Report, Fight }
     [Serializable] public sealed class Contact { public string Npc, Other; public float Irritation; public double Last, RefusedUntil, LastEscalation; public int Escalation; }
     [Serializable] public sealed class Episode { public string Id,Npc,Other,Location,Goal,Outcome,Detail; public int Reward,Compression,Recalls; public string[] Facts; public long Day; }
-    [Serializable] public sealed class Snapshot { public Contact[] Contacts; public Episode[] Episodes; public long Day=-1; public long NewsHour=-1; }
+    [Serializable] public sealed class Snapshot { public Contact[] Contacts; public Episode[] Episodes; public long Day=-1; public long NewsHour=-1; public RumorReceipt[] Rumors; }
+    [Serializable] public sealed class RumorReceipt { public string Memory, Root, Recipient; public int Hops; }
+    readonly List<RumorReceipt> rumors=new();
     readonly List<Contact> contacts=new();
     readonly List<Episode> episodes=new();
     long day=-1,newsHour=-1;
@@ -92,7 +94,7 @@ public sealed class ConversationMind
                 var source=people[i];if(will.Get(source.StableId)?.Action!=FreeWillController.Intent.Socialise)continue;
                 var recipient=people[(i+1+(int)(hour%(people.Length-1)))%people.Length];
                 var news=world.Memory.KnownNews(source.StableId).FirstOrDefault(m=>
-                    !world.Memory.Knows(recipient.StableId,m.Id)&&
+                    !world.Memory.Knows(recipient.StableId,m.Id)&&!HasNews(world,recipient.StableId,m.Id)&&
                     (m.Content.StartsWith("Rumor: ",StringComparison.Ordinal)||world.Infer(source.StableId,m.Subject).Any(f=>f.MemoryId==m.Id&&f.Severity>=.5f)));
                 if(news==null)continue;
                 var at=DateTimeOffset.UnixEpoch.AddSeconds(now);
@@ -102,13 +104,21 @@ public sealed class ConversationMind
                 world.Memory.Add(new Memory(id,news.Subject,source.StableId,town.Key??"",at,"Rumor: "+detail));
                 world.Memory.Connect(source.StableId,news.Id,id,"unverified retelling");
                 world.Memory.Share(source.StableId,recipient.StableId,id,at);
+                var parent=rumors.FirstOrDefault(x=>x.Memory==news.Id.ToString());
+                rumors.Add(new RumorReceipt{Memory=id.ToString(),Root=parent?.Root??news.Id.ToString(),Recipient=recipient.StableId,Hops=(parent?.Hops??0)+1});
             }
         }
+    }
+    bool HasNews(WorldMind world,string recipient,Guid memory)
+    {
+        var root=rumors.FirstOrDefault(x=>x.Memory==memory.ToString())?.Root??memory.ToString();
+        return world.Memory.Knows(recipient,Guid.Parse(root))||rumors.Any(x=>x.Root==root&&x.Recipient==recipient);
     }
     public void Validate(Snapshot s)
     {
         if(s==null)return;
         if(s.Day< -1||s.NewsHour< -1)throw new ArgumentException("Invalid conversation clock");
+        foreach(var receipt in s.Rumors??Array.Empty<RumorReceipt>())if(receipt==null||!Guid.TryParse(receipt.Memory,out _)||!Guid.TryParse(receipt.Root,out _)||string.IsNullOrEmpty(receipt.Recipient)||receipt.Hops<1)throw new ArgumentException("Invalid rumor receipt");
         var keys=new HashSet<(string,string)>();
         foreach(var c in s.Contacts??Array.Empty<Contact>())
             if(c==null||string.IsNullOrEmpty(c.Npc)||string.IsNullOrEmpty(c.Other)||!keys.Add((c.Npc,c.Other))||float.IsNaN(c.Irritation)||float.IsInfinity(c.Irritation)||c.Irritation<0||double.IsNaN(c.Last)||double.IsInfinity(c.Last)||double.IsNaN(c.RefusedUntil)||double.IsInfinity(c.RefusedUntil))throw new ArgumentException("Invalid conversation contact");
@@ -116,6 +126,6 @@ public sealed class ConversationMind
         foreach(var e in s.Episodes??Array.Empty<Episode>())
             if(e==null||!Guid.TryParse(e.Id,out var id)||!ids.Add(id)||string.IsNullOrEmpty(e.Npc)||string.IsNullOrEmpty(e.Other)||e.Day<0||e.Compression<0||e.Recalls<0)throw new ArgumentException("Invalid conversation episode");
     }
-    public Snapshot Capture()=>new Snapshot{Contacts=contacts.ToArray(),Episodes=episodes.ToArray(),Day=day,NewsHour=newsHour};
-    public void Restore(Snapshot s){Validate(s);contacts.Clear();episodes.Clear();day=-1;newsHour=-1;if(s==null)return;contacts.AddRange(s.Contacts??Array.Empty<Contact>());episodes.AddRange(s.Episodes??Array.Empty<Episode>());day=s.Day;newsHour=s.NewsHour;}
+    public Snapshot Capture()=>new Snapshot{Contacts=contacts.ToArray(),Episodes=episodes.ToArray(),Day=day,NewsHour=newsHour,Rumors=rumors.ToArray()};
+    public void Restore(Snapshot s){Validate(s);contacts.Clear();episodes.Clear();rumors.Clear();day=-1;newsHour=-1;if(s==null)return;contacts.AddRange(s.Contacts??Array.Empty<Contact>());episodes.AddRange(s.Episodes??Array.Empty<Episode>());day=s.Day;newsHour=s.NewsHour;rumors.AddRange(s.Rumors??Array.Empty<RumorReceipt>());}
 }
