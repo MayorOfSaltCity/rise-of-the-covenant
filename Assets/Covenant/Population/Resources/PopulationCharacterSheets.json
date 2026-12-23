@@ -1,0 +1,474 @@
+{
+  "named": [
+    {
+      "id": "CH001",
+      "biography": "protagonist",
+      "settlement": "C01 Ember hearth-clans/Hearthspire (Ember city)",
+      "landmark": "City gates",
+      "occupation": "None",
+      "bodies": 1
+    },
+    {
+      "id": "CH002",
+      "biography": "records supervisor",
+      "settlement": "C01 Ember hearth-clans/Hearthspire (Ember city)",
+      "landmark": "City archive",
+      "occupation": "Clerk",
+      "bodies": 1
+    },
+    {
+      "id": "CH003",
+      "biography": "family advocate",
+      "settlement": "C01 Ember hearth-clans/Hearthspire (Ember city)",
+      "landmark": "Market arch",
+      "occupation": "None",
+      "bodies": 1
+    },
+    {
+      "id": "CH004",
+      "biography": "dissenting priest",
+      "settlement": "C01 Ember hearth-clans/Hearthspire (Ember city)",
+      "landmark": "Temple of the First Flame",
+      "occupation": "Priest",
+      "bodies": 1
+    },
+    {
+      "id": "CH005",
+      "biography": "mourning elder",
+      "settlement": "C01 Ember hearth-clans/Hearthspire (Ember city)",
+      "landmark": "Burial grounds",
+      "occupation": "None",
+      "bodies": 1
+    },
+    {
+      "id": "CH006",
+      "biography": "copyist",
+      "settlement": "C01 Ember hearth-clans/Hearthspire (Ember city)",
+      "landmark": "Records office",
+      "occupation": "Clerk",
+      "bodies": 1
+    },
+    {
+      "id": "CH007",
+      "biography": "survivor",
+      "settlement": "C01 Ember hearth-clans/Hearthspire (Ember city)",
+      "landmark": "BurnedHouse",
+      "occupation": "None",
+      "bodies": 1
+    },
+    {
+      "id": "CH008",
+      "biography": "former guard",
+      "settlement": "C01 Ember hearth-clans/Hearthspire (Ember city)",
+      "landmark": "Watchtower",
+      "occupation": "None",
+      "bodies": 1
+    },
+    {
+      "id": "CH009",
+      "biography": "healer",
+      "settlement": "C01 Ember hearth-clans/Hearthspire (Ember city)",
+      "landmark": "Refuge",
+      "occupation": "Healer",
+      "bodies": 1
+    },
+    {
+      "id": "CH010",
+      "biography": "captured official",
+      "settlement": "C01 Ember hearth-clans/Hearthspire (Ember city)",
+      "landmark": "Detention yard",
+      "occupation": "None",
+      "bodies": 1
+    },
+    {
+      "id": "CH011",
+      "biography": "courier",
+      "settlement": "C01 Ember hearth-clans/Hearthspire (Ember city)",
+      "landmark": "Market arch",
+      "occupation": "Courier",
+      "bodies": 1
+    },
+    {
+      "id": "CH012",
+      "biography": "scout",
+      "settlement": "C01 Ember hearth-clans/Mining village",
+      "landmark": "Mine head",
+      "occupation": "Scout",
+      "bodies": 1
+    },
+    {
+      "id": "CH013",
+      "biography": "camp steward",
+      "settlement": "C05 Free hearth communities/River border refuge",
+      "landmark": "Refuge hall",
+      "occupation": "Steward",
+      "bodies": 1
+    },
+    {
+      "id": "CH014",
+      "biography": "water healer",
+      "settlement": "C02 River covenant/Millford village",
+      "landmark": "Rain shrine",
+      "occupation": "Healer",
+      "bodies": 1
+    },
+    {
+      "id": "CH015",
+      "biography": "victim advocate",
+      "settlement": "C05 Free hearth communities/River border refuge",
+      "landmark": "Unbound Flame sanctuary",
+      "occupation": "None",
+      "bodies": 1
+    },
+    {
+      "id": "CH016",
+      "biography": "divided family",
+      "settlement": "C02 River covenant/Confluence council town",
+      "landmark": "Signal tower",
+      "occupation": "None",
+      "bodies": 1
+    },
+    {
+      "id": "CH017",
+      "biography": "water steward",
+      "settlement": "C02 River covenant/Confluence council town",
+      "landmark": "Water council hall",
+      "occupation": "Steward",
+      "bodies": 1
+    },
+    {
+      "id": "CH019",
+      "biography": "relay operator",
+      "settlement": "C02 River covenant/Confluence council town",
+      "landmark": "Signal tower",
+      "occupation": "Repairer",
+      "bodies": 1
+    },
+    {
+      "id": "CH020",
+      "biography": "trusted collaborator",
+      "settlement": "C05 Free hearth communities/River border refuge",
+      "landmark": "Refuge hall",
+      "occupation": "None",
+      "bodies": 1
+    },
+    {
+      "id": "CH021",
+      "biography": "disillusioned organizer",
+      "settlement": "C02 River covenant/Confluence council town",
+      "landmark": "Council archive",
+      "occupation": "None",
+      "bodies": 1
+    },
+    {
+      "id": "CH023",
+      "biography": "archive companion",
+      "settlement": "C05 Free hearth communities/River border refuge",
+      "landmark": "Unbound Flame sanctuary",
+      "occupation": "None",
+      "bodies": 1
+    },
+    {
+      "id": "CH024",
+      "biography": "assembly elder",
+      "settlement": "C05 Free hearth communities/Free Hearth crossroads",
+      "landmark": "Assembly hall",
+      "occupation": "None",
+      "bodies": 1
+    },
+    {
+      "id": "CH025",
+      "biography": "elected steward",
+      "settlement": "C05 Free hearth communities/Free Hearth crossroads",
+      "landmark": "Well",
+      "occupation": "Steward",
+      "bodies": 1
+    },
+    {
+      "id": "CH027",
+      "biography": "care worker",
+      "settlement": "C05 Free hearth communities/Free Hearth crossroads",
+      "landmark": "Common library",
+      "occupation": "Healer",
+      "bodies": 1
+    },
+    {
+      "id": "CH028",
+      "biography": "5 religious delegates",
+      "settlement": "C05 Free hearth communities/Free Hearth crossroads",
+      "landmark": "Assembly hall",
+      "occupation": "Priest",
+      "bodies": 5
+    },
+    {
+      "id": "CH029",
+      "biography": "magistrate",
+      "settlement": "C05 Free hearth communities/Free Hearth crossroads",
+      "landmark": "Tribunal",
+      "occupation": "Steward",
+      "bodies": 1
+    },
+    {
+      "id": "CH030",
+      "biography": "bereaved friend",
+      "settlement": "C05 Free hearth communities/Free Hearth crossroads",
+      "landmark": "Memorial",
+      "occupation": "None",
+      "bodies": 1
+    },
+    {
+      "id": "CH031",
+      "biography": "rising organizer",
+      "settlement": "C02 River covenant/Confluence council town",
+      "landmark": "Water council hall",
+      "occupation": "None",
+      "bodies": 1
+    },
+    {
+      "id": "CH032",
+      "biography": "targeted merchant",
+      "settlement": "C05 Free hearth communities/Free Hearth crossroads",
+      "landmark": "Well",
+      "occupation": "Merchant",
+      "bodies": 1
+    },
+    {
+      "id": "CH033",
+      "biography": "independent companion",
+      "settlement": "C03 Strait confederacy/Western harbour",
+      "landmark": "Warehouse",
+      "occupation": "None",
+      "bodies": 1
+    },
+    {
+      "id": "CH034",
+      "biography": "pilgrim",
+      "settlement": "C02 River covenant/Levee village",
+      "landmark": "Rain shrine",
+      "occupation": "None",
+      "bodies": 1
+    },
+    {
+      "id": "CH035",
+      "biography": "whistleblower",
+      "settlement": "C05 Free hearth communities/Free Hearth crossroads",
+      "landmark": "Guard hall",
+      "occupation": "None",
+      "bodies": 1
+    },
+    {
+      "id": "CH036",
+      "biography": "citizen group",
+      "settlement": "C05 Free hearth communities/Free Hearth crossroads",
+      "landmark": "Assembly hall",
+      "occupation": "None",
+      "bodies": 6
+    },
+    {
+      "id": "CH037",
+      "biography": "navigator",
+      "settlement": "C03 Strait confederacy/Western harbour",
+      "landmark": "Lighthouse",
+      "occupation": "Navigator",
+      "bodies": 1
+    },
+    {
+      "id": "CH038",
+      "biography": "low-ranking witness",
+      "settlement": "C04 Highland dominion/Border court town",
+      "landmark": "Border court",
+      "occupation": "None",
+      "bodies": 1
+    },
+    {
+      "id": "CH039",
+      "biography": "tide priest",
+      "settlement": "C03 Strait confederacy/Eastern harbour",
+      "landmark": "Temple of the Twin Tides",
+      "occupation": "Priest",
+      "bodies": 1
+    },
+    {
+      "id": "CH040",
+      "biography": "defecting engineer",
+      "settlement": "C04 Highland dominion/Celestial capital",
+      "landmark": "Arsenal",
+      "occupation": "Engineer",
+      "bodies": 1
+    },
+    {
+      "id": "CH041",
+      "biography": "expedition captain",
+      "settlement": "C03 Strait confederacy/Eastern fishing village",
+      "landmark": "Passage shrine",
+      "occupation": "Guard",
+      "bodies": 1
+    },
+    {
+      "id": "CH042",
+      "biography": "abandoned ally",
+      "settlement": "C04 Highland dominion/Cliff refuge",
+      "landmark": "Star Exile shrine",
+      "occupation": "None",
+      "bodies": 1
+    },
+    {
+      "id": "CH043",
+      "biography": "reform delegate",
+      "settlement": "C04 Highland dominion/Celestial capital",
+      "landmark": "Provincial court",
+      "occupation": "None",
+      "bodies": 1
+    },
+    {
+      "id": "CH044",
+      "biography": "emergency steward",
+      "settlement": "C04 Highland dominion/Celestial capital",
+      "landmark": "Coronation ground",
+      "occupation": "Steward",
+      "bodies": 1
+    },
+    {
+      "id": "CH045",
+      "biography": "dynastic archivist",
+      "settlement": "C06 First empire ruins/Burned imperial capital",
+      "landmark": "Serpent Sovereign",
+      "occupation": "Clerk",
+      "bodies": 1
+    },
+    {
+      "id": "CH046",
+      "biography": "dissident scholar",
+      "settlement": "C04 Highland dominion/Celestial capital",
+      "landmark": "Sacred archive",
+      "occupation": "Clerk",
+      "bodies": 1
+    },
+    {
+      "id": "CH047",
+      "biography": "survivor advocate",
+      "settlement": "C04 Highland dominion/Summit observatory",
+      "landmark": "Celestial observatory",
+      "occupation": "None",
+      "bodies": 1
+    },
+    {
+      "id": "CH048",
+      "biography": "5 delegates",
+      "settlement": "C05 Free hearth communities/Free Hearth crossroads",
+      "landmark": "Assembly hall",
+      "occupation": "None",
+      "bodies": 5
+    }
+  ],
+  "settlements": [
+    {
+      "path": "C01 Ember hearth-clans/Hearthspire (Ember city)",
+      "civilians": 14,
+      "citizens": 8,
+      "occupation": "Smith"
+    },
+    {
+      "path": "C01 Ember hearth-clans/Forge town",
+      "civilians": 5,
+      "citizens": 2,
+      "occupation": "Smith"
+    },
+    {
+      "path": "C01 Ember hearth-clans/Mining village",
+      "civilians": 5,
+      "citizens": 0,
+      "occupation": "Miner"
+    },
+    {
+      "path": "C02 River covenant/Confluence council town",
+      "civilians": 6,
+      "citizens": 5,
+      "occupation": "Repairer"
+    },
+    {
+      "path": "C02 River covenant/Millford village",
+      "civilians": 5,
+      "citizens": 1,
+      "occupation": "Farmer"
+    },
+    {
+      "path": "C02 River covenant/Levee village",
+      "civilians": 5,
+      "citizens": 1,
+      "occupation": "Farmer"
+    },
+    {
+      "path": "C02 River covenant/Estuary market",
+      "civilians": 4,
+      "citizens": 2,
+      "occupation": "Merchant"
+    },
+    {
+      "path": "C02 River covenant/Waterfall monastery",
+      "civilians": 0,
+      "citizens": 4,
+      "occupation": "Priest"
+    },
+    {
+      "path": "C03 Strait confederacy/Western harbour",
+      "civilians": 6,
+      "citizens": 4,
+      "occupation": "DockWorker"
+    },
+    {
+      "path": "C03 Strait confederacy/Eastern harbour",
+      "civilians": 6,
+      "citizens": 4,
+      "occupation": "DockWorker"
+    },
+    {
+      "path": "C03 Strait confederacy/Fishing village",
+      "civilians": 4,
+      "citizens": 0,
+      "occupation": "Fisher"
+    },
+    {
+      "path": "C03 Strait confederacy/Eastern fishing village",
+      "civilians": 4,
+      "citizens": 0,
+      "occupation": "Fisher"
+    },
+    {
+      "path": "C04 Highland dominion/Celestial capital",
+      "civilians": 8,
+      "citizens": 8,
+      "occupation": "Guard"
+    },
+    {
+      "path": "C04 Highland dominion/Border court town",
+      "civilians": 3,
+      "citizens": 3,
+      "occupation": "Guard"
+    },
+    {
+      "path": "C04 Highland dominion/Cliff refuge",
+      "civilians": 3,
+      "citizens": 0,
+      "occupation": "None"
+    },
+    {
+      "path": "C05 Free hearth communities/Free Hearth crossroads",
+      "civilians": 8,
+      "citizens": 6,
+      "occupation": "Merchant"
+    },
+    {
+      "path": "C05 Free hearth communities/River border refuge",
+      "civilians": 4,
+      "citizens": 1,
+      "occupation": "None"
+    },
+    {
+      "path": "C05 Free hearth communities/Border sanctuary",
+      "civilians": 4,
+      "citizens": 1,
+      "occupation": "None"
+    }
+  ]
+}

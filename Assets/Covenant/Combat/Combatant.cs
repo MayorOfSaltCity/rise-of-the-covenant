@@ -12,6 +12,7 @@ namespace Covenant.Combat {
  [SerializeField] string faction;
  [SerializeField] ArmourDefinition armour;
  public CharacterActions Actions=>actions;
+ public void ConfigurePopulation(CharacterActions condition,CombatRank initialRank,string civilFaction){if(actions!=null&&actions!=condition)throw new System.InvalidOperationException("Combatant already configured");actions=condition;rank=initialRank;faction=civilFaction;}
  public CombatRank Rank=>rank;
  public string Faction=>faction;
  public CombatOutcome Outcome {get;private set;}

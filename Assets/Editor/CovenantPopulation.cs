@@ -382,7 +382,7 @@ public static class CovenantPopulation
         member.DisplayName = name;
         member.Primary = primary;
         member.Secondary = secondary;
-        member.Role = person.Outfit;
+        member.OutfitKey = person.Outfit; // employment comes from PopulationCharacterSheets, not garments
         member.SettlementPath = person.Settlement;
         member.Landmark = person.Landmark;
     }
