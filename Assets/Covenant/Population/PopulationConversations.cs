@@ -67,10 +67,14 @@ public sealed class PopulationConversations : MonoBehaviour
             if(string.IsNullOrWhiteSpace(endpoint)||string.IsNullOrWhiteSpace(model))return;
             var engine=new DialogueEngine(host.World.Memory,new LocalLanguageModel(http,new Uri(endpoint),model));
             var session=new ConversationSession();string input=null;
+            var crowd=residents.Where(m=>m!=a&&m!=b&&Available(m)&&Social(m)&&Reach(a,m)).Take(4).ToArray();
+            var participants=new[]{a,b}.Concat(crowd).ToArray();
             for(int turn=0;turn<12;turn++)
             {
                 if(!Reach(a,b)||!Social(a)||!Social(b))break;
-                var speaker=turn%2==0?x:y;var listener=turn%2==0?y:x;
+                var current=participants[turn%participants.Length];var previous=participants[(turn+participants.Length-1)%participants.Length];
+                if(!Reach(a,current)&&current!=a)continue;
+                var speaker=current.GetComponent<NpcIdentity>();var listener=previous.GetComponent<NpcIdentity>();if(speaker==null||listener==null)continue;
                 var decision=world.Conversations.Assess(speaker,listener.Id,Now,false,turn/2,turn<2,host.World);
                 if(decision!=ConversationMind.Decision.Continue)break;
                 world.Conversations.Reinforce(speaker.Id,listener.Id,host.World);
@@ -81,13 +85,14 @@ public sealed class PopulationConversations : MonoBehaviour
                 if(lifetime.IsCancellationRequested||!Reach(a,b))break;
                 if(response.Silence){world.Conversations.Refused(speaker.Id,listener.Id,Now);break;}
                 speech[speaker.Id]=response.Text;input=response.Text;
+                if(response.PositiveWeight.HasValue&&response.NegativeWeight.HasValue&&response.PositiveWeight.Value>0&&response.NegativeWeight.Value>0&&Mathf.Abs(response.PositiveWeight.Value-response.NegativeWeight.Value)<=.1f&&speaker.Personality.Aggression<.65f){world.Conversations.ResolveDisagreement(host.World,speaker,listener.Id,Now,response.PositiveWeight.Value,response.NegativeWeight.Value);break;}
             }
         }
         catch(OperationCanceledException){}
         catch(Exception e){Debug.LogWarning("Resident conversation: "+e.Message);}
         finally
         {
-            busy.Remove(x.Id);busy.Remove(y.Id);speech.Remove(x.Id);speech.Remove(y.Id);
+            busy.Remove(x.Id);busy.Remove(y.Id);speech.Remove(x.Id);speech.Remove(y.Id);foreach(var resident in residents)if(resident!=null&&!busy.Contains(resident.Sheet.StableId))speech.Remove(resident.Sheet.StableId);
             if(ax!=null)ax.State.TrySpeech(SpeechAction.Silent);
             if(ay!=null)ay.State.TrySpeech(SpeechAction.Silent);
         }
