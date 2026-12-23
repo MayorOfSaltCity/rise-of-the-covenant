@@ -28,11 +28,12 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
     public PopulationRoster Roster { get; private set; }
     public GovernmentSimulation Government { get; private set; }
     public SettlementConstruction Construction { get; private set; }
+    public SettlementIndustry Industry { get; private set; }
     GovernmentSimulation.Snapshot initialGovernment;
     int reflectedGovernment=-1;
     public string SaveKey=>"world:population-roster";
     public string DefaultPayload=>initialPayload;
-    [Serializable] sealed class State { public PopulationRoster.Snapshot Roster; public string Mind; public GovernmentSimulation.Snapshot Government; public FreeWillController.Snapshot Will; public SettlementConstruction.State Construction; }
+    [Serializable] sealed class State { public PopulationRoster.Snapshot Roster; public string Mind; public GovernmentSimulation.Snapshot Government; public FreeWillController.Snapshot Will; public SettlementConstruction.State Construction; public SettlementIndustry.Snapshot Industry; }
 
     void Awake()
     {
@@ -61,6 +62,8 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         initialGovernment=Government.Capture();
         Construction=new SettlementConstruction(Roster,FreeWill,navigation,world!=null?world.transform:null,members);
         Construction.Completed+=RememberConstruction;
+        Industry=new SettlementIndustry(Roster,FreeWill,Construction,navigation,world!=null?world.transform:null,members);
+        Construction.IndustryBusy=Industry.BusyThisHour;
         foreach(var member in members)
         {
             if(!member.TryGetComponent<NpcIdentity>(out var identity))identity=member.gameObject.AddComponent<NpcIdentity>();
@@ -79,6 +82,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             life.Initialize(member,navigation,clock,Roster,animationLibrary,Government);
             life.SetFreeWill(FreeWill);
             life.SetConstruction(Construction);
+            life.SetIndustry(Industry);
         }
         Roster.CareerChanged+=RememberCareer;
         Covenant.Inventory.ItemContainer.ProtectedItemTaken+=ReportTheft;
@@ -110,7 +114,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
                 successionRevision=Roster.Revision;
             }
             ReflectAssignments();
-            if(clock.Authoritative)Construction.AdvanceTo((long)(clock.WorldSeconds/3600d));
+            if(clock.Authoritative){long h=(long)(clock.WorldSeconds/3600d); Industry.AdvanceTo(h);Construction.AdvanceTo(h);}
             var view=Camera.main;
             if(view!=null){navigation.Track(view.transform.position);Refresh(view.transform.position);}
             yield return wait;
@@ -252,13 +256,13 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         foreach(var member in members)
         {
             if(!member.gameObject.activeSelf)continue;
-            if(Roster.IsDead(member.Sheet.StableId)||(member.transform.position-centre).sqrMagnitude>(radius+15)*(radius+15))
+            if(Roster.IsDead(member.Sheet.StableId)||Industry.IsAway(member.Sheet.StableId)||(member.transform.position-centre).sqrMagnitude>(radius+15)*(radius+15))
                 Deactivate(member);
             else active++;
         }
         // Nearest eligible bodies first, with a best-effort 2:1 mix when a controlled
         // settlement has enough nearby serving personnel and civilians. Never force spawn.
-        var nearby=members.Where(m=>!m.gameObject.activeSelf&&!Roster.IsDead(m.Sheet.StableId)&&
+        var nearby=members.Where(m=>!m.gameObject.activeSelf&&!Roster.IsDead(m.Sheet.StableId)&&!Industry.IsAway(m.Sheet.StableId)&&
             (m.transform.position-centre).sqrMagnitude<=radius*radius)
             .OrderBy(m=>(m.transform.position-centre).sqrMagnitude).ToList();
         while(nearby.Count>0&&built<buildsPerTick&&active<maxActive)
@@ -281,7 +285,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         }
     }
 
-    public string Capture(){ObserveDeaths();return JsonUtility.ToJson(new State{Roster=Roster.Capture(),Government=Government.Capture(),Will=FreeWill.Capture(),Construction=Construction.Capture(),Mind=ownsHost?host.World.Save():null});}
+    public string Capture(){ObserveDeaths();return JsonUtility.ToJson(new State{Roster=Roster.Capture(),Government=Government.Capture(),Will=FreeWill.Capture(),Construction=Construction.Capture(),Industry=Industry.Capture(),Mind=ownsHost?host.World.Save():null});}
     public void Validate(string payload)
     {
         var state=JsonUtility.FromJson<State>(payload);
@@ -290,6 +294,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         if(state.Will!=null)FreeWill.Validate(state.Will);
         Government.Validate(state.Government??initialGovernment);
         Construction.Validate(state.Construction);
+        Industry.Validate(state.Industry);
         if(ownsHost){if(string.IsNullOrEmpty(state.Mind))throw new ArgumentException("Missing population mind");WorldMind.Load(state.Mind);}
     }
     public void Restore(string payload)
@@ -300,6 +305,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         FreeWill.Restore(state.Will??new FreeWillController(Roster).Capture());
         Government.Restore(state.Government??initialGovernment);clock.ResumeReviewAt(Government.Hour);
         Construction.Restore(state.Construction);
+        Industry.Restore(state.Industry);
         if(ownsHost)host.RestoreWorld(WorldMind.Load(state.Mind));
         foreach(var member in members)
         {
@@ -317,6 +323,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
                 actor.Actions.Condition.Restore(100,100,0,0,0);
                 actor.RestoreOutcome(CombatOutcome.Active,0);
             }
+            if(Industry.IsAway(member.Sheet.StableId)&&member.gameObject.activeSelf)Deactivate(member);
         }
         reflectedRevision=-1;reflectedGovernment=-1;successionRevision=-1;ReflectAssignments();
     }

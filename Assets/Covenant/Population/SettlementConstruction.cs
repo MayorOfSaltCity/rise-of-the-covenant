@@ -15,7 +15,11 @@ public sealed class SettlementConstruction
         public Vector3 Position;
         public float Yaw;
         public long StartedHour;
-        public Supplies Stock;
+        public Supplies Stock,Delivered;
+        public int SupplyVersion;
+        public int[] Condition;
+        public long LastWearDay=-1;
+        public Supplies RepairStock;
         public ConstructionProgress Progress=new ConstructionProgress();
     }
     [Serializable] public sealed class State
@@ -39,6 +43,7 @@ public sealed class SettlementConstruction
     readonly Terrain[] terrain;
     long lastHour=-1;
     public event Action<Project,string> Completed;
+    public Func<string,bool> IndustryBusy;
     public int ProjectCount=>projects.Count;
 
     public SettlementConstruction(PopulationRoster roster,FreeWillController will,PopulationNavigation nav,Transform world,PopulationMember[] members)
@@ -75,12 +80,39 @@ public sealed class SettlementConstruction
         return BuildingStyle.Free;
     }
     static bool Finished(Project p)=>p.Progress.Completed==ConstructionPlan.WorkshopModuleCount;
+    public Supplies Need(string town)
+    {
+        if(!projects.TryGetValue(town,out var p))return new Supplies();
+        if(Finished(p))return RepairNeed(p);
+        var total=ConstructionPlan.Total(p.Plan);
+        return new Supplies(total.Stone-p.Delivered.Stone,total.Timber-p.Delivered.Timber,total.Cover-p.Delivered.Cover);
+    }
+    public bool Receive(string town,Supplies delivered)
+    {
+        if(!delivered.Valid||!projects.TryGetValue(town,out var p)||!Need(town).Covers(delivered))return false;
+        if(Finished(p))
+        {
+            p.RepairStock=new Supplies(p.RepairStock.Stone+delivered.Stone,p.RepairStock.Timber+delivered.Timber,p.RepairStock.Cover+delivered.Cover);
+            return true;
+        }
+        p.Delivered=new Supplies(p.Delivered.Stone+delivered.Stone,p.Delivered.Timber+delivered.Timber,p.Delivered.Cover+delivered.Cover);
+        p.Stock=new Supplies(p.Stock.Stone+delivered.Stone,p.Stock.Timber+delivered.Timber,p.Stock.Cover+delivered.Cover);
+        Show(p,p.Progress.Completed);
+        return true;
+    }
+    public bool CanWork(string id)
+    {
+        if(!Eligible(id))return false;
+        if(!projects.TryGetValue(roster.SheetOf(id).Settlement,out var p))return false;
+        if(Finished(p))return Repairable(p)>=0;
+        return p.Progress.Labor>0||p.Stock.Covers(ConstructionPlan.Modules(p.Plan)[p.Progress.Completed].Cost);
+    }
     public bool TryGetWorksite(string id,out Vector3 position,out Vector3 building)
     {
         position=building=default;
-        if(!Eligible(id))return false;
+        if(!CanWork(id)||IndustryBusy?.Invoke(id)==true)return false;
         var sheet=roster.SheetOf(id);
-        if(!projects.TryGetValue(sheet.Settlement,out var p)||Finished(p))return false;
+        if(!projects.TryGetValue(sheet.Settlement,out var p))return false;
         building=p.Position;
         // Stand outside the entrance, with deterministic lateral spacing for different workers.
         uint hash=2166136261;
@@ -97,6 +129,7 @@ public sealed class SettlementConstruction
         // Evaluate the current duty hour once, not a fabricated catch-up for missing hours.
         if(lastHour<0){lastHour=hour;return;}
         lastHour=hour;
+        foreach(var project in projects.Values.Where(Finished))Age(project,hour);
         if(!WorkHour(hour))return;
         var groups=roster.Sheets.Where(s=>Eligible(s.StableId)&&will.Get(s.StableId)?.Action==FreeWillController.Intent.Duty)
             .GroupBy(s=>s.Settlement,StringComparer.Ordinal);
@@ -111,17 +144,28 @@ public sealed class SettlementConstruction
                 nextSurvey[group.Key]=hour+4;
                 var sponsor=group.First();
                 var anchor=PopulationWorkplaces.Find(town,roster.OccupationOf(sponsor.StableId),bodies[sponsor.StableId].transform.position);
+                if(anchor==null)anchor=PopulationWorkplaces.Find(town,bodies[sponsor.StableId].transform.position,"marketstall","market stall","warehouse","barn");
                 if(anchor==null||!Survey(town,anchor,out var centre,out var yaw))continue;
                 p=new Project{Settlement=group.Key,Plan=ConstructionPlan.Workshop,Sponsor=sponsor.StableId,
                     Style=Style(group.Key),Position=centre,Yaw=yaw,StartedHour=hour,
-                    Stock=ConstructionPlan.Total(ConstructionPlan.Workshop)};
+                    SupplyVersion=1,Stock=new Supplies(),Delivered=new Supplies()};
                 projects.Add(group.Key,p);Show(p,0);
                 Debug.Log("NPC construction commissioned: "+p.Settlement+" by "+p.Sponsor);
                 continue; // commissioning is not construction labour
             }
-            if(Finished(p))continue;
             var workers=group.Where(s=>CanContribute(s.StableId,p)).Select(s=>s.StableId).Take(4).ToArray();
             if(workers.Length==0)continue;
+            if(Finished(p))
+            {
+                foreach(var worker in workers)
+                {
+                    int index=Repairable(p);if(index<0)break;
+                    p.RepairStock=p.RepairStock.Spend(RepairCost(ConstructionPlan.Modules(p.Plan)[index]));
+                    p.Condition[index]=Math.Min(1000,p.Condition[index]+100);
+                    Debug.Log("NPC repaired "+p.Settlement+" module "+index);
+                }
+                continue;
+            }
             int previous=p.Progress.Completed;
             p.Progress.Contribute(ConstructionPlan.Modules(p.Plan),ref p.Stock,workers.Length);
             Show(p,previous);
@@ -129,14 +173,60 @@ public sealed class SettlementConstruction
             {
                 if(Finished(p))
                 {
+                    Age(p,hour);
                     Debug.Log("NPC construction completed: "+p.Settlement);
                     Completed?.Invoke(p,workers[0]);
                 }
             }
         }
     }
+    static Supplies RepairCost(Module module)
+    {
+        if(module.Kind==PartKind.Roof)return new Supplies(0,0,1);
+        if(module.Kind==PartKind.Foundation)return new Supplies(1,0,0);
+        return new Supplies(0,1,0);
+    }
+    static void Age(Project p,long hour)
+    {
+        var modules=ConstructionPlan.Modules(p.Plan);long day=hour/24;
+        if(p.Condition==null||p.Condition.Length==0)
+        {
+            p.Condition=Enumerable.Repeat(1000,modules.Length).ToArray();
+            p.LastWearDay=day;return;
+        }
+        if(p.LastWearDay<0){p.LastWearDay=day;return;}
+        if(day<=p.LastWearDay)return;
+        long elapsed=Math.Min(1000,day-p.LastWearDay);
+        for(int i=0;i<modules.Length;i++)
+        {
+            int rate=modules[i].Kind==PartKind.Roof?6:modules[i].Kind==PartKind.Foundation?1:3;
+            p.Condition[i]=Math.Max(0,p.Condition[i]-(int)(elapsed*rate));
+        }
+        p.LastWearDay=day;
+    }
+    static Supplies RepairNeed(Project p)
+    {
+        if(p.Condition==null)return new Supplies();
+        var modules=ConstructionPlan.Modules(p.Plan);var total=new Supplies();
+        for(int i=0;i<p.Condition.Length;i++)
+        {
+            if(p.Condition[i]>900)continue;
+            var cost=RepairCost(modules[i]);total.Stone+=cost.Stone;total.Timber+=cost.Timber;total.Cover+=cost.Cover;
+        }
+        return new Supplies(Math.Max(0,total.Stone-p.RepairStock.Stone),Math.Max(0,total.Timber-p.RepairStock.Timber),
+            Math.Max(0,total.Cover-p.RepairStock.Cover));
+    }
+    static int Repairable(Project p)
+    {
+        if(p.Condition==null)return -1;
+        var modules=ConstructionPlan.Modules(p.Plan);int best=-1;
+        for(int i=0;i<p.Condition.Length;i++)
+            if(p.Condition[i]<=900&&p.RepairStock.Covers(RepairCost(modules[i]))&&(best<0||p.Condition[i]<p.Condition[best]))best=i;
+        return best;
+    }
     bool CanContribute(string id,Project p)
     {
+        if(!CanWork(id)||IndustryBusy?.Invoke(id)==true)return false;
         var body=bodies[id];
         // Streamed-out workers participate abstractly via their roster, duty and simulation hour.
         if(!body.gameObject.activeInHierarchy)return true;
@@ -264,7 +354,15 @@ public sealed class SettlementConstruction
                 !Finite(p.Position.x)||!Finite(p.Position.y)||!Finite(p.Position.z)||!Finite(p.Yaw))
                 throw new ArgumentException("Invalid construction project");
             var modules=ConstructionPlan.Modules(p.Plan);p.Progress.Validate(modules,p.Stock);
-            var remaining=ConstructionPlan.Total(p.Plan);
+            if(!p.RepairStock.Valid||p.RepairStock.Stone+p.RepairStock.Timber+p.RepairStock.Cover>modules.Length||
+                p.LastWearDay< -1||p.LastWearDay>state.LastHour/24||
+                (p.Condition!=null&&p.Condition.Length!=0&&(p.Condition.Length!=modules.Length||p.Condition.Any(c=>c<0||c>1000))))
+                throw new ArgumentException("Invalid building maintenance state");
+            var total=ConstructionPlan.Total(p.Plan);
+            if(p.SupplyVersion!=0&&p.SupplyVersion!=1)throw new ArgumentException("Unknown construction supply version");
+            // Legacy projects retain their finite original allocation; new projects never receive free materials.
+            var remaining=p.SupplyVersion==0?total:p.Delivered;
+            if(!total.Covers(remaining))throw new ArgumentException("Invalid construction deliveries");
             int consumed=p.Progress.Completed+(p.Progress.Labor>0?1:0);
             for(int i=0;i<consumed;i++)remaining=remaining.Spend(modules[i].Cost);
             if(p.Stock.Stone!=remaining.Stone||p.Stock.Timber!=remaining.Timber||p.Stock.Cover!=remaining.Cover)
@@ -279,6 +377,7 @@ public sealed class SettlementConstruction
         visuals.Clear();markers.Clear();projects.Clear();nextSurvey.Clear();lastHour=state?.LastHour??-1;
         foreach(var p in state?.Projects??Array.Empty<Project>())
         {
+            if(p.SupplyVersion==0){p.Delivered=ConstructionPlan.Total(p.Plan);p.SupplyVersion=1;}
             projects.Add(p.Settlement,p);
             Show(p,0);
         }

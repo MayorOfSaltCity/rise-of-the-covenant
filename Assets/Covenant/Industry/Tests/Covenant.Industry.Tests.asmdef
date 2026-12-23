@@ -1,0 +1,7 @@
+{
+  "name": "Covenant.Industry.Tests",
+  "references": ["Covenant.Industry"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "autoReferenced": false
+}

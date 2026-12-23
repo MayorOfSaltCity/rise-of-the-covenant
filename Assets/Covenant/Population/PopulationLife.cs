@@ -15,6 +15,10 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     AttackController voluntaryAttack;
     public void SetFreeWill(FreeWillController controller){freeWill=controller;}
     SettlementConstruction construction;
+    SettlementIndustry industry;
+    bool industryWorking;
+    public bool IndustryWorking=>industryWorking;
+    public void SetIndustry(SettlementIndustry director){industry=director;}
     bool constructionWorking;
     int constructionRevision=-1;
     float constructionRetry;
@@ -22,7 +26,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     public void SetConstruction(SettlementConstruction director){construction=director;}
     RoutineSlot OverrideDuty(RoutineSlot slot)
     {
-        constructionWorking=false;
+        constructionWorking=false;industryWorking=false;
         var p=freeWill?.Get(member.Sheet.StableId);
         if(p==null||points==null)return slot;
         switch(p.Action)
@@ -31,17 +35,45 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
             case FreeWillController.Intent.Socialise:return new RoutineSlot{Activity=NpcActivity.Socialise,Destination=points.Find("Public")};
             case FreeWillController.Intent.ReturnHome:return new RoutineSlot{Activity=NpcActivity.Rest,Destination=points.Find("Home")};
         }
-        if(p.Action!=FreeWillController.Intent.Duty||slot?.Activity!=NpcActivity.Work||construction==null||
-            !construction.TryGetWorksite(member.Sheet.StableId,out var desired,out constructionBuilding))return slot;
-        var point=points.Find("Construction");
+        if(p.Action!=FreeWillController.Intent.Duty||slot?.Activity!=NpcActivity.Work)return slot;
+        string id=member.Sheet.StableId;
+        if(industry!=null&&industry.IsCarrier(id))
+        {
+            Transform dispatch=null;
+            if(industry.TryGetDeparture(id,out var exit))
+            {
+                dispatch=points.Find("IndustryDispatch");
+                if(dispatch==null||constructionRevision!=navigation.Revision||(exit-constructionTarget).sqrMagnitude>.25f)
+                {
+                    dispatch=null;
+                    if(Time.time>=constructionRetry)
+                    {
+                        constructionRetry=Time.time+2;
+                        if(navigation.TryReachable(transform.position,exit,out var reachable))
+                        {
+                            dispatch=Anchor("IndustryDispatch",reachable);
+                            constructionRevision=navigation.Revision;constructionTarget=exit;
+                        }
+                    }
+                }
+            }
+            return new RoutineSlot{Activity=NpcActivity.Travel,Destination=dispatch};
+        }
+        Vector3 desired=default;
+        bool industrial=industry!=null&&industry.TryGetWorksite(id,out desired,out constructionBuilding);
+        if(!industrial)
+        {
+            if(construction==null||!construction.TryGetWorksite(id,out desired,out constructionBuilding))return slot;
+        }
+        var point=points.Find(industrial?"Industry":"Construction");
         if(point==null||constructionRevision!=navigation.Revision||(desired-constructionTarget).sqrMagnitude>.25f)
         {
             if(Time.time<constructionRetry)return slot;
             constructionRetry=Time.time+2;
             if(!navigation.TryReachable(transform.position,desired,out var reachable))return slot;
-            point=Anchor("Construction",reachable);constructionRevision=navigation.Revision;constructionTarget=desired;
+            point=Anchor(industrial?"Industry":"Construction",reachable);constructionRevision=navigation.Revision;constructionTarget=desired;
         }
-        constructionWorking=true;
+        constructionWorking=!industrial;industryWorking=industrial;
         return new RoutineSlot{Activity=NpcActivity.Work,Destination=point};
     }
     Covenant.Characters.MotionIntent? VoluntaryFight(){var p=freeWill?.Get(member.Sheet.StableId);if(p==null||p.Action!=FreeWillController.Intent.Fight){if(voluntaryAttack!=null&&voluntaryAttack.Busy)voluntaryAttack.Cancel();return null;}var actor=GetComponent<Combatant>();if(actor==null||!actor.Active)return null;Combatant opponent=null;int count=Physics.OverlapSphereNonAlloc(transform.position,18,watchBuffer);for(int i=0;i<count;i++){var candidate=watchBuffer[i].GetComponentInParent<Combatant>();if(candidate!=null&&candidate.Active&&candidate.GetComponent<NpcIdentity>()?.Id==p.Opponent){opponent=candidate;break;}}if(opponent==null)return null;var d=opponent.transform.position-transform.position;d.y=0;if(d.sqrMagnitude>2.25f){if(navigation.TryReachable(transform.position,opponent.transform.position,out var next)){var step=next-transform.position;return new Covenant.Characters.MotionIntent(new Vector2(step.x,step.z).normalized,false,false,false);}return default(Covenant.Characters.MotionIntent);}if(d.sqrMagnitude>.01f)transform.rotation=Quaternion.LookRotation(d);if(voluntaryAttack==null){voluntaryAttack=GetComponent<AttackController>();if(voluntaryAttack==null)voluntaryAttack=gameObject.AddComponent<AttackController>();}if(fist==null){fist=ScriptableObject.CreateInstance<AttackDefinition>();fist.Damage=5;fist.Reach=1.3f;fist.Radius=.35f;}if(armedStrike==null){armedStrike=ScriptableObject.CreateInstance<AttackDefinition>();armedStrike.Damage=18;armedStrike.Reach=1.8f;armedStrike.Radius=.45f;armedStrike.Stamina=12;armedStrike.Windup=.35f;armedStrike.Recovery=.65f;armedStrike.Penetration=.15f;}voluntaryAttack.ConfigurePopulation(actor,opponent,!p.Armed);if(!voluntaryAttack.Busy&&(p.Armed||opponent.Health>10))voluntaryAttack.Begin(p.Armed?armedStrike:fist);return default(Covenant.Characters.MotionIntent);}
@@ -152,6 +184,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
             return first==((Mathf.FloorToInt(Time.time/6)&1)==0)?PopulationMotionTask.Speak:PopulationMotionTask.Listen;
         }
         if(current==NpcActivity.Work&&constructionWorking)return PopulationMotionTask.GroundRepair;
+        if(current==NpcActivity.Work&&industryWorking)return role==PopulationOccupation.Miner?PopulationMotionTask.Mining:PopulationMotionTask.GroundRepair;
         if(current!=NpcActivity.Work||duty==null||workingLandmark==null)return PopulationMotionTask.None;
         return PopulationOccupationProfiles.For(role).At(workingLandmark.name);
     }
@@ -345,7 +378,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     public void Tick(NpcActivity value)
     {
         if(value!=NpcActivity.Work && value!=NpcActivity.Guard && value!=NpcActivity.Socialise)return;
-        if(value==NpcActivity.Work&&constructionWorking)
+        if(value==NpcActivity.Work&&(constructionWorking||industryWorking))
         {
             var look=constructionBuilding-transform.position;look.y=0;
             if(look.sqrMagnitude>.1f)transform.rotation=Quaternion.RotateTowards(transform.rotation,Quaternion.LookRotation(look),25);
