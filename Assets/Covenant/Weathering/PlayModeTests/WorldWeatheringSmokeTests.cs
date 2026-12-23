@@ -114,6 +114,14 @@ public sealed class WorldWeatheringSmokeTests
                 yield return null;
             }
             Assert.GreaterOrEqual(ready.Length,3,"Hearthspire inhabitants did not receive locomotion and reachable routines. Check local UMA controller clips and NavMesh.");
+            // Runtime-generated UMA residents must have a real, enabled motor on their root.
+            // This catches missing-component / Unity fake-null failures during routine setup.
+            foreach(var resident in ready)
+            {
+                var controllers=resident.GetComponents<CharacterController>();
+                Assert.AreEqual(1,controllers.Length,resident.name+" must have exactly one CharacterController.");
+                Assert.IsTrue(controllers[0].enabled,resident.name+" CharacterController is disabled.");
+            }
             Assert.That(ready.Any(n=>NavMesh.SamplePosition(n.transform.position,out _,2,NavMesh.AllAreas)),
                 "No active inhabitants on a navigation mesh.");
             var positions=ready.ToDictionary(n=>n,n=>n.transform.position);
