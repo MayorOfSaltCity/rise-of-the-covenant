@@ -142,9 +142,7 @@ namespace Covenant.WorldBuilding
             }
             BakeWallMaterials(root,shader);
             BakeOne(root, "cobble", 3f, .18f, 3f, Cobble(11, Hex("807668"), Hex("39342d"), 7));
-            BakeOne(root, "plaster", 4f, .05f, .6f, Grain(Hex("c3ad88"), Hex("a48d69"), 8, 8));
-            BakeOne(root, "whitewash", 4f, .08f, .5f, Grain(Hex("e4ded0"), Hex("c4bcaa"), 6, 9));
-            BakeOne(root, "ochre", 4f, .05f, .6f, Grain(Hex("b98a4e"), Hex("936b3a"), 8, 10));
+            BakePlasterMaterials(root,shader);
             BakeOne(root, "timber", 2f, .15f, 1.5f, Planks(8, Hex("5c3f29"), 11));
             BakeOne(root, "darktimber", 2f, .2f, 1.5f, Planks(8, Hex("35251b"), 12));
             BakeOne(root, "charred", 2f, .05f, 2f, Planks(6, Hex("1c1917"), 13));
@@ -242,6 +240,102 @@ namespace Covenant.WorldBuilding
             BakeWallMaterials(root,shader);
             AssetDatabase.SaveAssets();
             Debug.Log("Covenant wall materials rebuilt in place. Pavement, roofs, timber and geometry unchanged.");
+        }
+
+        // Render plaster as a continuous porous coat, not as blocks or stone joints.
+        static void BakePlasterMaterials(string root,Shader shader)
+        {
+            folder=root+"/Textures";
+            BakePlaster(root,shader,"plaster",Hex("c3ad88"),Hex("a48d69"),8,.0028f,.00075f,.91f,.85f);
+            BakePlaster(root,shader,"whitewash",Hex("e4ded0"),Hex("c4bcaa"),9,.0015f,.00040f,.94f,.72f);
+            BakePlaster(root,shader,"ochre",Hex("b98a4e"),Hex("936b3a"),10,.0022f,.00060f,.88f,.79f);
+        }
+
+        static float PlasterCrack(float u,float v,int seed)
+        {
+            // Two sparse, warped hairline families; integer winding makes both tileable.
+            float n=Noise(u,v,11,11,seed+501);
+            float a=u+v+.11f*Noise(u,v,5,5,seed+502)+.027f*n;
+            float b=u-2*v+.09f*Noise(u,v,6,6,seed+503)-.021f*n;
+            float da=Mathf.Abs(a-Mathf.Round(a)),db=Mathf.Abs(b-Mathf.Round(b));
+            float aa=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.00035f,.0021f,da));
+            float bb=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.0003f,.0017f,db));
+            float gateA=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.44f,.72f,Fbm(u,v,5,seed+504)));
+            float gateB=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.55f,.80f,Fbm(u,v,6,seed+505)));
+            return Mathf.Max(aa*gateA,bb*gateB*.75f);
+        }
+
+        static void BakePlaster(string root,Shader shader,string key,Color light,Color dark,int seed,
+            float trowelDepth,float grainDepth,float baseRoughness,float porosity)
+        {
+            var material=AssetDatabase.LoadAssetAtPath<Material>(root+"/Materials/"+key+".mat");
+            if(material==null) throw new InvalidOperationException("Missing authored plaster material "+key);
+            WorldWearPolicy.Configure(material,shader);
+            const int size=PhysicalSize;
+            const float metres=4f;
+            var colors=new Color[size*size];
+            var heights=new float[size*size];
+            var normals=new Color[size*size];
+            var masks=new Color[size*size];
+            float peakCrack=0,minAbsorption=1,maxAbsorption=0;
+            for(int y=0;y<size;y++) for(int x=0;x<size;x++)
+            {
+                int i=y*size+x;
+                float u=(x+.5f)/size,v=(y+.5f)/size;
+                float coarse=Fbm(u,v,5,seed+510);
+                float grain=Noise(u,v,236,236,seed+511);
+                float fine=Hash(x,y,seed+512);
+                float stroke=Mathf.Sin(2*Mathf.PI*(6*v+.22f*Mathf.Sin(2*Mathf.PI*u)
+                    +.45f*Noise(u,v,3,9,seed+513)))*.5f;
+                float crack=PlasterCrack(u,v,seed);
+                float pit=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.66f,.97f,grain*.7f+fine*.3f));
+                float streak=Noise(u,v,14,4,seed+514);
+                float absorption=Mathf.Clamp01(porosity*(.22f+.64f*coarse+.32f*streak)+crack*.20f+pit*.12f);
+                minAbsorption=Mathf.Min(minAbsorption,absorption);
+                maxAbsorption=Mathf.Max(maxAbsorption,absorption);
+                peakCrack=Mathf.Max(peakCrack,crack);
+                Color c=Color.Lerp(dark,light,Mathf.SmoothStep(0,1,Mathf.InverseLerp(.10f,.89f,coarse)));
+                c=Shade(c,(.94f+.12f*grain+(fine-.5f)*.12f)*(1-.28f*crack-.07f*pit));
+                colors[i]=c;
+                float h=trowelDepth*stroke+grainDepth*(grain-.5f+(fine-.5f)*.45f-pit*.55f)
+                    -crack*.0018f;
+                heights[i]=h;
+                float rough=Mathf.Clamp01(baseRoughness+(grain-.5f)*.12f+pit*.04f-crack*.04f);
+                masks[i]=new Color(rough,Mathf.Clamp01(1-crack*.34f-pit*.13f),
+                    Mathf.Clamp01(.5f+h/.012f),absorption);
+            }
+            float step=metres/size;
+            for(int y=0;y<size;y++) for(int x=0;x<size;x++)
+            {
+                int i=y*size+x;
+                float dx=(heights[y*size+Wrap(x+1,size)]-heights[y*size+Wrap(x-1,size)])/(2*step);
+                float dy=(heights[Wrap(y+1,size)*size+x]-heights[Wrap(y-1,size)*size+x])/(2*step);
+                var n=new Vector3(-dx,-dy,1).normalized;
+                normals[i]=new Color(n.x*.5f+.5f,n.y*.5f+.5f,n.z*.5f+.5f,1);
+            }
+            material.SetTexture("_MainTex",Save(key,colors,false,false,size));
+            material.SetTexture("_BumpMap",Save(key+"_n",normals,true,false,size));
+            material.SetTexture("_SurfaceMask",Save(key+"_pbr",masks,false,false,size,true,true));
+            material.SetFloat("_UseSurfaceMask",1);
+            material.SetFloat("_WallPlaster",1);
+            material.SetFloat("_Metallic",0);
+            material.SetFloat("_MicroStrength",.18f);
+            EditorUtility.SetDirty(material);
+            Debug.Log($"COVENANT_PLASTER_MATERIAL {key}: absorption={minAbsorption:F2}..{maxAbsorption:F2} peakCrack={peakCrack:F2}");
+        }
+
+        [MenuItem("Covenant/World/Rebuild Plaster Materials")]
+        public static void RebuildPlasterMaterials()
+        {
+            const string root="Assets/World/Generated";
+            if(EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Stop Play mode before rebuilding plaster materials.");
+            Shader shader=Resources.Load<Shader>("CovenantBuildingWear");
+            if(shader==null || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+                throw new InvalidOperationException("Building wear shader must compile before rebuilding plaster materials.");
+            BakePlasterMaterials(root,shader);
+            AssetDatabase.SaveAssets();
+            Debug.Log("Covenant plaster materials rebuilt in place. Stone, pavement and geometry unchanged.");
         }
 
         static (Texture2D albedo,Texture2D normal,Texture2D mask) BakePhysical(string key,Pattern pattern,float relief,float roughness,bool packed)

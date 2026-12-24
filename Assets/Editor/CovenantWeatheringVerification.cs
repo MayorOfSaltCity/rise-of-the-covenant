@@ -83,6 +83,23 @@ public static class CovenantWeatheringVerification
                 bool wall = new[] {"ashlar","basalt","sandstone","marble","brick","ruinstone"}.Contains(name);
                 Require(material.HasProperty("_WallMasonry") && Mathf.Approximately(material.GetFloat("_WallMasonry"),wall?1f:0f),
                     "Wrong wall material response: " + name);
+                bool plaster = new[] {"plaster","whitewash","ochre"}.Contains(name);
+                Require(material.HasProperty("_WallPlaster") && Mathf.Approximately(material.GetFloat("_WallPlaster"),plaster?1f:0f),
+                    "Wrong plaster material response: " + name);
+                if(plaster)
+                {
+                    Require(maskImporter.alphaSource == TextureImporterAlphaSource.FromInput && !maskImporter.alphaIsTransparency,
+                        "Plaster porosity must remain an independent linear mask: " + name);
+                    var rawPlaster=new Texture2D(2,2,TextureFormat.RGBA32,false,true);
+                    try
+                    {
+                        Require(rawPlaster.LoadImage(File.ReadAllBytes(AssetDatabase.GetAssetPath(material.GetTexture("_SurfaceMask")))),
+                            "Cannot read plaster physical map: " + name);
+                        var pixelData=rawPlaster.GetPixels32();
+                        Require(pixelData.Max(p=>p.a)-pixelData.Min(p=>p.a)>30,"Plaster absorption must vary: " + name);
+                    }
+                    finally { UnityEngine.Object.DestroyImmediate(rawPlaster); }
+                }
                 if(wall)
                 {
                     Require(maskImporter.alphaSource == TextureImporterAlphaSource.FromInput && !maskImporter.alphaIsTransparency,
