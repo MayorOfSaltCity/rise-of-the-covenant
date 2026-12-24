@@ -26,6 +26,18 @@ public sealed class WorldWeatheringSmokeTests
     }
 
     [Test]
+    public void MagmaArcReachesRimPlusTwoAndAHalfMetres()
+    {
+        Vector3 source=new Vector3(0,128,0),target=new Vector3(29.5f,159,0);
+        const float g=9.81f;
+        Vector3 velocity=VolcanicPlume.BallisticVelocity(source,target,174,g,out float t);
+        Vector3 atImpact=source+velocity*t+Vector3.down*(.5f*g*t*t);
+        Assert.Less(Vector3.Distance(target,atImpact),.01f);
+        float rimTime=27/velocity.x;
+        Assert.Greater((source+velocity*rimTime+Vector3.down*(.5f*g*rimTime*rimTime)).y,160);
+    }
+
+    [Test]
     public void EruptionBurstsUseSixtyPercentAndVariableThreeToSevenSecondIntervals()
     {
         int lava=0,flame=0;float low=7,high=3;
@@ -73,14 +85,15 @@ public sealed class WorldWeatheringSmokeTests
             foreach(var ps in new[]{volcano.Lava,volcano.Flames,volcano.Smoke,volcano.AshCanopy})
             {
                 Assert.NotNull(ps);
-                Assert.LessOrEqual(ps.main.maxParticles,192);
+                Assert.LessOrEqual(ps.main.maxParticles,224);
                 var renderer=ps.GetComponent<ParticleSystemRenderer>();
                 Assert.NotNull(renderer.sharedMaterial.GetTexture("_Noise"));
                 Assert.AreEqual("Generated periodic volcano noise",renderer.sharedMaterial.GetTexture("_Noise").name);
             }
             Assert.AreEqual(ParticleSystemRenderMode.Mesh,volcano.Lava.GetComponent<ParticleSystemRenderer>().renderMode);
             Assert.GreaterOrEqual(volcano.Lava.main.startSize.constantMin,2.4f);
-            Assert.GreaterOrEqual(volcano.Lava.main.startSpeed.constantMin,38f);
+            Assert.GreaterOrEqual(volcano.Smoke.main.maxParticles,Mathf.CeilToInt(8.5f*volcano.Smoke.main.startLifetime.constantMax));
+            Assert.AreEqual(ParticleSystemCullingMode.AlwaysSimulate,volcano.Smoke.main.cullingMode);
             Assert.IsTrue(volcano.Lava.collision.enabled,"Ejecta must collide with world terrain.");
             Assert.AreEqual(0,volcano.Lava.emission.rateOverTime.constant,"Only eruption bursts emit magma.");
             Assert.AreEqual(0,volcano.Flames.emission.rateOverTime.constant,"Only eruption bursts emit flames.");
@@ -90,7 +103,7 @@ public sealed class WorldWeatheringSmokeTests
             Assert.IsTrue(volcano.Smoke.colorOverLifetime.enabled);
             Assert.IsTrue(volcano.InitializeAt(Vector3.zero),"Repeated initialization should be harmless.");
             Assert.AreEqual(4,go.GetComponentsInChildren<ParticleSystem>().Length);
-            Assert.AreEqual(56,volcano.AshCanopy.main.maxParticles);
+            Assert.AreEqual(72,volcano.AshCanopy.main.maxParticles);
             Assert.AreEqual(ParticleSystemRenderMode.Mesh,volcano.AshCanopy.GetComponent<ParticleSystemRenderer>().renderMode);
             Assert.NotNull(go.transform.Find("Volcanic plume (procedural)/Outer illuminated atmosphere")?.GetComponent<MeshRenderer>());
             yield return null;

@@ -6,6 +6,8 @@ Shader "Covenant/VolcanicPlume"
     _MediumAlbedo ("Atmosphere scattering albedo", Color) = (1,1,1,1)
     _Mode ("0 lava 1 flame 2 ash 3 haze", Float) = 2
     _GlowColour ("Atmospheric glow colour and strength", Color) = (1,.2,.04,.15)
+    _GlowCentre ("Glow centre in world space", Vector) = (0,0,0,0)
+    _GlowRadius ("Glow radius in metres", Float) = 1
     _PlumeTime ("Presentation time", Float) = 0
     _SunDirection ("Sun direction", Vector) = (0,1,0,0)
     _SunColour ("Sun colour", Color) = (.8,.8,.8,1)
@@ -29,7 +31,8 @@ Shader "Covenant/VolcanicPlume"
       #include "UnityCG.cginc"
       sampler2D _Noise;
       float _Mode,_PlumeTime;
-      float4 _SunDirection,_SunColour,_AmbientColour,_GlowColour;
+      float4 _SunDirection,_SunColour,_AmbientColour,_GlowColour,_GlowCentre;
+      float _GlowRadius;
       float4 _CraterLights[3],_CraterRadiance[3];
       struct appdata { float4 vertex:POSITION; float3 normal:NORMAL; float4 color:COLOR; float2 uv:TEXCOORD0; };
       struct v2f { float4 pos:SV_POSITION; float4 color:COLOR; float2 uv:TEXCOORD0; float3 world:TEXCOORD1; float3 normal:TEXCOORD2; UNITY_FOG_COORDS(3) };
@@ -80,11 +83,17 @@ Shader "Covenant/VolcanicPlume"
             }
             rgb=lerp(float3(.021,.018,.016),float3(.10,.087,.075),density)*lit;
          } else {
-            // Additive haze shell with a continuously soft edge; depth-tested in world space.
-            float3 n=normalize(i.normal);float3 v=normalize(_WorldSpaceCameraPos-i.world);
-            float centre=pow(saturate(dot(n,v)),2.25);
-            float ripple=lerp(.83,1,tex2D(_Noise,i.world.xz*.017+float2(t*.013,-t*.01)).r);
-            rgb=_GlowColour.rgb;a=centre*ripple*_GlowColour.a;
+            // Analytic projected sphere density: integrate rho=1-(r/R)^2
+            // over the visible ray chord, giving (1-b^2/R^2)^(3/2).
+            // The function and its derivative reach zero at the radius.
+            float3 rayDirection=normalize(i.world-_WorldSpaceCameraPos);
+            float3 toCentre=_GlowCentre.xyz-_WorldSpaceCameraPos;
+            float along=dot(toCentre,rayDirection);
+            float impactSq=max(0,dot(toCentre,toCentre)-along*along);
+            float remaining=saturate(1-impactSq/max(.001,_GlowRadius*_GlowRadius));
+            float radial=remaining*sqrt(remaining);
+            float ripple=lerp(.90,1,tex2D(_Noise,i.world.xz*.012+float2(t*.013,-t*.01)).r);
+            rgb=_GlowColour.rgb;a=radial*ripple*_GlowColour.a;
          }
          fixed4 result=fixed4(rgb,a);
          if(_Mode>2.5) { UNITY_APPLY_FOG_COLOR(i.fogCoord,result,fixed4(0,0,0,0)); }
