@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Covenant.Weathering;
@@ -66,22 +67,11 @@ public static class CovenantCityClothRebuild
                     var retained=new List<int>();
                     if(mat.StartsWith("banner_",StringComparison.Ordinal))
                     {
-                        for(int t=0;t<tris.Length;)
-                        {
-                            // WorldShape.Banner emits two four-vertex quads per flag.
-                            if(t+12<=tris.Length&&Quad(tris,t)&&Quad(tris,t+6))
-                            {
-                                var a=positions[tris[t]];var b=positions[tris[t+1]];
-                                var c=positions[tris[t+2]];var d=positions[tris[t+5]];
-                                if(Mathf.Abs(a.y-d.y)<.02f&&Mathf.Abs(b.y-c.y)<.02f&&b.y>a.y+.2f)
-                                {
-                                    var patch=Banner(a,b,c,d,uvs[tris[t]],uvs[tris[t+1]],uvs[tris[t+2]],uvs[tris[t+5]]);
-                                    patch.Material=FabricMaterial(materials[sub],shader);patches.Add(patch);t+=12;continue;
-                                }
-                            }
-                            // Fail closed for unrecognised geometry: preserve it.
-                            retained.Add(tris[t]);retained.Add(tris[t+1]);retained.Add(tris[t+2]);t+=3;
-                        }
+                        // Recover each double-sided flag as two connected quad faces.
+                        // This does not depend on triangle order in the serialized mesh.
+                        var banners=ExtractBanners(key,positions,uvs,tris);
+                        foreach(var patch in banners){patch.Material=FabricMaterial(materials[sub],shader);patches.Add(patch);}
+                        Debug.Log($"CITY_BANNER_CONVERTED {key}/{mat}: {banners.Count}");
                     }
                     else if(IsAwningBuilding(key)&&mat.StartsWith("cloth_",StringComparison.Ordinal)&&TryAwning(key,positions,tris,out var awning))
                     {
@@ -100,7 +90,7 @@ public static class CovenantCityClothRebuild
                     var rigid=UnityEngine.Object.Instantiate(source);rigid.name=key+" rigid without fabric";
                     for(int sub=0;sub<kept.Length;sub++)rigid.SetTriangles(kept[sub],sub,false);
                     rigid.RecalculateBounds();
-                    Mesh body=SaveMesh(rigid,Output+"/"+key+"_Rigid.asset");
+                    Mesh body=SaveMesh(rigid,Output+"/"+key+"_RigidV2.asset");
                     prefab.GetComponent<MeshFilter>().sharedMesh=body;
                     var collider=prefab.GetComponent<MeshCollider>();
                     if(collider!=null){collider.sharedMesh=null;collider.sharedMesh=body;}
@@ -110,7 +100,7 @@ public static class CovenantCityClothRebuild
                     {
                         var patch=patches[k];
                         patch.Mesh.name=key+"_Fabric_"+k;
-                        var mesh=SaveMesh(patch.Mesh,Output+"/"+key+"_Fabric_"+k+".asset");
+                        var mesh=SaveMesh(patch.Mesh,Output+"/"+key+"_FabricV2_"+k+".asset");
                         renderers.Add(AttachCloth(group.transform,mesh,patch.Material,patch.Pins,patch.Awning,k));
                         if(patch.Awning)awnings++;else flags++;
                     }
@@ -126,10 +116,126 @@ public static class CovenantCityClothRebuild
                 finally{PrefabUtility.UnloadPrefabContents(prefab);}
             }
             AssetDatabase.SaveAssets();
+            RetrofitLoadedCityInstances();
             if(awnings==0||flags==0)throw new InvalidOperationException("Expected both awnings and banners; found "+awnings+" and "+flags);
             Debug.Log($"COVENANT_CITY_CLOTH_REBUILT prefabs={prefabs} awnings={awnings} banners={flags}. Original geometry and terrain unchanged.");
         }
         finally{EditorUtility.ClearProgressBar();}
+    }
+    sealed class BannerFace
+    {
+        public int[] Indices;
+        public Vector3 Centre;
+    }
+    static List<Patch> ExtractBanners(string key,Vector3[] vertices,Vector2[] uv,int[] tris)
+    {
+        var result=new List<Patch>();if(tris.Length==0)return result;
+        var faces=new List<BannerFace>();
+        var byVertex=new Dictionary<int,List<int>>();
+        int total=tris.Length/3;
+        for(int t=0;t<total;t++)for(int k=0;k<3;k++)
+        {
+            int v=tris[t*3+k];if(!byVertex.TryGetValue(v,out var list))byVertex[v]=list=new List<int>();
+            list.Add(t);
+        }
+        var visited=new bool[total];
+        for(int first=0;first<total;first++)
+        {
+            if(visited[first])continue;
+            var pending=new Queue<int>();var indices=new HashSet<int>();int triangleCount=0;
+            pending.Enqueue(first);visited[first]=true;
+            while(pending.Count>0)
+            {
+                int t=pending.Dequeue();triangleCount++;
+                for(int k=0;k<3;k++)
+                {
+                    int id=tris[t*3+k];indices.Add(id);
+                    foreach(int adjacent in byVertex[id])if(!visited[adjacent])
+                    {visited[adjacent]=true;pending.Enqueue(adjacent);}
+                }
+            }
+            if(indices.Count!=4||triangleCount!=2)
+                throw new InvalidOperationException(key+": banner material contained a non-quad surface; not silently removing it.");
+            int[] ids=indices.OrderBy(x=>x).ToArray();
+            var centre=ids.Aggregate(Vector3.zero,(sum,id)=>sum+vertices[id])/4;
+            faces.Add(new BannerFace{Indices=ids,Centre=centre});
+        }
+        int FindUv(BannerFace face,Vector2 target)
+        {
+            int id=face.Indices.OrderBy(x=>(uv[x]-target).sqrMagnitude).First();
+            if((uv[id]-target).sqrMagnitude>.01f)throw new InvalidOperationException(key+": banner UV corner missing.");
+            return id;
+        }
+        var used=new bool[faces.Count];
+        for(int i=0;i<faces.Count;i++)
+        {
+            if(used[i])continue;
+            int partner=-1;float distance=.13f;
+            for(int j=i+1;j<faces.Count;j++)
+            {
+                if(used[j])continue;
+                float d=Vector3.Distance(faces[i].Centre,faces[j].Centre);
+                if(d<distance){distance=d;partner=j;}
+            }
+            if(partner<0)throw new InvalidOperationException(key+": banner front face has no matching back face.");
+            var front=faces[i];used[i]=used[partner]=true;
+            int a=FindUv(front,new Vector2(0,0)),b=FindUv(front,new Vector2(0,1));
+            int cc=FindUv(front,new Vector2(1,1)),d0=FindUv(front,new Vector2(1,0));
+            result.Add(Banner(vertices[a],vertices[b],vertices[cc],vertices[d0],uv[a],uv[b],uv[cc],uv[d0]));
+        }
+        if(result.Count*12!=tris.Length)throw new InvalidOperationException(key+": incomplete flag extraction.");
+        return result;
+    }
+
+    // Generated prefab propagation usually handles this. Also fix any loaded city instance
+    // whose old rigid mesh override or missing generated child would otherwise hide a flag.
+    static void RetrofitLoadedCityInstances()
+    {
+        var world=GameObject.Find("Trivium World");
+        if(world==null){Debug.Log("Open GameWorld to inspect updated city prefab instances.");return;}
+        int changed=0;
+        foreach(var filter in world.GetComponentsInChildren<MeshFilter>(true))
+        {
+            if(filter==null||filter.sharedMesh==null)continue;
+            string path=AssetDatabase.GetAssetPath(filter.sharedMesh),key;
+            if(path.StartsWith(Buildings+"/",StringComparison.Ordinal))key=System.IO.Path.GetFileNameWithoutExtension(path);
+            else if(path.StartsWith(Output+"/",StringComparison.Ordinal)&&(path.EndsWith("_Rigid.asset",StringComparison.Ordinal)||path.EndsWith("_RigidV2.asset",StringComparison.Ordinal)))
+                key=System.IO.Path.GetFileNameWithoutExtension(path).Replace("_RigidV2","").Replace("_Rigid","");
+            else continue;
+            var body=AssetDatabase.LoadAssetAtPath<Mesh>(Output+"/"+key+"_Rigid.asset");
+            var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(Buildings+"/"+key+".prefab");
+            var originalContainer=prefab!=null?prefab.transform.Find(Container):null;
+            if(body==null||originalContainer==null)continue;
+            bool altered=false;
+            if(filter.sharedMesh!=body)
+            {
+                filter.sharedMesh=body;if(PrefabUtility.IsPartOfPrefabInstance(filter))PrefabUtility.RecordPrefabInstancePropertyModifications(filter);altered=true;
+                var collider=filter.GetComponent<MeshCollider>();
+                if(collider!=null){collider.sharedMesh=null;collider.sharedMesh=body;if(PrefabUtility.IsPartOfPrefabInstance(collider))PrefabUtility.RecordPrefabInstancePropertyModifications(collider);}
+            }
+            var generated=filter.transform.Find(Container);
+            if(generated==null)
+            {
+                var copy=UnityEngine.Object.Instantiate(originalContainer.gameObject,filter.transform,false);
+                copy.name=Container;generated=copy.transform;altered=true;
+            }
+            var skins=generated.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            var lod=filter.GetComponent<LODGroup>();
+            if(lod!=null)
+            {
+                var levels=lod.GetLODs();var rigid=filter.GetComponent<MeshRenderer>();
+                if(levels.Length>0&&rigid!=null&&skins.Any(s=>!levels[0].renderers.Contains(s)))
+                {
+                    levels[0].renderers=new Renderer[]{rigid}.Concat(skins.Cast<Renderer>()).ToArray();
+                    lod.SetLODs(levels);lod.RecalculateBounds();if(PrefabUtility.IsPartOfPrefabInstance(lod))PrefabUtility.RecordPrefabInstancePropertyModifications(lod);altered=true;
+                }
+            }
+            if(altered)changed++;
+        }
+        int flags=world.GetComponentsInChildren<Cloth>(true).Count(cloth=>cloth.name.StartsWith("Hanging banner ",StringComparison.Ordinal));
+        int awnings=world.GetComponentsInChildren<Cloth>(true).Count(cloth=>cloth.name.StartsWith("Tattered awning ",StringComparison.Ordinal));
+        if(changed>0)EditorSceneManager.MarkSceneDirty(world.scene);
+        Debug.Log($"CITY_CLOTH_IN_SCENE flags={flags} awnings={awnings} instanceRepairs={changed}. Save scene if repairs changed local overrides.");
     }
     static bool IsAwningBuilding(string key)=>key.StartsWith("MarketStall",StringComparison.Ordinal)||
         key.StartsWith("ForgeStall",StringComparison.Ordinal)||key.StartsWith("PortHouse",StringComparison.Ordinal);
@@ -151,7 +257,7 @@ public static class CovenantCityClothRebuild
             return (near[0]+near[1])*.5f;
         }
         Vector3 bl=Corner(xmin,zmin),br=Corner(xmax,zmin),fl=Corner(xmin,zmax),fr=Corner(xmax,zmax);
-        int nx=Mathf.Clamp(Mathf.CeilToInt((xmax-xmin)/.42f),8,18),ny=Mathf.Clamp(Mathf.CeilToInt((zmax-zmin)/.37f),6,16);
+        int nx=Mathf.Clamp(Mathf.CeilToInt((xmax-xmin)/.15f),16,40),ny=Mathf.Clamp(Mathf.CeilToInt((zmax-zmin)/.15f),12,36);
         // Exact support coordinates taken from the matching existing MarketStall/ForgeStall design.
         float postX=key.StartsWith("ForgeStall")?3:1.8f;
         float backZ=key.StartsWith("ForgeStall")?-2.5f:-1.2f;
@@ -191,8 +297,8 @@ public static class CovenantCityClothRebuild
     static uint StableHash(string key){unchecked{uint h=2166136261;foreach(char c in key){h^=c;h*=16777619;}return h;}}
     static Patch Banner(Vector3 bottomA,Vector3 topA,Vector3 topB,Vector3 bottomB,Vector2 uvBottomA,Vector2 uvTopA,Vector2 uvTopB,Vector2 uvBottomB)
     {
-        int nx=Mathf.Clamp(Mathf.CeilToInt(Vector3.Distance(topA,topB)/.32f),4,12);
-        int ny=Mathf.Clamp(Mathf.CeilToInt(Vector3.Distance(topA,bottomA)/.32f),5,18);
+        int nx=Mathf.Clamp(Mathf.CeilToInt(Vector3.Distance(topA,topB)/.14f),10,30);
+        int ny=Mathf.Clamp(Mathf.CeilToInt(Vector3.Distance(topA,bottomA)/.14f),16,44);
         var points=new List<Vector3>();var uv=new List<Vector2>();var pins=new List<bool>();
         for(int y=0;y<=ny;y++)for(int x=0;x<=nx;x++)
         {
@@ -213,12 +319,16 @@ public static class CovenantCityClothRebuild
             if(awning){triangles.Add(a);triangles.Add(c);triangles.Add(b);triangles.Add(b);triangles.Add(c);triangles.Add(d);}
             else{triangles.Add(a);triangles.Add(b);triangles.Add(c);triangles.Add(b);triangles.Add(d);triangles.Add(c);}
         }
-        float cap=awning ? .42f : .9f;
+        float cap=awning ? .75f : 1.25f;
+        var pinnedPoints=points.Where((point,index)=>pins[index]).ToArray();
         for(int i=0;i<points.Count;i++)
         {
-            float freedom=pins[i]?0:cap;
+            float nearest=float.MaxValue;
+            foreach(var pinned in pinnedPoints)nearest=Mathf.Min(nearest,Vector3.Distance(points[i],pinned));
+            float weight=pins[i]?0:Mathf.SmoothStep(0,1,Mathf.Clamp01(nearest/(awning ? .9f : .55f)));
+            float freedom=cap*weight;
             coefficients[i]=new ClothSkinningCoefficient{maxDistance=freedom,collisionSphereDistance=0};
-            colours[i]=new Color(pins[i]?0:1,0,0,1);
+            colours[i]=new Color(weight,0,0,1);
             weights[i]=new BoneWeight{boneIndex0=0,weight0=1};
         }
         if(!pins.Any(x=>x)||pins.All(x=>x))throw new InvalidOperationException("Fabric must have pinned and free vertices.");
@@ -254,8 +364,8 @@ public static class CovenantCityClothRebuild
         renderer.localBounds=mesh.bounds;renderer.updateWhenOffscreen=false;
         var cloth=panel.AddComponent<Cloth>();
         if(cloth.coefficients.Length!=pins.Length)throw new InvalidOperationException("Cloth vertex mapping mismatch: "+mesh.name);
-        cloth.coefficients=pins;cloth.useGravity=true;cloth.stretchingStiffness=.92f;
-        cloth.bendingStiffness=awning ? .30f : .15f;cloth.damping=.42f;cloth.clothSolverFrequency=120;
+        cloth.coefficients=pins;cloth.useGravity=true;cloth.stretchingStiffness=.85f;
+        cloth.bendingStiffness=awning ? .13f : .07f;cloth.damping=.17f;cloth.clothSolverFrequency=120;
         cloth.enableContinuousCollision=false;cloth.useVirtualParticles=0f;
         cloth.worldVelocityScale=0;cloth.worldAccelerationScale=0;
         cloth.enabled=false; // Activated only by the distance budget in gameplay.

@@ -20,15 +20,17 @@ Shader "Covenant/City Fabric"
   fixed4 _Color;
   half _Metallic,_Glossiness;
   float4 _FabricWind;
-  float4 _CovenantWind;
+  float _FabricTime;
   struct Input {float2 uv_MainTex;};
   void vert(inout appdata_full v)
   {
-      // The editor marks constrained vertices black. Distant fabric has a bounded wave;
-      // nearby cloth leaves this weight at zero so the physics result is not deformed twice.
-      float phase=dot(v.vertex.xyz,float3(2.2,.65,1.4))+_CovenantWind.z*1.7;
-      float flutter=sin(phase)*.12+sin(phase*2.3+1.7)*.065;
-      v.vertex.xyz+=_FabricWind.xyz*(_FabricWind.w*v.color.r*flutter);
+      // The editor marks constrained vertices black. Distant cloth has a full wave;
+      // physically solved near cloth receives a small extra flutter.
+      float phase=dot(v.vertex.xyz,float3(2.2,.65,1.4))+_FabricTime*2.1;
+      float flutter=sin(phase)*.27+sin(phase*2.3+1.7)*.105;
+      // Normal billow is visible even when horizontal wind is parallel to the fabric.
+      float3 bend=normalize(v.normal)*flutter+_FabricWind.xyz*(flutter*.26);
+      v.vertex.xyz+=bend*(_FabricWind.w*v.color.r);
   }
   void surf(Input i,inout SurfaceOutputStandard o)
   {

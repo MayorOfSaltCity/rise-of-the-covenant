@@ -1,52 +1,83 @@
+using Covenant.Climate;
 using UnityEngine;
 
 namespace Covenant.Weathering
 {
-    /// <summary>Only generated cloth panels use this component. Near cloth uses Unity physics;
-    /// the same wind deforms distant panels in the material with no cloth solver cost.</summary>
+    /// <summary>Wind acts through the fabric normal and tangent. Near cloth solves constraints,
+    /// while all other flags and awnings retain a visible, pinned wind-driven deformation.</summary>
     [RequireComponent(typeof(Cloth),typeof(SkinnedMeshRenderer))]
     public sealed class CityFabricWind : MonoBehaviour
     {
         static int activeSolvers;
         Cloth cloth;
         SkinnedMeshRenderer skin;
+        ClimateDirector climate;
         MaterialPropertyBlock propertyBlock;
         bool counted;
-        float next;
+        float next,phase,seed;
+        Vector3 localNormal=Vector3.up;
+        Vector3 worldWind;
         void Awake()
         {
             cloth=GetComponent<Cloth>();skin=GetComponent<SkinnedMeshRenderer>();
             propertyBlock=new MaterialPropertyBlock();
+            if(skin.sharedMesh!=null)
+            {
+                var ns=skin.sharedMesh.normals;
+                Vector3 sum=Vector3.zero;foreach(var n in ns)sum+=n;
+                if(sum.sqrMagnitude>.01f)localNormal=sum.normalized;
+            }
+            seed=transform.position.x*.03f+transform.position.z*.047f;
             cloth.enabled=false;
         }
         void Update()
         {
-            if(Time.unscaledTime<next)return;
-            next=Time.unscaledTime+.22f;
-            var cam=Camera.main;
-            int tier=QualitySettings.GetQualityLevel();
-            int budget=tier==0?4:tier==1?8:12;
-            float radius=tier==0?18:tier==1?27:40;
-            float distance=cam!=null?Vector3.Distance(cam.transform.position,transform.position):float.PositiveInfinity;
-            bool near=distance<(counted?radius+5:radius)&&(counted||activeSolvers<budget);
-            if(near!=counted)
+            // Presentation phase only; frozen when game simulation is paused, no offline catch-up.
+            phase+=Time.deltaTime;
+            if(Time.unscaledTime>=next)
             {
-                counted=near;activeSolvers=Mathf.Max(0,activeSolvers+(near?1:-1));
-                cloth.enabled=near;
+                next=Time.unscaledTime+.18f;
+                var cam=Camera.main;
+                int tier=QualitySettings.GetQualityLevel();
+                int budget=tier==0?3:tier==1?5:8;
+                float radius=tier==0?18:tier==1?27:40;
+                float distance=cam!=null?Vector3.Distance(cam.transform.position,transform.position):float.PositiveInfinity;
+                bool near=distance<(counted?radius+5:radius)&&(counted||activeSolvers<budget);
+                if(near!=counted)
+                {
+                    counted=near;activeSolvers=Mathf.Max(0,activeSolvers+(near?1:-1));cloth.enabled=near;
+                }
+                if(climate==null)climate=FindFirstObjectByType<ClimateDirector>();
+                var w=Shader.GetGlobalVector("_CovenantWind");
+                worldWind=new Vector3(w.x,0,w.y);
+                if(climate!=null)
+                {
+                    var weather=climate.Current;
+                    float angle=weather.WindDirection*Mathf.Deg2Rad;
+                    worldWind=new Vector3(Mathf.Sin(angle),0,Mathf.Cos(angle))*Mathf.Clamp(weather.WindSpeed,0,20);
+                }
             }
-            var w=Shader.GetGlobalVector("_CovenantWind");
-            Vector3 world=new Vector3(w.x,0,w.y);float speed=Mathf.Min(world.magnitude,20);
-            Vector3 direction=speed>.01f?world.normalized:Vector3.zero;
+
+            float speed=Mathf.Min(worldWind.magnitude,20);
+            Vector3 normal=transform.TransformDirection(localNormal).normalized;
+            float pulse=Mathf.Sin(phase*2.0f+seed)+.45f*Mathf.Sin(phase*3.7f+seed*1.3f);
+            // Horizontal wind over fabric generates alternating pressure normal to the surface.
+            // No wind means no artificial gust.
+            Vector3 eddy=normal*(speed*.60f*pulse);
+            Vector3 air=Vector3.ClampMagnitude(worldWind+eddy,22);
+            float normalFlow=Vector3.Dot(air,normal);
+            Vector3 pressure=normal*(normalFlow*Mathf.Abs(normalFlow)*.46f)+air*.9f;
             if(counted)
             {
-                cloth.externalAcceleration=direction*Mathf.Min(7,speed*.7f);
-                cloth.randomAcceleration=Vector3.one*Mathf.Min(1.25f,speed*.12f);
+                cloth.externalAcceleration=Vector3.ClampMagnitude(pressure,22);
+                cloth.randomAcceleration=Vector3.one*Mathf.Min(2.4f,speed*.21f);
             }
-            // Same climate wind and game-clock phase, not device wall time.
+            // A local normal deformation remains even for distant panels, and a small visual
+            // flutter supplements the physically solved cloth without moving its anchors.
             skin.GetPropertyBlock(propertyBlock);
-            Vector3 local=transform.InverseTransformDirection(direction);
-            propertyBlock.SetVector("_FabricWind",new Vector4(local.x,local.y,local.z,counted?0:Mathf.Clamp01(speed/8)));
-            propertyBlock.SetFloat("_FabricTime",w.z);
+            Vector3 tangent=transform.InverseTransformDirection(worldWind.normalized);
+            propertyBlock.SetVector("_FabricWind",new Vector4(tangent.x,tangent.y,tangent.z,Mathf.Clamp01(speed/5)*(counted ? .30f : 1)));
+            propertyBlock.SetFloat("_FabricTime",phase+seed);
             skin.SetPropertyBlock(propertyBlock);
         }
         void OnDisable()
