@@ -362,6 +362,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
             motion.SetSource(autonomy);
         }
         routine.Configure(clock,slots);autonomy.Configure(routine,actions,this);autonomy.OverrideRoutine=OverrideDuty;autonomy.VoluntaryCombat=VoluntaryFight;
+        autonomy.ConversationHold=()=>playerContact!=null&&playerContact.IsConversingWith(member);
         configured=true;revision=navigation.Revision;current=NpcActivity.Travel;motion.enabled=true;
     }
 

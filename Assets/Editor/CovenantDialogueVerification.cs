@@ -27,6 +27,9 @@ public static class CovenantDialogueVerification
             new EnvironmentContext("Hearthspire","","","","Socialise"),
             new PersonalityProfile(.5f,.5f,.5f,.5f,.5f,.5f,.5f,.5f),default(EmotionalState),
             Array.Empty<Relationship>(),Intent.Curiosity,"Do you remember me?",Array.Empty<QuestContext>(),new[]{"CH001"});
+        var firstContact=PromptBuilder.Build(new MemoryModel(),request with {Input="Hello."},new ConversationSession());
+        Require(firstContact.Allowed.Count==0&&firstContact.Prompt.Context.Contains("Hello.")&&firstContact.Prompt.Context.Contains("resident-a"),
+            "A newly loaded world with empty memory must still build a valid greeting prompt.");
         var prepared=PromptBuilder.Build(loaded.Memory,request,new ConversationSession());
         Require(prepared.Prompt.Context.Contains("blue lantern")&&prepared.Prompt.Context.Contains("Do you remember me?"),"Dynamic model must receive current input and past accessible conversation.");
         Debug.Log("COVENANT_CONVERSATION_MEMORY_VERIFIED");
