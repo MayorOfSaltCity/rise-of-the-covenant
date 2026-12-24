@@ -107,7 +107,7 @@ public sealed class IrenInteraction : MonoBehaviour
         if(kind=="Trade"&&!Merchant(requested)){status="This resident is not a merchant.";return false;}
         // A foreground encounter takes priority over ambient NPC-to-NPC chatter.
         if(kind=="Talk")streamer?.Social?.PauseForPlayer();
-        if(kind=="Talk"&&streamer?.Conversations==null){status="World memory unavailable.";return false;}
+        if(kind=="Talk"&&streamer?.Conversations==null){Debug.LogWarning("Dialogue world memory unavailable.");status="Conversation unavailable.";return false;}
         if(incoming!=null&&incoming!=requested)incoming.GetComponent<PopulationLife>()?.EndPlayerConversation(this);
         incoming=null;
         partner=requested;turns=0;panel=kind;PlayerInteractionState.PanelOpen=true;status="";input="";reply="";session=new ConversationSession();
@@ -117,7 +117,7 @@ public sealed class IrenInteraction : MonoBehaviour
             partner.GetComponent<PopulationLife>()?.HoldPlayerConversation(this);
             streamer.Conversations.MarkEncounter(partner.Id,"CH001",Now);
             if(initiated)Speak("",true);
-            else status="Enter your message."; // no model-generated greeting before the player has spoken
+            // A manually opened conversation waits for the player's actual words.
         }
         return true;
     }
@@ -137,7 +137,8 @@ public sealed class IrenInteraction : MonoBehaviour
             var will=streamer.FreeWill.Get(npc.Id);
             if(will!=null){will.Action=FreeWillController.Intent.Fight;will.Opponent="CH001";will.Until=(long)(Now/3600)+1;will.Armed=false;}
         }
-        status=npc.DisplayName+" ended the encounter ("+decision+")."; // UI state, never fabricated speech
+        Debug.Log($"Dialogue encounter ended: {npc.Id} {decision}");
+        status=npc.DisplayName+" ends the conversation.";
         Close();return false;
     }
     async void Speak(string message,bool opening=false,bool retry=false)
@@ -145,7 +146,7 @@ public sealed class IrenInteraction : MonoBehaviour
         if(pending!=null||!Reach(partner,3.5f)||(!opening&&string.IsNullOrWhiteSpace(message)))return;
         var npc=partner.GetComponent<NpcIdentity>();
         var host=FindFirstObjectByType<NpcWorldHost>();
-        if(npc==null||host==null||streamer?.Conversations==null){status="Conversation context unavailable.";return;}
+        if(npc==null||host==null||streamer?.Conversations==null){Debug.LogWarning("Dialogue context unavailable.");status="Conversation unavailable.";return;}
         if(!retry&&(!opening||!npcInitiated)&&!Permit(npc,message))return;
         var turnSession=session;var id=conversationId;var mind=streamer.Conversations;var resident=partner;
         // The speaking player was physically present and heard. Store the statement as an utterance,
@@ -154,7 +155,7 @@ public sealed class IrenInteraction : MonoBehaviour
         var token=new CancellationTokenSource();pending=token;hasRetry=false;
         using var deadline=CancellationTokenSource.CreateLinkedTokenSource(token.Token);
         deadline.CancelAfter(TimeSpan.FromSeconds(45)); // real I/O deadline, never advances the world clock
-        status="Preparing local model…";
+        status="";
         try
         {
             if(streamer.Social!=null)
@@ -163,7 +164,7 @@ public sealed class IrenInteraction : MonoBehaviour
                 await streamer.Social.WaitForPlayerInference(deadline.Token);
             }
             deadline.Token.ThrowIfCancellationRequested();
-            status="Waiting for local model response…";
+            // Deliberately keep inference phases out of the player's dialogue.
             var settings=PopulationDialogueSettings.Read();
             mind.Reinforce(npc.Id,"CH001",host.World);
             var engine=new DialogueEngine(host.World.Memory,new LocalLanguageModel(http,settings.endpoint,settings.model));
@@ -192,8 +193,8 @@ public sealed class IrenInteraction : MonoBehaviour
             if(!token.IsCancellationRequested&&pending==token&&conversationId==id&&Reach(partner,3.5f))
             {
                 failedMessage=message;failedOpening=opening;hasRetry=true;
-                status=deadline.IsCancellationRequested?"Local model timed out. Retry when Ollama is ready.":"Local language model unavailable. Check Ollama and retry.";
-                Debug.LogWarning("Dialogue service: "+ex.Message);
+                status="Conversation unavailable. Try again.";
+                Debug.LogWarning((deadline.IsCancellationRequested?"Dialogue inference timed out: ":"Dialogue service: ")+ex.Message);
             }
         }
         finally{if(pending==token)pending=null;token.Dispose();}
@@ -242,10 +243,12 @@ public sealed class IrenInteraction : MonoBehaviour
         if(panel=="Talk")
         {
             GUILayout.Label(reply);
-            if(pending!=null)GUILayout.Label(status); // explicit warmup / response phase
             input=GUILayout.TextField(input,300);
-            if(GUILayout.Button("Say")&&pending==null&&!string.IsNullOrWhiteSpace(input)){var text=input;input="";Speak(text);}
-            if(hasRetry&&pending==null&&GUILayout.Button("Retry local model"))Speak(failedMessage,failedOpening,true);
+            bool previousEnabled=GUI.enabled;
+            GUI.enabled=previousEnabled&&pending==null&&!string.IsNullOrWhiteSpace(input);
+            if(GUILayout.Button("Say")){var text=input;input="";Speak(text);}
+            GUI.enabled=previousEnabled;
+            if(hasRetry&&pending==null&&GUILayout.Button("Retry"))Speak(failedMessage,failedOpening,true);
         }
         else if(streamer?.Industry!=null&&owner?.Inventory!=null&&partner?.Sheet!=null)
         {
