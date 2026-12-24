@@ -408,15 +408,15 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
                 entry.State.Position=member.transform.position;entry.State.Rotation=member.transform.rotation;
                 host.Unregister(member.GetComponent<NpcIdentity>());member.HidePresentation();
             }
-            if(wantedVisible.Contains(member.Id)&&member.Presentation==PopulationMember.MeshState.Prepared&&member.HasGeneratedMesh)
+            if(wantedVisible.Contains(member.Id)&&member.Presentation==PopulationMember.MeshState.Prepared)
             {
-                if(navigation.TryMaterialize(entry.State.Position,out var point))
-                {
-                    member.transform.SetPositionAndRotation(point,entry.State.Rotation);
-                    entry.State.Position=point;
-                    host.Register(member.GetComponent<NpcIdentity>(),Array.Empty<Relationship>());
-                    member.ShowPresentation(x.demand.Lod);
-                }
+                // Rendering has no dependency on the asynchronous camera-local NavMesh.
+                // Use a valid walkable projection where available; otherwise keep the logical ground point.
+                Vector3 point=navigation.PresentationPosition(entry.State.Position);
+                member.transform.SetPositionAndRotation(point,entry.State.Rotation);
+                entry.State.Position=point;
+                host.Register(member.GetComponent<NpcIdentity>(),Array.Empty<Relationship>());
+                member.ShowPresentation(x.demand.Lod);
             }
             else if(member.IsPresented)member.ShowPresentation(x.demand.Lod);
         }
@@ -426,10 +426,17 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             if(built>=buildsPerTick||retained>=totalCap)break;
             var member=x.member;var entry=residency[member.Id];
             if(!wanted.Contains(member.Id)||member.Presentation!=PopulationMember.MeshState.MemoryOnly)continue;
-            if(!navigation.TryMaterialize(entry.State.Position,out var point))continue;
-            // Keep the continuous logical position independent of the visual body until it is revealed.
+            Vector3 point=navigation.PresentationPosition(entry.State.Position);
             member.transform.SetPositionAndRotation(point,entry.State.Rotation);
             entry.PreparedAt=t;entry.LastDemand=t;member.PreparePresentation();built++;retained++;
+            if(wantedVisible.Contains(member.Id))
+            {
+                // Already in view: use the original UMA activation path immediately rather than
+                // leave an invisible resident waiting on a second readiness condition.
+                entry.State.Position=point;
+                host.Register(member.GetComponent<NpcIdentity>(),Array.Empty<Relationship>());
+                member.ShowPresentation(x.demand.Lod);
+            }
         }
     }
 

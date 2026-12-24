@@ -22,6 +22,7 @@ public sealed class PopulationMember : MonoBehaviour
     public MeshState Presentation { get; private set; }=MeshState.Visible;
     bool managed;
     int visualLod=-1;
+    bool visibleMeshReady;
     public bool IsPresented=>gameObject.activeInHierarchy&&(!managed||Presentation==MeshState.Visible);
     public bool HasGeneratedMesh=>GetComponentsInChildren<SkinnedMeshRenderer>(true).Any(r=>r.sharedMesh!=null&&r.sharedMesh.vertexCount>0);
     public void InitializePresentation()
@@ -42,11 +43,10 @@ public sealed class PopulationMember : MonoBehaviour
     {
         if(!managed||Presentation==MeshState.MemoryOnly)return;
         if(Presentation==MeshState.Visible&&visualLod==lod)return;
-        if(!HasGeneratedMesh)return;
         bool changed=Presentation!=MeshState.Visible;
         Presentation=MeshState.Visible;
         if(changed){SetRuntimePresentation(true);GetComponent<PopulationLife>()?.ResumePresentation();}
-        if(changed||visualLod!=lod){visualLod=lod;ApplyRenderState();}
+        if(changed||visualLod!=lod){visualLod=lod;visibleMeshReady=HasGeneratedMesh;ApplyRenderState();}
     }
     public void HidePresentation()
     {
@@ -90,6 +90,12 @@ public sealed class PopulationMember : MonoBehaviour
     {
         // A newly generated UMA renderer can arrive asynchronously during preparation.
         if(managed&&Presentation==MeshState.Prepared)ApplyRenderState();
+        else if(managed&&Presentation==MeshState.Visible&&!visibleMeshReady)
+        {
+            // UMA may assemble its renderer after normal activation; do not require a mesh
+            // before allowing activation. Apply the presentation settings when it arrives.
+            visibleMeshReady=HasGeneratedMesh;ApplyRenderState();
+        }
     }
     bool hooked;
 

@@ -59,6 +59,23 @@ public sealed class PopulationNavigation : MonoBehaviour
     static float HorizontalDistance(Vector3 a, Vector3 b)
     { a.y = b.y = 0; return Vector3.Distance(a,b); }
 
+    public Vector3 PresentationPosition(Vector3 logical)
+    {
+        if(TryMaterialize(logical,out var point))return point;
+        // A visual body can exist before a navigation tile has baked. Place it on the
+        // existing terrain height rather than withholding every resident.
+        foreach(var terrain in Terrain.activeTerrains)
+        {
+            Vector3 origin=terrain.transform.position,size=terrain.terrainData.size;
+            if(logical.x>=origin.x&&logical.x<=origin.x+size.x&&logical.z>=origin.z&&logical.z<=origin.z+size.z)
+            {
+                float ground=terrain.SampleHeight(logical)+origin.y;
+                if(Mathf.Abs(logical.y-ground)>1.2f)logical.y=ground+.05f;
+                return logical;
+            }
+        }
+        return logical;
+    }
     public bool TryMaterialize(Vector3 logical,out Vector3 point)
     {
         point=default;if(!Ready)return false;
