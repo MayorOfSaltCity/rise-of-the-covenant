@@ -256,7 +256,7 @@ public static class CovenantCityClothRebuild
         if(cloth.coefficients.Length!=pins.Length)throw new InvalidOperationException("Cloth vertex mapping mismatch: "+mesh.name);
         cloth.coefficients=pins;cloth.useGravity=true;cloth.stretchingStiffness=.92f;
         cloth.bendingStiffness=awning ? .30f : .15f;cloth.damping=.42f;cloth.clothSolverFrequency=120;
-        cloth.enableContinuousCollision=false;cloth.useVirtualParticles=false;
+        cloth.enableContinuousCollision=false;cloth.useVirtualParticles=0f;
         cloth.worldVelocityScale=0;cloth.worldAccelerationScale=0;
         cloth.enabled=false; // Activated only by the distance budget in gameplay.
         panel.AddComponent<CityFabricWind>();
