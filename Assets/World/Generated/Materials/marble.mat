@@ -59,6 +59,10 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _SurfaceMask:
+        m_Texture: {fileID: 2800000, guid: 8a2a1b6c153f50648803c2d5cbe4a676, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _BumpScale: 1
@@ -70,15 +74,19 @@ Material:
     - _GlossyReflections: 1
     - _Grime: 0.48
     - _Metallic: 0
+    - _MicroStrength: 0.22
     - _Mode: 0
     - _Moss: 0.38
     - _OcclusionStrength: 1
     - _Parallax: 0.02
+    - _Roughness: 0.56
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
     - _SrcBlend: 1
     - _UVSec: 0
+    - _UseSurfaceMask: 1
     - _Vines: 0.3
+    - _WallMasonry: 1
     - _ZWrite: 1
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
