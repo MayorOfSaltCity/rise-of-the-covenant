@@ -14,8 +14,10 @@ namespace Covenant.Weathering
         Texture2D noise;
         Material lavaMaterial, flameMaterial, smokeMaterial, innerGlowMaterial, outerGlowMaterial;
         ParticleSystem lava, flames, smoke, ashCanopy;
-        const int CanopyCapacity=56, ColumnCapacity=144;
-        const float CoreUpdraftSpeed=17, VentRadius=5;
+        const int CanopyCapacity=56, ColumnCapacity=192;
+        const int OriginalLavaDensity=9, OriginalFlameDensity=12;
+        const float SmokeRate=8.5f, SmokeDiscRadius=19;
+        const float CoreUpdraftSpeed=17, VentRadius=SmokeDiscRadius;
         readonly ParticleSystem.Particle[] columnParticles=new ParticleSystem.Particle[ColumnCapacity];
         readonly ParticleSystem.Particle[] canopyParticles = new ParticleSystem.Particle[CanopyCapacity];
         ParticleSystem[] emitters=System.Array.Empty<ParticleSystem>();
@@ -25,7 +27,9 @@ namespace Covenant.Weathering
         readonly Vector4[] lightPositions = new Vector4[3];
         readonly Vector4[] lightRadiance = new Vector4[3];
         public int CraterLightCount => craterLights.Length;
-        float nextSearch, visualTime;
+        float nextSearch, visualTime, nextEruption, smokeDebt;
+        int eruptionIndex, smokeIndex;
+        Terrain[] ventTerrains=System.Array.Empty<Terrain>();
         bool attemptedShader;
         public bool MenuPresentation { get; set; }
         public bool Ready => plume != null;
@@ -95,14 +99,17 @@ namespace Covenant.Weathering
             CreateAtmosphere("Inner incandescent haze",innerGlowMaterial,new Vector3(0,28,0),100);
             CreateAtmosphere("Outer illuminated atmosphere",outerGlowMaterial,new Vector3(0,58,0),176);
             UpdateGlow();
-            lava = MakeEmitter("Lava geometry", lavaMaterial, true, 9, 120, 10, 13, 2.4f, 5.8f, 38, 43, 1f);
+            lava = MakeEmitter("Lava geometry", lavaMaterial, true, 0, 120, 10, 13, 2.4f, 5.8f, 38, 43, 1f);
             var lavaShape=lava.shape;lavaShape.angle=28;lavaShape.radius=4;
             var impacts=lava.collision;impacts.enabled=true;impacts.type=ParticleSystemCollisionType.World;
             impacts.mode=ParticleSystemCollisionMode.Collision3D;impacts.quality=ParticleSystemCollisionQuality.Medium;
             impacts.collidesWith=~0;impacts.enableDynamicColliders=false;impacts.sendCollisionMessages=false;
             impacts.dampen=.75f;impacts.bounce=.12f;impacts.lifetimeLoss=.35f;impacts.radiusScale=.32f;impacts.maxCollisionShapes=32;
-            flames = MakeEmitter("Alpha flame planes", flameMaterial, false, 12, 80, .5f, 1.6f, 3, 8, 2, 8, .1f);
-            smoke = MakeEmitter("Alpha smoke spheres", smokeMaterial, true, 5.4f, ColumnCapacity, 26, 42, 9, 16, 7, 11, 0);
+            flames = MakeEmitter("Alpha flame planes", flameMaterial, false, 0, 80, .5f, 1.6f, 3, 8, 2, 8, .1f);
+            smoke = MakeEmitter("Alpha smoke spheres", smokeMaterial, true, 0, ColumnCapacity, 26, 42, 14, 22, 7, 11, 0);
+            var smokeShape=smoke.shape;smokeShape.enabled=false; // manual circular surface emission below
+            ventTerrains=GetComponentsInChildren<Terrain>(true);
+            nextEruption=visualTime+EruptionInterval(0);
             // This second system is the broad suspended ash canopy, not additional fire.
             ashCanopy=MakeEmitter("Suspended volcanic ash canopy",smokeMaterial,true,1.6f,CanopyCapacity,28,44,24,38,1.2f,2.4f,0);
             ashCanopy.transform.localPosition=Vector3.up*120;
@@ -138,6 +145,66 @@ namespace Covenant.Weathering
             var renderer=obj.AddComponent<MeshRenderer>();renderer.sharedMaterial=material;
             renderer.shadowCastingMode=ShadowCastingMode.Off;renderer.receiveShadows=false;
             renderer.lightProbeUsage=LightProbeUsage.Off;renderer.reflectionProbeUsage=ReflectionProbeUsage.Off;
+        }
+
+        // Presentation-time eruption cadence; deterministic per sequence, no wall-clock or shared RNG.
+        public static float EruptionInterval(int index)
+        {
+            uint h=unchecked((uint)index+0x9e3779b9u);
+            unchecked {h^=h>>16;h*=0x7feb352du;h^=h>>15;h*=0x846ca68bu;h^=h>>16;}
+            return 3f+4f*((h&0xffffu)/65535f);
+        }
+        public static int EruptionParticleCount(int index,int original)
+        {
+            // Cumulative rational rounding preserves exactly 60% over groups of five eruptions.
+            long i=index,amount=3L*original;
+            return (int)(((i+1)*amount)/5-(i*amount)/5);
+        }
+        void UpdateEruptions()
+        {
+            if(visualTime<nextEruption)return;
+            lava.Emit(EruptionParticleCount(eruptionIndex,OriginalLavaDensity));
+            flames.Emit(EruptionParticleCount(eruptionIndex,OriginalFlameDensity));
+            eruptionIndex++;
+            nextEruption=visualTime+EruptionInterval(eruptionIndex);
+        }
+        public static Vector2 SmokeDiscOffset(int index)
+        {
+            // Independent low-discrepancy radial and angular sequences sample the whole disc,
+            // not a rim-only ring or one emitter's central jet.
+            float radius=SmokeDiscRadius*Mathf.Sqrt(Mathf.Repeat((index+1)*.754877666f,1));
+            float angle=Mathf.Repeat((index+1)*.381966011f,1)*Mathf.PI*2;
+            return new Vector2(Mathf.Cos(angle),Mathf.Sin(angle))*radius;
+        }
+        Vector3 CraterSurface(Vector2 offset)
+        {
+            Vector3 p=plume.transform.position+new Vector3(offset.x,0,offset.y);
+            foreach(var terrain in ventTerrains)
+            {
+                if(terrain==null||terrain.terrainData==null)continue;
+                var origin=terrain.transform.position;var size=terrain.terrainData.size;
+                if(p.x<origin.x||p.x>origin.x+size.x||p.z<origin.z||p.z>origin.z+size.z)continue;
+                p.y=terrain.SampleHeight(p)+origin.y+2;
+                break;
+            }
+            return p;
+        }
+        void EmitContinuousSmoke(float dt)
+        {
+            if(dt<=0)return;
+            smokeDebt=Mathf.Min(2,smokeDebt+SmokeRate*dt);
+            while(smokeDebt>=1)
+            {
+                smokeDebt-=1;
+                if(smoke.particleCount>=ColumnCapacity)continue;
+                int index=smokeIndex++;if(smokeIndex>=4096)smokeIndex=0;
+                var emit=new ParticleSystem.EmitParams{
+                    position=CraterSurface(SmokeDiscOffset(index)),
+                    velocity=Vector3.up*Mathf.Lerp(7,11,Mathf.Repeat(index*.618033988f,1)),
+                    applyShapeToPosition=false
+                };
+                smoke.Emit(emit,1);
+            }
         }
 
         // Both the rising column and its umbrella use the same regional thermal wind field.
@@ -272,6 +339,7 @@ namespace Covenant.Weathering
             // Menu animation is presentation only. Ordinary simulation obeys scaled game time.
             float dt=MenuPresentation?Time.unscaledDeltaTime:Time.deltaTime;
             visualTime += dt;
+            if(dt>0){UpdateEruptions();EmitContinuousSmoke(dt);}
             UpdateGlow();
             if (climate == null) climate = FindFirstObjectByType<ClimateDirector>();
             WeatherState weather=climate!=null?climate.Current:new WeatherState{Hour=9,Temperature=18,CloudCover=.35f,WindSpeed=3.5f,WindDirection=45};

@@ -25,6 +25,34 @@ public sealed class WorldWeatheringSmokeTests
         Assert.AreEqual(0,AtmosphereTransport.Kernel(20,10,1),.0001f);
     }
 
+    [Test]
+    public void EruptionBurstsUseSixtyPercentAndVariableThreeToSevenSecondIntervals()
+    {
+        int lava=0,flame=0;float low=7,high=3;
+        for(int i=0;i<50;i++)
+        {
+            float interval=VolcanicPlume.EruptionInterval(i);
+            Assert.That(interval,Is.InRange(3f,7f));low=Mathf.Min(low,interval);high=Mathf.Max(high,interval);
+            lava+=VolcanicPlume.EruptionParticleCount(i,9);
+            flame+=VolcanicPlume.EruptionParticleCount(i,12);
+        }
+        Assert.AreEqual(270,lava);Assert.AreEqual(360,flame);
+        Assert.Greater(high-low,3);
+    }
+    [Test]
+    public void SmokeEmitsAcrossFullCraterDisc()
+    {
+        float min=19,max=0;int quadrants=0;
+        for(int i=0;i<128;i++)
+        {
+            var p=VolcanicPlume.SmokeDiscOffset(i);
+            min=Mathf.Min(min,p.magnitude);max=Mathf.Max(max,p.magnitude);
+            Assert.LessOrEqual(p.magnitude,19.001f);
+            quadrants|=1<<((p.x>=0?1:0)+(p.y>=0?2:0));
+        }
+        Assert.Less(min,5);Assert.Greater(max,18);Assert.AreEqual(15,quadrants);
+    }
+
     [UnityTest]
     public IEnumerator VolcanoUsesThreeBoundedProceduralLayers()
     {
@@ -45,7 +73,7 @@ public sealed class WorldWeatheringSmokeTests
             foreach(var ps in new[]{volcano.Lava,volcano.Flames,volcano.Smoke,volcano.AshCanopy})
             {
                 Assert.NotNull(ps);
-                Assert.LessOrEqual(ps.main.maxParticles,144);
+                Assert.LessOrEqual(ps.main.maxParticles,192);
                 var renderer=ps.GetComponent<ParticleSystemRenderer>();
                 Assert.NotNull(renderer.sharedMaterial.GetTexture("_Noise"));
                 Assert.AreEqual("Generated periodic volcano noise",renderer.sharedMaterial.GetTexture("_Noise").name);
@@ -54,6 +82,8 @@ public sealed class WorldWeatheringSmokeTests
             Assert.GreaterOrEqual(volcano.Lava.main.startSize.constantMin,2.4f);
             Assert.GreaterOrEqual(volcano.Lava.main.startSpeed.constantMin,38f);
             Assert.IsTrue(volcano.Lava.collision.enabled,"Ejecta must collide with world terrain.");
+            Assert.AreEqual(0,volcano.Lava.emission.rateOverTime.constant,"Only eruption bursts emit magma.");
+            Assert.AreEqual(0,volcano.Flames.emission.rateOverTime.constant,"Only eruption bursts emit flames.");
             Assert.AreEqual(ParticleSystemRenderMode.Billboard,volcano.Flames.GetComponent<ParticleSystemRenderer>().renderMode);
             Assert.AreEqual(ParticleSystemRenderMode.Mesh,volcano.Smoke.GetComponent<ParticleSystemRenderer>().renderMode);
             Assert.IsTrue(volcano.Smoke.sizeOverLifetime.enabled);
