@@ -11,6 +11,36 @@ using UnityEngine.TestTools;
 public sealed class WorldWeatheringSmokeTests
 {
     [UnityTest]
+    public IEnumerator VolcanoUsesThreeBoundedProceduralLayers()
+    {
+        var go = new GameObject("Volcano prototype test");
+        try
+        {
+            var volcano=go.AddComponent<VolcanicPlume>();
+            Assert.IsTrue(volcano.InitializeAt(new Vector3(10,20,30)));
+            Assert.IsTrue(volcano.Ready);
+            foreach(var ps in new[]{volcano.Lava,volcano.Flames,volcano.Smoke})
+            {
+                Assert.NotNull(ps);
+                Assert.LessOrEqual(ps.main.maxParticles,112);
+                var renderer=ps.GetComponent<ParticleSystemRenderer>();
+                Assert.NotNull(renderer.sharedMaterial.GetTexture("_Noise"));
+                Assert.AreEqual("Generated periodic volcano noise",renderer.sharedMaterial.GetTexture("_Noise").name);
+            }
+            Assert.AreEqual(ParticleSystemRenderMode.Mesh,volcano.Lava.GetComponent<ParticleSystemRenderer>().renderMode);
+            Assert.AreEqual(ParticleSystemRenderMode.Billboard,volcano.Flames.GetComponent<ParticleSystemRenderer>().renderMode);
+            Assert.AreEqual(ParticleSystemRenderMode.Mesh,volcano.Smoke.GetComponent<ParticleSystemRenderer>().renderMode);
+            Assert.IsTrue(volcano.Smoke.sizeOverLifetime.enabled);
+            Assert.IsTrue(volcano.Smoke.colorOverLifetime.enabled);
+            Assert.IsTrue(volcano.InitializeAt(Vector3.zero),"Repeated initialization should be harmless.");
+            Assert.AreEqual(3,go.GetComponentsInChildren<ParticleSystem>().Length);
+            yield return null;
+            LogAssert.NoUnexpectedReceived();
+        }
+        finally { Object.Destroy(go); }
+    }
+
+    [UnityTest]
     public IEnumerator NpcMotionComponentsCanBeCreatedAtRuntime()
     {
         var active = new GameObject("Active NPC motion regression");

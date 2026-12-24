@@ -60,6 +60,7 @@ namespace Covenant.Weathering
                 if (root.GetComponent<WorldGrass>() == null) root.AddComponent<WorldGrass>();
                 if (root.GetComponent<SurfaceBounceField>() == null) root.AddComponent<SurfaceBounceField>();
                 if (root.GetComponent<WorldLighting>() == null) root.AddComponent<WorldLighting>();
+                if (root.GetComponent<VolcanicPlume>() == null) root.AddComponent<VolcanicPlume>();
                 return;
             }
         }
