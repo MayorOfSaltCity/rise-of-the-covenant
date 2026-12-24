@@ -25,19 +25,6 @@ public sealed class WorldWeatheringSmokeTests
         Assert.AreEqual(0,AtmosphereTransport.Kernel(20,10,1),.0001f);
     }
 
-    [Test]
-    public void AshVelocityBalancesAltitudeAndSpreadsWithWind()
-    {
-        var source=new Vector3(600,128,1624);
-        var equilibrium=source+Vector3.up*60+Vector3.right*20;
-        var steady=VolcanicPlume.AshVelocity(equilibrium,Vector3.zero,source,Vector2.zero,0,.1f);
-        Assert.AreEqual(0,steady.y,.001f);Assert.Greater(steady.x,0);
-        Assert.Greater(VolcanicPlume.AshVelocity(equilibrium-Vector3.up*20,Vector3.zero,source,Vector2.zero,0,.1f).y,0);
-        Assert.Less(VolcanicPlume.AshVelocity(equilibrium+Vector3.up*20,Vector3.zero,source,Vector2.zero,0,.1f).y,0);
-        var windy=VolcanicPlume.AshVelocity(equilibrium,Vector3.zero,source,new Vector2(0,20),0,.1f);
-        Assert.Greater(windy.z,0);
-    }
-
     [UnityTest]
     public IEnumerator VolcanoUsesThreeBoundedProceduralLayers()
     {
@@ -64,6 +51,9 @@ public sealed class WorldWeatheringSmokeTests
                 Assert.AreEqual("Generated periodic volcano noise",renderer.sharedMaterial.GetTexture("_Noise").name);
             }
             Assert.AreEqual(ParticleSystemRenderMode.Mesh,volcano.Lava.GetComponent<ParticleSystemRenderer>().renderMode);
+            Assert.GreaterOrEqual(volcano.Lava.main.startSize.constantMin,2.4f);
+            Assert.GreaterOrEqual(volcano.Lava.main.startSpeed.constantMin,38f);
+            Assert.IsTrue(volcano.Lava.collision.enabled,"Ejecta must collide with world terrain.");
             Assert.AreEqual(ParticleSystemRenderMode.Billboard,volcano.Flames.GetComponent<ParticleSystemRenderer>().renderMode);
             Assert.AreEqual(ParticleSystemRenderMode.Mesh,volcano.Smoke.GetComponent<ParticleSystemRenderer>().renderMode);
             Assert.IsTrue(volcano.Smoke.sizeOverLifetime.enabled);

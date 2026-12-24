@@ -14,7 +14,9 @@ namespace Covenant.Weathering
         Texture2D noise;
         Material lavaMaterial, flameMaterial, smokeMaterial, innerGlowMaterial, outerGlowMaterial;
         ParticleSystem lava, flames, smoke, ashCanopy;
-        const int CanopyCapacity=56;
+        const int CanopyCapacity=56, ColumnCapacity=144;
+        const float CoreUpdraftSpeed=17, VentRadius=5;
+        readonly ParticleSystem.Particle[] columnParticles=new ParticleSystem.Particle[ColumnCapacity];
         readonly ParticleSystem.Particle[] canopyParticles = new ParticleSystem.Particle[CanopyCapacity];
         ParticleSystem[] emitters=System.Array.Empty<ParticleSystem>();
         Material[] materials=System.Array.Empty<Material>();
@@ -93,12 +95,18 @@ namespace Covenant.Weathering
             CreateAtmosphere("Inner incandescent haze",innerGlowMaterial,new Vector3(0,28,0),100);
             CreateAtmosphere("Outer illuminated atmosphere",outerGlowMaterial,new Vector3(0,58,0),176);
             UpdateGlow();
-            lava = MakeEmitter("Lava geometry", lavaMaterial, true, 8, 96, 1.6f, 4.2f, .35f, 1.8f, 10, 22, .9f);
+            lava = MakeEmitter("Lava geometry", lavaMaterial, true, 9, 120, 10, 13, 2.4f, 5.8f, 38, 43, 1f);
+            var lavaShape=lava.shape;lavaShape.angle=28;lavaShape.radius=4;
+            var impacts=lava.collision;impacts.enabled=true;impacts.type=ParticleSystemCollisionType.World;
+            impacts.mode=ParticleSystemCollisionMode.Collision3D;impacts.quality=ParticleSystemCollisionQuality.Medium;
+            impacts.collidesWith=~0;impacts.enableDynamicColliders=false;impacts.sendCollisionMessages=false;
+            impacts.dampen=.75f;impacts.bounce=.12f;impacts.lifetimeLoss=.35f;impacts.radiusScale=.32f;impacts.maxCollisionShapes=32;
             flames = MakeEmitter("Alpha flame planes", flameMaterial, false, 12, 80, .5f, 1.6f, 3, 8, 2, 8, .1f);
-            smoke = MakeEmitter("Alpha smoke spheres", smokeMaterial, true, 5.4f, 144, 20, 30, 12, 22, 4, 7, 0);
+            smoke = MakeEmitter("Alpha smoke spheres", smokeMaterial, true, 5.4f, ColumnCapacity, 26, 42, 9, 16, 7, 11, 0);
             // This second system is the broad suspended ash canopy, not additional fire.
             ashCanopy=MakeEmitter("Suspended volcanic ash canopy",smokeMaterial,true,1.6f,CanopyCapacity,28,44,24,38,1.2f,2.4f,0);
-            ashCanopy.transform.localPosition=Vector3.up*52;
+            ashCanopy.transform.localPosition=Vector3.up*120;
+            var canopyEmission=ashCanopy.emission;canopyEmission.rateOverTime=0;
             smoke.gameObject.AddComponent<AtmosphericMediumSource>();
             ashCanopy.gameObject.AddComponent<AtmosphericMediumSource>();
             var canopyShape=ashCanopy.shape;canopyShape.radius=12;canopyShape.angle=22;
@@ -109,9 +117,9 @@ namespace Covenant.Weathering
             emitters=new[]{lava,flames,smoke,ashCanopy};
             var resize = smoke.sizeOverLifetime;
             resize.enabled = true;
-            resize.size = new ParticleSystem.MinMaxCurve(1, new AnimationCurve(new Keyframe(0,.43f),new Keyframe(.18f,1.0f),new Keyframe(1,3.4f)));
+            resize.size = new ParticleSystem.MinMaxCurve(1, new AnimationCurve(new Keyframe(0,.43f),new Keyframe(.34f,1.0f),new Keyframe(.68f,2.6f),new Keyframe(1,3.4f)));
             var turbulence = smoke.noise;
-            turbulence.enabled = true; turbulence.strength = 1.7f; turbulence.frequency = .12f; turbulence.scrollSpeed = .25f; turbulence.octaveCount = 1;
+            turbulence.enabled = true; turbulence.strength = .65f; turbulence.frequency = .12f; turbulence.scrollSpeed = .25f; turbulence.octaveCount = 1;
             SetFade(lava, 1, 1, 1);
             SetFade(flames, 0, .95f, 0);
             SetFade(smoke, 0, .92f, 0);
@@ -132,36 +140,39 @@ namespace Covenant.Weathering
             renderer.lightProbeUsage=LightProbeUsage.Off;renderer.reflectionProbeUsage=ReflectionProbeUsage.Off;
         }
 
-        // A damped vertical heat/settling balance, plus horizontal advection and outward pressure.
-        // Bounded particle work; no fluid grid, camera overlay or terrain mutation.
-        public static Vector3 AshVelocity(Vector3 position,Vector3 velocity,Vector3 source,Vector2 wind,uint seed,float dt)
+        // Both the rising column and its umbrella use the same regional thermal wind field.
+        void MoveWithAir(ParticleSystem system,ParticleSystem.Particle[] buffer,AtmosphericColumn column,float dt)
         {
-            dt=Mathf.Clamp(dt,0,.1f);
-            float phase=(seed%360)*Mathf.Deg2Rad;
-            Vector3 horizontal=new Vector3(position.x-source.x,0,position.z-source.z);
-            Vector3 outward=horizontal.sqrMagnitude>.25f?horizontal.normalized:new Vector3(Mathf.Sin(phase),0,Mathf.Cos(phase));
-            float targetHeight=source.y+60+Mathf.Sin(phase)*8;
-            float lift=1.15f+.035f*(targetHeight-position.y);
-            const float settling=1.15f;
-            float ay=lift-settling-.78f*velocity.y;
-            float vertical=Mathf.Clamp(velocity.y+ay*dt,-2.4f,3.0f);
-            Vector3 target=new Vector3(wind.x*.56f,0,wind.y*.56f)+outward*(2.3f+.7f*Mathf.Sin(phase));
-            target=Vector3.ClampMagnitude(target,10);
-            Vector3 lateral=Vector3.Lerp(new Vector3(velocity.x,0,velocity.z),target,1-Mathf.Exp(-.7f*dt));
-            lateral.y=vertical;return lateral;
-        }
-        void SteerAsh(Vector2 wind,float dt)
-        {
-            if(dt<=0||ashCanopy==null)return;
-            int count=ashCanopy.GetParticles(canopyParticles);
+            if(system==null||dt<=0)return;
+            int count=system.GetParticles(buffer);
+            float blend=1-Mathf.Exp(-2.4f*Mathf.Clamp(dt,0,.1f));
             for(int i=0;i<count;i++)
             {
-                var p=canopyParticles[i];
-                p.velocity=AshVelocity(p.position,p.velocity,plume.transform.position,wind,p.randomSeed,dt);
-                canopyParticles[i]=p;
+                var particle=buffer[i];
+                Vector3 flow=column.ThermalAirflow(particle.position,plume.transform.position,CoreUpdraftSpeed,VentRadius);
+                particle.velocity=Vector3.Lerp(particle.velocity,flow,blend);
+                buffer[i]=particle;
             }
-            ashCanopy.SetParticles(canopyParticles,count);
+            system.SetParticles(buffer,count);
         }
+        void UpdateColumn(WeatherState weather,float dt)
+        {
+            if(dt<=0)return;
+            var column=new AtmosphericColumn(weather);
+            float climb=column.InversionHeight/CoreUpdraftSpeed;
+            Vector2 bend=column.Wind*(climb*.45f);
+            ashCanopy.transform.position=plume.transform.position+new Vector3(bend.x,column.InversionHeight-6,bend.y);
+            // Don't spawn the umbrella before a rising visible column can reach it.
+            var emission=ashCanopy.emission;
+            int count=smoke.GetParticles(columnParticles);
+            bool reached=false;
+            for(int i=0;i<count;i++)if(columnParticles[i].position.y>=plume.transform.position.y+column.InversionHeight*.80f){reached=true;break;}
+            if(reached)canopyReached=true;
+            emission.rateOverTime=canopyReached?1.6f:0;
+            MoveWithAir(smoke,columnParticles,column,dt);
+            MoveWithAir(ashCanopy,canopyParticles,column,dt);
+        }
+        bool canopyReached;
 
         Light CreateGlow(string label,Vector3 offset,Color colour,float range)
         {
@@ -263,13 +274,9 @@ namespace Covenant.Weathering
             visualTime += dt;
             UpdateGlow();
             if (climate == null) climate = FindFirstObjectByType<ClimateDirector>();
-            float angle = climate != null ? climate.Current.WindDirection * Mathf.Deg2Rad : 0;
-            float speed = climate != null ? Mathf.Clamp(climate.Current.WindSpeed,0,30) : 0;
-            var wind = new Vector2(Mathf.Sin(angle),Mathf.Cos(angle)) * speed;
-            SteerAsh(wind,dt);
-            var velocity = smoke.velocityOverLifetime; velocity.enabled = true;
-            velocity.space = ParticleSystemSimulationSpace.World;
-            velocity.x = wind.x * .48f; velocity.y = 0; velocity.z = wind.y * .48f;
+            WeatherState weather=climate!=null?climate.Current:new WeatherState{Hour=9,Temperature=18,CloudCover=.35f,WindSpeed=3.5f,WindDirection=45};
+            UpdateColumn(weather,dt);
+            Vector2 wind=new AtmosphericColumn(weather).Wind;
             var flameVelocity = flames.velocityOverLifetime; flameVelocity.enabled = true;
             flameVelocity.space = ParticleSystemSimulationSpace.World; flameVelocity.x = wind.x * .13f; flameVelocity.z = wind.y * .13f;
             var sun = RenderSettings.sun;
