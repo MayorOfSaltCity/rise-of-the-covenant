@@ -178,9 +178,9 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         resting=intent==FreeWillController.Intent.ReturnHome||intent==FreeWillController.Intent.Break||(!guard&&(hour<6||hour>=21));
         if(resting&&intent!=FreeWillController.Intent.Break)return home;
         if(intent==FreeWillController.Intent.Fight)return transform.position; // existing offscreen fight ledger owns the encounter
-        if(industry!=null&&industry.TryGetDeparture(member.Id,out var exit))return exit;
-        if(intent==FreeWillController.Intent.Duty&&industry!=null&&industry.TryGetWorksite(member.Id,out var worksite,out _))return worksite;
-        if(intent==FreeWillController.Intent.Duty&&construction!=null&&construction.TryGetWorksite(member.Id,out var buildsite,out _))return buildsite;
+        if(industry!=null&&industry.TryGetDeparture(member.StableId,out var exit))return exit;
+        if(intent==FreeWillController.Intent.Duty&&industry!=null&&industry.TryGetWorksite(member.StableId,out var worksite,out _))return worksite;
+        if(intent==FreeWillController.Intent.Duty&&construction!=null&&construction.TryGetWorksite(member.StableId,out var buildsite,out _))return buildsite;
         bool social=intent==FreeWillController.Intent.Socialise||intent==FreeWillController.Intent.Break||(!guard&&(hour<7||hour>=10&&hour<11||hour>=13&&hour<14||hour>=18&&hour<21));
         Transform anchor=social?Landmark(settlement,"market","well","square","hall","gate"):Work(settlement);
         if(anchor==null)return home;

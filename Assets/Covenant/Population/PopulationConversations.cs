@@ -70,9 +70,9 @@ public sealed class PopulationConversations : MonoBehaviour
     public bool Busy(string id)=>busy.Contains(id);
     bool PlayerSocial(PopulationMember m)
     {
-        if(!Available(m)||m.Sheet==null||world.FreeWill==null||world.FreeWill.Get(m.Id)?.Action==FreeWillController.Intent.Fight)return false;
+        if(!Available(m)||m.Sheet==null||world.FreeWill==null||world.FreeWill.Get(m.StableId)?.Action==FreeWillController.Intent.Fight)return false;
         var life=m.GetComponent<PopulationLife>();
-        return life!=null&&!life.HasShelterRoute&&!life.IndustryWorking&&(Social(m)||world.FreeWill.Get(m.Id)?.Action==FreeWillController.Intent.Socialise);
+        return life!=null&&!life.HasShelterRoute&&!life.IndustryWorking&&(Social(m)||world.FreeWill.Get(m.StableId)?.Action==FreeWillController.Intent.Socialise);
     }
     void CancelApproach()
     {
@@ -89,7 +89,7 @@ public sealed class PopulationConversations : MonoBehaviour
         if(player==null){CancelApproach();return;}
         if(approaching!=null)
         {
-            if(!Available(approaching)||world.FreeWill.Get(approaching.Id)?.Action==FreeWillController.Intent.Fight||
+            if(!Available(approaching)||world.FreeWill.Get(approaching.StableId)?.Action==FreeWillController.Intent.Fight||
                 approaching.GetComponent<PopulationLife>()?.HasShelterRoute==true||!player.HasIncoming(approaching)||Now>=approachUntil||
                 Vector3.Distance(player.transform.position,approaching.transform.position)>12)
             {CancelApproach();return;}
@@ -104,13 +104,13 @@ public sealed class PopulationConversations : MonoBehaviour
         }
         if(!player.CanReceiveNpcConversation||Now<nextPlayerScan)return;
         nextPlayerScan=Now+60;
-        var candidate=residents.Where(m=>PlayerSocial(m)&&!Busy(m.Id)&&world.Conversations.CanInitiate(m.Id,"CH001",Now)
+        var candidate=residents.Where(m=>PlayerSocial(m)&&!Busy(m.StableId)&&world.Conversations.CanInitiate(m.StableId,"CH001",Now)
                     &&Vector3.Distance(m.transform.position,player.transform.position)<8f)
             .Select(m=>new {m,npc=m.GetComponent<NpcIdentity>()}).Where(x=>x.npc!=null&&ConversationDrive.Desire(x.npc.Personality,x.npc.Emotion,1)>.16f)
             .OrderBy(x=>(x.m.transform.position-player.transform.position).sqrMagnitude)
-            .ThenBy(x=>x.m.Id,StringComparer.Ordinal).Select(x=>x.m).FirstOrDefault();
+            .ThenBy(x=>x.m.StableId,StringComparer.Ordinal).Select(x=>x.m).FirstOrDefault();
         if(candidate==null||!player.ReserveNpcConversation(candidate))return;
-        world.Conversations.MarkEncounter(candidate.Id,"CH001",Now);
+        world.Conversations.MarkEncounter(candidate.StableId,"CH001",Now);
         if(player.ReceiveNpcConversation(candidate))return;
         if(!candidate.GetComponent<PopulationLife>().TryApproachPlayer(player))
         {player.CancelNpcConversation(candidate);return;}

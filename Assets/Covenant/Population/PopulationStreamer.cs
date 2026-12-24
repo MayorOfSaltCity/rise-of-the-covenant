@@ -126,8 +126,8 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             life.SetConstruction(Construction);
             life.SetIndustry(Industry);
             member.InitializePresentation();
-            residency.Add(member.Id,new Residency{State=new ResidentState
-                {Id=member.Id,Position=member.transform.position,Destination=member.transform.position,
+            residency.Add(member.StableId,new Residency{State=new ResidentState
+                {Id=member.StableId,Position=member.transform.position,Destination=member.transform.position,
                 Rotation=member.transform.rotation,LastWorld=clock.WorldSeconds,NextTarget=0}});
         }
         performance=FindFirstObjectByType<Covenant.Performance.MobilePerformance>();
@@ -301,7 +301,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
 
     void Deactivate(PopulationMember member)
     {
-        if(member.IsPresented&&residency.TryGetValue(member.Id,out var entry))
+        if(member.IsPresented&&residency.TryGetValue(member.StableId,out var entry))
         {entry.State.Position=member.transform.position;entry.State.Rotation=member.transform.rotation;}
         if(host!=null)host.Unregister(member.GetComponent<NpcIdentity>());
         if(member.Presentation!=PopulationMember.MeshState.MemoryOnly)member.EvictPresentation();
@@ -314,11 +314,11 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         if(resumeLogicalClock){resumeLogicalClock=false;foreach(var e in residency.Values){e.State.LastWorld=now;e.State.NextTarget=0;}return;}
         foreach(var member in members)
         {
-            if(!residency.TryGetValue(member.Id,out var entry))continue;
+            if(!residency.TryGetValue(member.StableId,out var entry))continue;
             var state=entry.State;
             double elapsed=Math.Max(0,now-state.LastWorld);
             state.LastWorld=now;
-            if(Roster.IsDead(member.Id))continue;
+            if(Roster.IsDead(member.StableId))continue;
             if(member.IsPresented)
             {
                 state.Position=member.transform.position;state.Rotation=member.transform.rotation;
@@ -331,7 +331,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
                 state.NextTarget=now+300;
             }
             bool moving=false;
-            if(!Industry.IsAway(member.Id))
+            if(!Industry.IsAway(member.StableId))
             {
                 Vector3 target=state.Destination;target.y=state.Position.y;
                 Vector3 delta=target-state.Position;
@@ -373,29 +373,29 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         var candidates=new List<(PopulationMember member,WorldMeshRelevance.Demand demand,bool pinned)>();
         foreach(var member in members)
         {
-            var entry=residency[member.Id];
-            if(Roster.IsDead(member.Id)||Industry.IsAway(member.Id))
+            var entry=residency[member.StableId];
+            if(Roster.IsDead(member.StableId)||Industry.IsAway(member.StableId))
             {if(member.Presentation!=PopulationMember.MeshState.MemoryOnly)Deactivate(member);continue;}
             Vector3 pos=member.IsPresented?member.transform.position:entry.State.Position;
             var demand=WorldMeshRelevance.Evaluate(view,pos,player,predicted,radius);
-            bool pinned=member.IsPresented&&(member.GetComponent<PopulationLife>()?.ConversationHeld==true||Social?.Busy(member.Id)==true);
+            bool pinned=member.IsPresented&&(member.GetComponent<PopulationLife>()?.ConversationHeld==true||Social?.Busy(member.StableId)==true);
             if(demand.Prepare||pinned)entry.LastDemand=t;
             candidates.Add((member,demand,pinned));
         }
         // Preserve conversation participants, then choose screen-relevant residents; prepared capacity
         // is separate from the visible cap, not extra active AI.
-        var ordered=candidates.OrderBy(x=>x.pinned?0:x.demand.Visible?1:2).ThenBy(x=>x.demand.Priority).ThenBy(x=>x.member.Id,StringComparer.Ordinal).ToList();
-        var wantedVisible=new HashSet<string>(ordered.Where(x=>x.pinned||x.demand.Visible).Take(visibleCap).Select(x=>x.member.Id));
-        foreach(var x in ordered.Where(x=>x.pinned))wantedVisible.Add(x.member.Id);
+        var ordered=candidates.OrderBy(x=>x.pinned?0:x.demand.Visible?1:2).ThenBy(x=>x.demand.Priority).ThenBy(x=>x.member.StableId,StringComparer.Ordinal).ToList();
+        var wantedVisible=new HashSet<string>(ordered.Where(x=>x.pinned||x.demand.Visible).Take(visibleCap).Select(x=>x.member.StableId));
+        foreach(var x in ordered.Where(x=>x.pinned))wantedVisible.Add(x.member.StableId);
         var wanted=new HashSet<string>(wantedVisible);
         foreach(var x in ordered)
-            if(x.demand.Prepare&&wanted.Count<totalCap)wanted.Add(x.member.Id);
+            if(x.demand.Prepare&&wanted.Count<totalCap)wanted.Add(x.member.StableId);
         int retained=0;
         foreach(var x in ordered)
         {
-            var member=x.member;var entry=residency[member.Id];
+            var member=x.member;var entry=residency[member.StableId];
             if(member.Presentation==PopulationMember.MeshState.MemoryOnly)continue;
-            if(!wanted.Contains(member.Id))
+            if(!wanted.Contains(member.StableId))
             {
                 // A small hysteresis window prevents thrashing when the camera crosses a boundary.
                 if(!x.demand.Prepare&&t-entry.LastDemand<4f&&retained<totalCap){member.HidePresentation();retained++;continue;}
@@ -403,12 +403,12 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
                 Deactivate(member);continue;
             }
             retained++;
-            if(!wantedVisible.Contains(member.Id)&&member.IsPresented)
+            if(!wantedVisible.Contains(member.StableId)&&member.IsPresented)
             {
                 entry.State.Position=member.transform.position;entry.State.Rotation=member.transform.rotation;
                 host.Unregister(member.GetComponent<NpcIdentity>());member.HidePresentation();
             }
-            if(wantedVisible.Contains(member.Id)&&member.Presentation==PopulationMember.MeshState.Prepared)
+            if(wantedVisible.Contains(member.StableId)&&member.Presentation==PopulationMember.MeshState.Prepared)
             {
                 // Rendering has no dependency on the asynchronous camera-local NavMesh.
                 // Use a valid walkable projection where available; otherwise keep the logical ground point.
@@ -424,12 +424,12 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         foreach(var x in ordered)
         {
             if(built>=buildsPerTick||retained>=totalCap)break;
-            var member=x.member;var entry=residency[member.Id];
-            if(!wanted.Contains(member.Id)||member.Presentation!=PopulationMember.MeshState.MemoryOnly)continue;
+            var member=x.member;var entry=residency[member.StableId];
+            if(!wanted.Contains(member.StableId)||member.Presentation!=PopulationMember.MeshState.MemoryOnly)continue;
             Vector3 point=navigation.PresentationPosition(entry.State.Position);
             member.transform.SetPositionAndRotation(point,entry.State.Rotation);
             entry.PreparedAt=t;entry.LastDemand=t;member.PreparePresentation();built++;retained++;
-            if(wantedVisible.Contains(member.Id))
+            if(wantedVisible.Contains(member.StableId))
             {
                 // Already in view: use the original UMA activation path immediately rather than
                 // leave an invisible resident waiting on a second readiness condition.
@@ -444,7 +444,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
     {
         foreach(var member in members)
         {
-            var st=residency[member.Id].State;
+            var st=residency[member.StableId].State;
             if(member.IsPresented){st.Position=member.transform.position;st.Rotation=member.transform.rotation;}
             var actor=member.GetComponent<Combatant>();var c=actor.Actions.Condition;
             st.Health=c.Health;st.Stamina=c.Stamina;st.Hunger=c.Hunger;st.Thirst=c.Thirst;st.Fatigue=c.Fatigue;
@@ -488,15 +488,15 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             Deactivate(member);
             var dead=Roster.IsDead(member.Sheet.StableId);
             var actor=member.GetComponent<Combatant>();
-            if(restoredResidents!=null&&restoredResidents.TryGetValue(member.Id,out var saved))
+            if(restoredResidents!=null&&restoredResidents.TryGetValue(member.StableId,out var saved))
             {
                 saved.LastWorld=clock.WorldSeconds;saved.NextTarget=0;
-                residency[member.Id]=new Residency{State=saved};
+                residency[member.StableId]=new Residency{State=saved};
                 member.transform.SetPositionAndRotation(saved.Position,saved.Rotation);
                 actor.Actions.Condition.Restore(saved.Health,saved.Stamina,saved.Hunger,saved.Thirst,saved.Fatigue);
                 actor.RestoreOutcome(saved.Outcome,saved.Injury);
             }
-            else residency[member.Id].State.LastWorld=clock.WorldSeconds;
+            else residency[member.StableId].State.LastWorld=clock.WorldSeconds;
             if(dead)
             {
                 actor.Actions.Condition.Damage(actor.Health);

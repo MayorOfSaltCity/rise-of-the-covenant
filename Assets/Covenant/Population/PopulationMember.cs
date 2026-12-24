@@ -17,6 +17,9 @@ public sealed class PopulationMember : MonoBehaviour
     public string OutfitKey, SettlementPath, Landmark;
     public int AvatarRevision { get; private set; }
     public PopulationCharacterSheet Sheet { get; private set; }
+    // Authored Id is a canon identifier and may be empty or shared by several bodies.
+    // All runtime ownership, residency and economy lookups must use the bound stable identity.
+    public string StableId=>Sheet!=null?Sheet.StableId:Id;
     public void BindSheet(PopulationCharacterSheet sheet) { if(Sheet!=null && Sheet.StableId!=sheet.StableId) throw new System.InvalidOperationException("Character identity cannot change"); Sheet=sheet; }
     public enum MeshState { MemoryOnly, Prepared, Visible }
     public MeshState Presentation { get; private set; }=MeshState.Visible;

@@ -117,7 +117,7 @@ public sealed class IrenInteraction : MonoBehaviour
         if(kind=="Talk")
         {
             partner.GetComponent<PopulationLife>()?.HoldPlayerConversation(this);
-            streamer.Conversations.MarkEncounter(partner.Id,"CH001",Now);
+            streamer.Conversations.MarkEncounter(partner.StableId,"CH001",Now);
             if(initiated)Speak("",true);
             else Speak("",true,choicesOnly:true); // generate openings; none are spoken until selected
         }
@@ -233,7 +233,7 @@ public sealed class IrenInteraction : MonoBehaviour
         incoming=null;
         if(partner!=null&&panel=="Talk")
         {
-            streamer?.Conversations?.MarkEncounter(partner.Id,"CH001",Now);
+            streamer?.Conversations?.MarkEncounter(partner.StableId,"CH001",Now);
             partner.GetComponent<PopulationLife>()?.EndPlayerConversation(this);
         }
         pending?.Cancel();pending=null;panel="";partner=null;hasRetry=false;playerChoices=Array.Empty<string>();PlayerInteractionState.PanelOpen=false;
