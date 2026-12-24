@@ -117,7 +117,7 @@ public sealed class PopulationConversations : MonoBehaviour
         approaching=candidate;approachUntil=Now+900;nextApproachPath=Time.time+1;
     }
     public string Speech(string id)=>speech.TryGetValue(id,out var value)?value:"";
-    bool Available(PopulationMember m)=>m!=null&&m.isActiveAndEnabled&&m.GetComponent<CharacterActions>()?.Condition.Conscious==true;
+    bool Available(PopulationMember m)=>m!=null&&m.IsPresented&&m.isActiveAndEnabled&&m.GetComponent<CharacterActions>()?.Condition.Conscious==true;
     bool Social(PopulationMember m)=>m.GetComponent<PopulationLife>()?.Activity=="Socialise";
     bool Reach(PopulationMember a,PopulationMember b)
     {

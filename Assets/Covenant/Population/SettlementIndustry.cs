@@ -203,7 +203,7 @@ public sealed class SettlementIndustry
     }
     bool AtStation(string id,Station station)
     {
-        var body=bodies[id];if(!body.gameObject.activeInHierarchy)return true;
+        var body=bodies[id];if(!body.IsPresented)return true;
         var life=body.GetComponent<PopulationLife>();if(life==null||life.Activity!="Work"||!life.IndustryWorking)return false;
         var anchor=Anchor(station);
         if(anchor==null)return false;
@@ -338,7 +338,7 @@ public sealed class SettlementIndustry
             if(!shipment.Departed)
             {
                 var body=bodies[shipment.Carrier];
-                if(working&&(!body.gameObject.activeInHierarchy||
+                if(working&&(!body.IsPresented||
                     TryGetDeparture(shipment.Carrier,out var dispatch)&&HorizontalDistance(body.transform.position,dispatch)<2.5f))
                     shipment.Departed=true;
                 continue;

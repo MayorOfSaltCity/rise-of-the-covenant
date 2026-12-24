@@ -60,7 +60,7 @@ public sealed class IrenInteraction : MonoBehaviour
     bool Reach(PopulationMember npc)=>Reach(npc,2.5f);
     bool Reach(PopulationMember npc,float range)
     {
-        if(npc==null||!npc.isActiveAndEnabled||npc.gameObject==gameObject||Vector3.Distance(transform.position,npc.transform.position)>range)return false;
+        if(npc==null||!npc.IsPresented||!npc.isActiveAndEnabled||npc.gameObject==gameObject||Vector3.Distance(transform.position,npc.transform.position)>range)return false;
         var combat=npc.GetComponent<Combatant>();if(combat!=null&&!combat.Active)return false;
         var from=transform.position+Vector3.up;var to=npc.transform.position+Vector3.up;
         foreach(var hit in Physics.RaycastAll(from,(to-from).normalized,Vector3.Distance(from,to),~0,QueryTriggerInteraction.Ignore))

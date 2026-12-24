@@ -165,6 +165,32 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         animation.Dispose();configured=false;retry=0;current=NpcActivity.Idle;
     }
 
+    public bool ConversationHeld=>playerContact!=null&&(playerContact.HasIncoming(member)||playerContact.IsConversingWith(member));
+    public void PausePresentation(){if(motion!=null)motion.enabled=false;animation.Dispose();configured=false;}
+    public void ResumePresentation(){configured=false;retry=0;previousPosition=transform.position;lastPositionTime=Time.time;}
+    // The abstract resident follows the same authored home / work / public destinations. Physical
+    // pathfinding begins only when the body is materialised; no offscreen NavMesh is allocated.
+    public Vector3 AbstractDestination(float hour,out bool resting)
+    {
+        var intent=freeWill?.Get(member.Sheet.StableId)?.Action??FreeWillController.Intent.Duty;
+        var settlement=Settlement();
+        bool guard=PopulationOccupationProfiles.For(role).Patrol;
+        resting=intent==FreeWillController.Intent.ReturnHome||intent==FreeWillController.Intent.Break||(!guard&&(hour<6||hour>=21));
+        if(resting&&intent!=FreeWillController.Intent.Break)return home;
+        if(intent==FreeWillController.Intent.Fight)return transform.position; // existing offscreen fight ledger owns the encounter
+        if(industry!=null&&industry.TryGetDeparture(member.Id,out var exit))return exit;
+        if(intent==FreeWillController.Intent.Duty&&industry!=null&&industry.TryGetWorksite(member.Id,out var worksite,out _))return worksite;
+        if(intent==FreeWillController.Intent.Duty&&construction!=null&&construction.TryGetWorksite(member.Id,out var buildsite,out _))return buildsite;
+        bool social=intent==FreeWillController.Intent.Socialise||intent==FreeWillController.Intent.Break||(!guard&&(hour<7||hour>=10&&hour<11||hour>=13&&hour<14||hour>=18&&hour<21));
+        Transform anchor=social?Landmark(settlement,"market","well","square","hall","gate"):Work(settlement);
+        if(anchor==null)return home;
+        Vector3 direction=home-anchor.position;direction.y=0;
+        if(direction.sqrMagnitude<.01f)direction=Vector3.forward;
+        float reach=4;
+        var rs=anchor.GetComponentsInChildren<Renderer>();
+        if(rs.Length>0){var b=rs[0].bounds;foreach(var r in rs)b.Encapsulate(r.bounds);reach=Mathf.Clamp(Mathf.Max(b.extents.x,b.extents.z)+2,4,18);}
+        return anchor.position+direction.normalized*reach;
+    }
     void OnEnable()
     {
         if(member==null)return;
@@ -173,7 +199,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
 
     void Update()
     {
-        if(member==null||roster.IsDead(member.Sheet.StableId))return;
+        if(member==null||!member.IsPresented||roster.IsDead(member.Sheet.StableId))return;
         var actor=GetComponent<Covenant.Combat.Combatant>();
         if(actor!=null&&!actor.Active){if(motion!=null)motion.enabled=false;animation.Dispose();configured=false;return;}
         // Appearance may stream in after navigation. Missing clips do not disable an NPC's ability to route.

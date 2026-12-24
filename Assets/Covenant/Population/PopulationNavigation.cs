@@ -59,6 +59,20 @@ public sealed class PopulationNavigation : MonoBehaviour
     static float HorizontalDistance(Vector3 a, Vector3 b)
     { a.y = b.y = 0; return Vector3.Distance(a,b); }
 
+    public bool TryMaterialize(Vector3 logical,out Vector3 point)
+    {
+        point=default;if(!Ready)return false;
+        float y=logical.y;
+        foreach(var terrain in Terrain.activeTerrains)
+        {
+            Vector3 o=terrain.transform.position,s=terrain.terrainData.size;
+            if(logical.x>=o.x&&logical.x<=o.x+s.x&&logical.z>=o.z&&logical.z<=o.z+s.z)
+            {y=terrain.SampleHeight(logical)+o.y;break;}
+        }
+        var ground=new Vector3(logical.x,y,logical.z);
+        if(!NavMesh.SamplePosition(ground,out var hit,4f,NavMesh.AllAreas)||Mathf.Abs(hit.position.y-y)>1.7f)return false;
+        point=hit.position;return true;
+    }
     public bool TryReachable(Vector3 from, Vector3 desired, out Vector3 destination)
     {
         destination = default;
