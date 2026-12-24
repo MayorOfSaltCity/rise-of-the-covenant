@@ -152,9 +152,7 @@ namespace Covenant.Weathering
             {
                 if (attemptedShader || Time.unscaledTime < nextSearch) return;
                 nextSearch = Time.unscaledTime + 2;
-                var shape=GetComponent<VolcanoTerrainShape>();
-                if(shape==null)shape=gameObject.AddComponent<VolcanoTerrainShape>();
-                if(shape.Prepare()&&TryFindVent(GetComponentsInChildren<Terrain>(true),out var vent))InitializeAt(vent);
+                if(TryFindVent(GetComponentsInChildren<Terrain>(true),out var vent))InitializeAt(vent);
                 return;
             }
             // Menu animation is presentation only. Ordinary simulation obeys scaled game time.
