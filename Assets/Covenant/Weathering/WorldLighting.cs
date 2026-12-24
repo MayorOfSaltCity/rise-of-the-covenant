@@ -25,7 +25,6 @@ namespace Covenant.Weathering
         LightRenderMode priorRenderMode;
         Vector3 priorSunPosition;
         Material candleGlass;
-        SolarDiffusion diffusion;
         float candleTime;
         readonly Dictionary<MeshRenderer, Material[]> originalMaterials = new();
         ClimateDirector climate;
@@ -117,14 +116,6 @@ namespace Covenant.Weathering
             ApplyAtmosphere();
             candleTime+=Time.deltaTime;
             if(candleGlass!=null)candleGlass.SetFloat("_CandleTime",candleTime);
-            var camera=Camera.main;
-            if(camera!=null && (diffusion==null || diffusion.gameObject!=camera.gameObject))
-            {
-                if(diffusion!=null)Destroy(diffusion);
-                diffusion=camera.GetComponent<SolarDiffusion>();
-                if(diffusion==null)diffusion=camera.gameObject.AddComponent<SolarDiffusion>();
-            }
-            if(diffusion!=null){diffusion.Sun=sun;diffusion.Daylight=daylight;diffusion.Density=RenderSettings.fogDensity;}
             foreach(var light in pool)if(light.enabled)
             {
                 float t=candleTime+light.transform.position.x*.3f+light.transform.position.z*.7f;
@@ -154,9 +145,8 @@ namespace Covenant.Weathering
             RenderSettings.ambientSkyColor=frame.Sky;RenderSettings.ambientEquatorColor=frame.Equator;RenderSettings.ambientGroundColor=frame.Ground;
             RenderSettings.ambientIntensity=1;
             RenderSettings.reflectionIntensity=Mathf.Lerp(.23f,.9f,daylight);
-            RenderSettings.fog=true;RenderSettings.fogMode=FogMode.Exponential;
-            RenderSettings.fogDensity=Mathf.Lerp(.00075f,.0028f,clouds);
-            RenderSettings.fogColor=Color.Lerp(frame.Horizon,frame.CloudTint,clouds*.40f);
+            // No distance-based colour wash. Actual local particles and sky lighting remain.
+            RenderSettings.fog=false;
             // The third contribution is local radial transport, not a third sun.
             Shader.SetGlobalVector("_CovenantBounceWeights",WorldLightingModel.BounceWeights(frame.Key));
             Color radiance=frame.KeyColor*(frame.KeyEnergy*frame.Transmission);
@@ -188,7 +178,6 @@ namespace Covenant.Weathering
 
         void OnDestroy()
         {
-            if(diffusion!=null)Destroy(diffusion);
             foreach(var pair in originalMaterials)if(pair.Key!=null)pair.Key.sharedMaterials=pair.Value;
             if(candleGlass!=null)Destroy(candleGlass);
             if(climate!=null)climate.Updated-=Receive;

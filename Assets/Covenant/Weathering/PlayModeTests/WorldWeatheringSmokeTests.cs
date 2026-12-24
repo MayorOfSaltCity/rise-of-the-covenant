@@ -211,6 +211,8 @@ public sealed class WorldWeatheringSmokeTests
             Assert.NotNull(world.GetComponent<WorldLighting>(),"Runtime lighting did not install.");
             Assert.AreEqual(ColorSpace.Linear,QualitySettings.activeColorSpace,"Linear lighting is required.");
             Assert.NotNull(RenderSettings.sun);
+            Assert.IsFalse(RenderSettings.fog,"Do not apply a global distance-based colour wash.");
+            Assert.IsFalse(reviewCamera.GetComponents<SolarDiffusion>().Any(effect=>effect.enabled),"No legacy camera distance-colour post effect.");
             Assert.NotNull(RenderSettings.skybox,"The gameplay camera must have a climate sky.");
             Assert.AreEqual("Covenant/Climate Sky",RenderSettings.skybox.shader.name);
             Assert.AreEqual(CameraClearFlags.Skybox,reviewCamera.GetComponent<Camera>().clearFlags);

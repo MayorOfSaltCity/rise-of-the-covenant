@@ -784,11 +784,8 @@ public static class CovenantWorldAssembly
         RenderSettings.ambientSkyColor = new Color(.56f, .64f, .76f);
         RenderSettings.ambientEquatorColor = new Color(.48f, .46f, .44f);
         RenderSettings.ambientGroundColor = new Color(.25f, .22f, .19f);
-        RenderSettings.fog = true;
-        RenderSettings.fogMode = FogMode.Linear;
-        RenderSettings.fogStartDistance = 300;
-        RenderSettings.fogEndDistance = 2600;
-        RenderSettings.fogColor = new Color(.68f, .73f, .78f);
+        // Natural three-point lighting; no distance-tint fog in the assembled scene.
+        RenderSettings.fog = false;
         var camera = scene.GetRootGameObjects().Select(o => o.GetComponent<Camera>()).FirstOrDefault(c => c != null);
         var gate = world.Find("C01 Ember hearth-clans/Hearthspire (Ember city)/Market arch");
         if (camera != null && gate != null)
