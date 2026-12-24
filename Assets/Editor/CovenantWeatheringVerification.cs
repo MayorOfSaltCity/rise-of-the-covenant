@@ -80,6 +80,24 @@ public static class CovenantWeatheringVerification
                 Require(material.GetTexture("_MainTex").width == WorldTextures.PhysicalSize && material.GetTexture("_BumpMap").width == WorldTextures.PhysicalSize && material.GetTexture("_SurfaceMask").width == WorldTextures.PhysicalSize, "Incorrect physical texture size: " + name);
                 var maskImporter = AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(material.GetTexture("_SurfaceMask"))) as TextureImporter;
                 Require(maskImporter != null && !maskImporter.sRGBTexture, "Packed surface map must be linear: " + name);
+                bool wall = new[] {"ashlar","basalt","sandstone","marble","brick","ruinstone"}.Contains(name);
+                Require(material.HasProperty("_WallMasonry") && Mathf.Approximately(material.GetFloat("_WallMasonry"),wall?1f:0f),
+                    "Wrong wall material response: " + name);
+                if(wall)
+                {
+                    Require(maskImporter.alphaSource == TextureImporterAlphaSource.FromInput && !maskImporter.alphaIsTransparency,
+                        "Wall moss coverage must remain an independent linear mask: " + name);
+                    var rawWall=new Texture2D(2,2,TextureFormat.RGBA32,false,true);
+                    try
+                    {
+                        Require(rawWall.LoadImage(File.ReadAllBytes(AssetDatabase.GetAssetPath(material.GetTexture("_SurfaceMask")))),
+                            "Cannot read wall physical map: " + name);
+                        var pixels=rawWall.GetPixels32();
+                        Require(pixels.Min(p=>p.a)<5 && pixels.Max(p=>p.a)>50,
+                            "Wall map must distinguish bare stone from moss: " + name);
+                    }
+                    finally { UnityEngine.Object.DestroyImmediate(rawWall); }
+                }
                 foreach (string property in new[] {"_Grime","_Moss","_Vines","_Roughness","_MicroStrength"})
                     Require(material.HasProperty(property), "Weathering property missing: " + name + "/" + property);
             }
