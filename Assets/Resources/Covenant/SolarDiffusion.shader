@@ -29,15 +29,15 @@ Shader "Hidden/Covenant/SolarDiffusion"
   {
     float2 uv=DepthUV(i.uv);
     float4 ray=mul(_InverseProjection,float4(uv*2-1,1,1));
-    float3 view=normalize(ray.xyz/ray.w);
-    float3 dir=normalize(mul((float3x3)_CameraToWorld,view));
-    float distance=EyeDepth(i.uv)/max(.05,abs(view.z));
+    float3 viewRay=normalize(ray.xyz/ray.w);
+    float3 dir=normalize(mul((float3x3)_CameraToWorld,viewRay));
+    float sceneDistance=EyeDepth(i.uv)/max(.05,abs(viewRay.z));
     float3 inv=1/(sign(dir+1e-7)*max(abs(dir),1e-5));
     float3 a=(_RegionOrigin-_CameraWorld)*inv;
     float3 b=(_RegionOrigin+_RegionSize-_CameraWorld)*inv;
-    float3 near=min(a,b),far=max(a,b);
-    float start=max(0,max(near.x,max(near.y,near.z)));
-    float end=min(distance,min(far.x,min(far.y,far.z)));
+    float3 lowerHit=min(a,b),upperHit=max(a,b);
+    float start=max(0,max(lowerHit.x,max(lowerHit.y,lowerHit.z)));
+    float end=min(sceneDistance,min(upperHit.x,min(upperHit.y,upperHit.z)));
     if(end<=start)return float4(0,0,0,1);
     float n=clamp(ceil((end-start)/32),1,_MaxSteps);
     float ds=(end-start)/n;
@@ -47,7 +47,8 @@ Shader "Hidden/Covenant/SolarDiffusion"
       if(k>=n||T<.005)break;
       float3 p=_CameraWorld+dir*(start+(k+.5)*ds);
       float3 q=(p-_RegionOrigin)/_RegionSize;
-      float4 medium=tex3D(_RegionField,saturate(q));
+      // Explicit zero mip avoids implicit derivatives inside non-uniform ray loops.
+      float4 medium=tex3Dlod(_RegionField,float4(saturate(q),0));
       // Fade the bounded field's outermost cells continuously, independent of camera distance.
       float3 edge=min(q,1-q)*_RegionSize/32;
       float edgeWeight=smoothstep(0,1,min(edge.x,min(edge.y,edge.z)));
@@ -81,16 +82,18 @@ Shader "Hidden/Covenant/SolarDiffusion"
   ENDCG
   Pass
   {
+   Name "REGIONAL_TRANSPORT"
    CGPROGRAM
-   #pragma target 3.0
+   #pragma target 3.5
    #pragma vertex vert_img
    #pragma fragment Transport
    ENDCG
   }
   Pass
   {
+   Name "REGIONAL_COMPOSITE"
    CGPROGRAM
-   #pragma target 3.0
+   #pragma target 3.5
    #pragma vertex vert_img
    #pragma fragment Composite
    ENDCG

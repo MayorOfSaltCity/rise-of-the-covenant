@@ -12,6 +12,8 @@ namespace Covenant.Weathering
         RegionalAtmosphereField field;
         DepthTextureMode previousDepth;
         float next;
+        int transportPass=-1,compositePass=-1;
+        bool depthChanged;
         public bool HasRegionalField => field!=null && field.Texture!=null;
 
         void OnEnable()
@@ -19,17 +21,34 @@ namespace Covenant.Weathering
             view=GetComponent<Camera>();
             var shader=Resources.Load<Shader>("Covenant/SolarDiffusion");
             if(!SystemInfo.supports3DTextures||!SystemInfo.SupportsTextureFormat(TextureFormat.RGBAHalf)||shader==null||!shader.isSupported)return;
-            previousDepth=view.depthTextureMode;view.depthTextureMode|=DepthTextureMode.Depth;
             material=new Material(shader);
+            transportPass=material.FindPass("REGIONAL_TRANSPORT");compositePass=material.FindPass("REGIONAL_COMPOSITE");
+            if(transportPass<0||compositePass<0){RejectMaterial("Missing atmospheric passes.");return;}
+#if UNITY_EDITOR
+            // Compile both real passes synchronously before allowing any camera post-processing.
+            UnityEditor.ShaderUtil.CompilePass(material,transportPass,true);
+            UnityEditor.ShaderUtil.CompilePass(material,compositePass,true);
+            if(UnityEditor.ShaderUtil.ShaderHasError(shader)||!UnityEditor.ShaderUtil.IsPassCompiled(material,transportPass)||!UnityEditor.ShaderUtil.IsPassCompiled(material,compositePass))
+            {RejectMaterial("Regional atmosphere shader did not compile; see Unity shader diagnostics.");return;}
+#endif
+            previousDepth=view.depthTextureMode;view.depthTextureMode|=DepthTextureMode.Depth;depthChanged=true;
             field=new RegionalAtmosphereField();
             next=0;
+        }
+        void RejectMaterial(string reason)
+        {
+            Debug.LogWarning(reason,this);
+            if(material!=null)Destroy(material);material=null;
+            field?.Dispose();field=null;
+            if(depthChanged&&view!=null)view.depthTextureMode=previousDepth;
+            depthChanged=false;
         }
         // Composite the atmosphere into opaque world geometry, then render actual particles
         // and luminous transparent materials normally, rather than tinting their colours again.
         [ImageEffectOpaque]
         void OnRenderImage(RenderTexture source,RenderTexture destination)
         {
-            if(!HasRegionalField||material==null||view.orthographic)
+            if(!HasRegionalField||material==null||view.orthographic||!material.shader.isSupported||transportPass<0||compositePass<0)
             {Graphics.Blit(source,destination);return;}
             if(Time.unscaledTime>=next)
             {
@@ -49,20 +68,20 @@ namespace Covenant.Weathering
             try
             {
                 medium.filterMode=FilterMode.Bilinear;medium.wrapMode=TextureWrapMode.Clamp;
-                Graphics.Blit(source,medium,material,0);
+                if(!material.SetPass(transportPass)){RejectMaterial("Regional transport pass unavailable; bypassing atmosphere.");Graphics.Blit(source,destination);return;}
+                Graphics.Blit(source,medium,material,transportPass);
                 material.SetTexture("_MediumTex",medium);
                 material.SetVector("_MediumTexel",new Vector4(1f/medium.width,1f/medium.height,medium.width,medium.height));
-                Graphics.Blit(source,destination,material,1);
+                if(!material.SetPass(compositePass)){RejectMaterial("Regional composite pass unavailable; bypassing atmosphere.");Graphics.Blit(source,destination);return;}
+                Graphics.Blit(source,destination,material,compositePass);
             }
             finally{RenderTexture.ReleaseTemporary(medium);}
         }
         void OnDisable()
         {
-            if(material!=null)
-            {
-                if(view!=null)view.depthTextureMode=previousDepth;
-                Destroy(material);
-            }
+            if(depthChanged&&view!=null)view.depthTextureMode=previousDepth;
+            depthChanged=false;
+            if(material!=null)Destroy(material);
             material=null;
             field?.Dispose();field=null;
         }

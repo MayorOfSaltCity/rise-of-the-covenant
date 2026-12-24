@@ -5,6 +5,30 @@ using Covenant.Weathering;
 public sealed class WorldLightingModelTests
 {
     [Test]
+    public void RegionalAtmosphereShaderCompilesBothRenderingPasses()
+    {
+        if(SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null)
+            Assert.Ignore("Graphics device required to compile the active platform shader variant.");
+        var shader=Resources.Load<Shader>("Covenant/SolarDiffusion");
+        Assert.NotNull(shader);
+        if(!SystemInfo.supports3DTextures||!SystemInfo.SupportsTextureFormat(TextureFormat.RGBAHalf))
+            Assert.Ignore("The regional effect deliberately bypasses unsupported devices.");
+        Assert.IsTrue(shader.isSupported);
+        var material=new Material(shader);
+        try
+        {
+            int transport=material.FindPass("REGIONAL_TRANSPORT"),composite=material.FindPass("REGIONAL_COMPOSITE");
+            Assert.GreaterOrEqual(transport,0);Assert.GreaterOrEqual(composite,0);
+            UnityEditor.ShaderUtil.CompilePass(material,transport,true);
+            UnityEditor.ShaderUtil.CompilePass(material,composite,true);
+            Assert.IsFalse(UnityEditor.ShaderUtil.ShaderHasError(shader),"Regional shader has compiler errors.");
+            Assert.IsTrue(UnityEditor.ShaderUtil.IsPassCompiled(material,transport));
+            Assert.IsTrue(UnityEditor.ShaderUtil.IsPassCompiled(material,composite));
+        }
+        finally { Object.DestroyImmediate(material); }
+    }
+
+    [Test]
     public void ClearMiddayHasSunAndOpposingWorldFill()
     {
         var frame=WorldLightingModel.Evaluate(12*3600,0);
