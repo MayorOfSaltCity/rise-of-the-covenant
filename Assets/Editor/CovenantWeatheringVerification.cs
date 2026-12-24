@@ -90,6 +90,21 @@ public static class CovenantWeatheringVerification
             Require(originalAlbedoGuid == AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(paving.diffuseTexture)), "Paving albedo GUID changed.");
             Require(originalNormalGuid == AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(paving.normalMapTexture)), "Paving normal GUID changed.");
             Require(paving.diffuseTexture.width == WorldTextures.PhysicalSize && paving.diffuseTexture.height == WorldTextures.PhysicalSize, "Paving texture has unexpected dimensions.");
+            Require(paving.smoothnessSource == TerrainLayerSmoothnessSource.DiffuseAlphaChannel && paving.metallic == 0,
+                "Paving must use per-pixel dielectric smoothness, not a uniform surface.");
+            var pavementImporter = AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(paving.diffuseTexture)) as TextureImporter;
+            Require(pavementImporter != null && pavementImporter.alphaSource == TextureImporterAlphaSource.FromInput &&
+                !pavementImporter.alphaIsTransparency, "Paving smoothness alpha is lost or treated as transparency.");
+            // Inspect the source PNG without changing the runtime texture's read/write setting.
+            var raw = new Texture2D(2,2,TextureFormat.RGBA32,false);
+            try
+            {
+                Require(raw.LoadImage(File.ReadAllBytes(AssetDatabase.GetAssetPath(paving.diffuseTexture))),"Cannot read paving source.");
+                var pixels=raw.GetPixels32();
+                Require(pixels.Min(p=>p.a)<80 && pixels.Max(p=>p.a)>120,
+                    "Paving smoothness must vary measurably between material regions.");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(raw); }
             Require(!scene.isDirty, "Unexpected scene modification. Scene has not been saved.");
             AssetDatabase.SaveAssets();
             Directory.CreateDirectory(Path.GetDirectoryName(receipt));
