@@ -57,7 +57,8 @@ public sealed class IrenInteraction : MonoBehaviour
             catalogue.Configure(definitions.ToArray());owner.ConfigureRuntime("CH001",catalogue);owner.Inventory.Credit(25);
         }
     }
-    bool Reach(PopulationMember npc,float range=2.5f)
+    bool Reach(PopulationMember npc)=>Reach(npc,2.5f);
+    bool Reach(PopulationMember npc,float range)
     {
         if(npc==null||!npc.isActiveAndEnabled||npc.gameObject==gameObject||Vector3.Distance(transform.position,npc.transform.position)>range)return false;
         var combat=npc.GetComponent<Combatant>();if(combat!=null&&!combat.Active)return false;
@@ -79,7 +80,7 @@ public sealed class IrenInteraction : MonoBehaviour
         if(Time.time>=nextScan)
         {
             nextScan=Time.time+.2f;
-            target=FindObjectsByType<PopulationMember>(FindObjectsSortMode.None).Where(Reach)
+            target=FindObjectsByType<PopulationMember>(FindObjectsSortMode.None).Where(n=>Reach(n))
                 .OrderBy(n=>(n.transform.position-transform.position).sqrMagnitude).FirstOrDefault();
         }
         // The NPC's social controller requests a specific encounter. Nearest-resident scanning is only for manual actions.
