@@ -78,6 +78,9 @@ namespace Covenant.Weathering
             lavaMaterial = MaterialFor(shader, 0, "Molten ejecta");
             flameMaterial = MaterialFor(shader, 1, "Procedural flame");
             smokeMaterial = MaterialFor(shader, 2, "Volcanic ash");
+            // Optical material properties, not regional colour rules. Any particle material can contribute these.
+            smokeMaterial.SetFloat("_MediumExtinction",.028f);
+            smokeMaterial.SetColor("_MediumAlbedo",new Color(.10f,.087f,.075f,1));
             innerGlowMaterial=MaterialFor(shader,3,"Near-crater atmospheric glow");
             outerGlowMaterial=MaterialFor(shader,3,"Broad volcanic haze glow");
             materials=new[]{lavaMaterial,flameMaterial,smokeMaterial,innerGlowMaterial,outerGlowMaterial};
@@ -96,6 +99,8 @@ namespace Covenant.Weathering
             // This second system is the broad suspended ash canopy, not additional fire.
             ashCanopy=MakeEmitter("Suspended volcanic ash canopy",smokeMaterial,true,1.6f,CanopyCapacity,28,44,24,38,1.2f,2.4f,0);
             ashCanopy.transform.localPosition=Vector3.up*52;
+            smoke.gameObject.AddComponent<AtmosphericMediumSource>();
+            ashCanopy.gameObject.AddComponent<AtmosphericMediumSource>();
             var canopyShape=ashCanopy.shape;canopyShape.radius=12;canopyShape.angle=22;
             var canopyResize=ashCanopy.sizeOverLifetime;canopyResize.enabled=true;
             canopyResize.size=new ParticleSystem.MinMaxCurve(1,new AnimationCurve(new Keyframe(0,.65f),new Keyframe(.25f,1.65f),new Keyframe(1,2.7f)));

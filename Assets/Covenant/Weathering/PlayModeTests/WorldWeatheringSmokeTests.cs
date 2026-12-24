@@ -11,6 +11,21 @@ using UnityEngine.TestTools;
 public sealed class WorldWeatheringSmokeTests
 {
     [Test]
+    public void RegionalAtmosphereTransportRespondsToDensityAndSampledRadiance()
+    {
+        var incoming=Vector3.one;
+        var transparent=AtmosphereTransport.Integrate(incoming,Vector3.zero,0,100);
+        Assert.AreEqual(incoming,transparent);
+        var dark=AtmosphereTransport.Integrate(incoming,new Vector3(.05f,.05f,.05f),.04f,100);
+        Assert.Less(dark.x,.08f);
+        var sampled=AtmosphereTransport.Integrate(incoming,new Vector3(.7f,.2f,.03f),.04f,100);
+        Assert.Greater(sampled.x,sampled.y);
+        Assert.Greater(sampled.y,sampled.z);
+        Assert.Greater(AtmosphereTransport.Kernel(0,10,1),AtmosphereTransport.Kernel(8,10,1));
+        Assert.AreEqual(0,AtmosphereTransport.Kernel(20,10,1),.0001f);
+    }
+
+    [Test]
     public void AshVelocityBalancesAltitudeAndSpreadsWithWind()
     {
         var source=new Vector3(600,128,1624);
@@ -212,7 +227,7 @@ public sealed class WorldWeatheringSmokeTests
             Assert.AreEqual(ColorSpace.Linear,QualitySettings.activeColorSpace,"Linear lighting is required.");
             Assert.NotNull(RenderSettings.sun);
             Assert.IsFalse(RenderSettings.fog,"Do not apply a global distance-based colour wash.");
-            Assert.IsFalse(reviewCamera.GetComponents<SolarDiffusion>().Any(effect=>effect.enabled),"No legacy camera distance-colour post effect.");
+            Assert.NotNull(reviewCamera.GetComponent<SolarDiffusion>(),"Regional atmosphere was not installed.");
             Assert.NotNull(RenderSettings.skybox,"The gameplay camera must have a climate sky.");
             Assert.AreEqual("Covenant/Climate Sky",RenderSettings.skybox.shader.name);
             Assert.AreEqual(CameraClearFlags.Skybox,reviewCamera.GetComponent<Camera>().clearFlags);

@@ -2,6 +2,8 @@ Shader "Covenant/VolcanicPlume"
 {
  Properties {
     _Noise ("Procedural periodic noise", 2D) = "gray" {}
+    _MediumExtinction ("Atmosphere extinction coefficient", Float) = 0
+    _MediumAlbedo ("Atmosphere scattering albedo", Color) = (1,1,1,1)
     _Mode ("0 lava 1 flame 2 ash 3 haze", Float) = 2
     _GlowColour ("Atmospheric glow colour and strength", Color) = (1,.2,.04,.15)
     _PlumeTime ("Presentation time", Float) = 0

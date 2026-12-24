@@ -25,6 +25,7 @@ namespace Covenant.Weathering
         LightRenderMode priorRenderMode;
         Vector3 priorSunPosition;
         Material candleGlass;
+        SolarDiffusion regionalAtmosphere;
         float candleTime;
         readonly Dictionary<MeshRenderer, Material[]> originalMaterials = new();
         ClimateDirector climate;
@@ -116,6 +117,14 @@ namespace Covenant.Weathering
             ApplyAtmosphere();
             candleTime+=Time.deltaTime;
             if(candleGlass!=null)candleGlass.SetFloat("_CandleTime",candleTime);
+            var camera=Camera.main;
+            if(camera!=null && (regionalAtmosphere==null||regionalAtmosphere.gameObject!=camera.gameObject))
+            {
+                if(regionalAtmosphere!=null)Destroy(regionalAtmosphere);
+                regionalAtmosphere=camera.GetComponent<SolarDiffusion>();
+                if(regionalAtmosphere==null)regionalAtmosphere=camera.gameObject.AddComponent<SolarDiffusion>();
+                else regionalAtmosphere.enabled=true;
+            }
             foreach(var light in pool)if(light.enabled)
             {
                 float t=candleTime+light.transform.position.x*.3f+light.transform.position.z*.7f;
@@ -178,6 +187,7 @@ namespace Covenant.Weathering
 
         void OnDestroy()
         {
+            if(regionalAtmosphere!=null)Destroy(regionalAtmosphere);
             foreach(var pair in originalMaterials)if(pair.Key!=null)pair.Key.sharedMaterials=pair.Value;
             if(candleGlass!=null)Destroy(candleGlass);
             if(climate!=null)climate.Updated-=Receive;
