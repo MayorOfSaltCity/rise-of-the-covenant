@@ -25,14 +25,16 @@ public sealed class IrenInteraction : MonoBehaviour
     PopulationStreamer streamer;
     float nextScan; int turns;
     Guid conversationId;
-    bool npcInitiated,hasRetry,failedOpening;
+    bool npcInitiated,hasRetry,failedOpening,failedChoicesOnly;
+    string[] playerChoices=Array.Empty<string>();
     string failedMessage="";
     PopulationMember incoming;
     public bool IsConversingWith(PopulationMember npc)=>PanelOpen&&panel=="Talk"&&partner==npc;
     public bool HasIncoming(PopulationMember npc)=>incoming==npc&&!PanelOpen;
     public bool CanReceiveNpcConversation=>!PanelOpen&&incoming==null&&actions!=null&&actions.Condition.Conscious&&GameLifecycle.Instance!=null&&GameLifecycle.Instance.Modes.AcceptsMovement;
-    string panel="", input="", reply="", status="";
+    string panel="", reply="", status="";
     Vector2 scroll;
+    GUIStyle replyButtonStyle;
     ConversationSession session;
     CancellationTokenSource pending;
     static readonly HttpClient http=new HttpClient{Timeout=TimeSpan.FromSeconds(60)};
@@ -110,14 +112,14 @@ public sealed class IrenInteraction : MonoBehaviour
         if(kind=="Talk"&&streamer?.Conversations==null){Debug.LogWarning("Dialogue world memory unavailable.");status="Conversation unavailable.";return false;}
         if(incoming!=null&&incoming!=requested)incoming.GetComponent<PopulationLife>()?.EndPlayerConversation(this);
         incoming=null;
-        partner=requested;turns=0;panel=kind;PlayerInteractionState.PanelOpen=true;status="";input="";reply="";session=new ConversationSession();
+        partner=requested;turns=0;panel=kind;PlayerInteractionState.PanelOpen=true;status="";reply="";playerChoices=Array.Empty<string>();session=new ConversationSession();
         conversationId=Guid.NewGuid();npcInitiated=initiated;hasRetry=false;
         if(kind=="Talk")
         {
             partner.GetComponent<PopulationLife>()?.HoldPlayerConversation(this);
             streamer.Conversations.MarkEncounter(partner.Id,"CH001",Now);
             if(initiated)Speak("",true);
-            // A manually opened conversation waits for the player's actual words.
+            else Speak("",true,choicesOnly:true); // generate openings; none are spoken until selected
         }
         return true;
     }
@@ -141,17 +143,17 @@ public sealed class IrenInteraction : MonoBehaviour
         status=npc.DisplayName+" ends the conversation.";
         Close();return false;
     }
-    async void Speak(string message,bool opening=false,bool retry=false)
+    async void Speak(string message,bool opening=false,bool retry=false,bool choicesOnly=false)
     {
         if(pending!=null||!Reach(partner,3.5f)||(!opening&&string.IsNullOrWhiteSpace(message)))return;
         var npc=partner.GetComponent<NpcIdentity>();
         var host=FindFirstObjectByType<NpcWorldHost>();
         if(npc==null||host==null||streamer?.Conversations==null){Debug.LogWarning("Dialogue context unavailable.");status="Conversation unavailable.";return;}
-        if(!retry&&(!opening||!npcInitiated)&&!Permit(npc,message))return;
+        if(!choicesOnly&&!retry&&(!opening||!npcInitiated)&&!Permit(npc,message))return;
         var turnSession=session;var id=conversationId;var mind=streamer.Conversations;var resident=partner;
         // The speaking player was physically present and heard. Store the statement as an utterance,
         // not as a verified world fact, even if inference fails. Retrying must not record it twice.
-        if(!opening&&!retry)mind.RecordDialogueTurn(host.World,id,npc.Id,"CH001",npc.HomeSettlement,Now,"CH001",message);
+        if(!choicesOnly&&!opening&&!retry)mind.RecordDialogueTurn(host.World,id,npc.Id,"CH001",npc.HomeSettlement,Now,"CH001",message);
         var token=new CancellationTokenSource();pending=token;hasRetry=false;
         using var deadline=CancellationTokenSource.CreateLinkedTokenSource(token.Token);
         deadline.CancelAfter(TimeSpan.FromSeconds(45)); // real I/O deadline, never advances the world clock
@@ -167,20 +169,28 @@ public sealed class IrenInteraction : MonoBehaviour
             // Deliberately keep inference phases out of the player's dialogue.
             var settings=PopulationDialogueSettings.Read();
             mind.Reinforce(npc.Id,"CH001",host.World);
-            var engine=new DialogueEngine(host.World.Memory,new LocalLanguageModel(http,settings.endpoint,settings.model));
+            var model=new LocalLanguageModel(http,settings.endpoint,settings.model);
+            if(choicesOnly)
+            {
+                var generated=await PlayerResponseChoices.OpeningAsync(model,"Iren",npc.DisplayName,npc.HomeSettlement,npc.Occupation,deadline.Token);
+                if(!token.IsCancellationRequested&&pending==token&&conversationId==id&&Reach(partner,3.5f)&&partner==resident)
+                    playerChoices=generated;
+                return;
+            }
+            var engine=new DialogueEngine(host.World.Memory,model);
             var activity=resident.GetComponent<PopulationLife>()?.Activity??"";
             var request=new DialogueRequest(npc.Id,"CH001",npc.Occupation,
                 new EnvironmentContext(npc.HomeSettlement,"","",QuestWorldClock.SimulationTimestamp.ToString("HH:mm"),activity),
                 npc.Personality,npc.Emotion,host.World.RelationshipsOf(npc.Id),opening?Intent.Greeting:Intent.Curiosity,message,
                 Array.Empty<QuestContext>(),new[]{"CH001",npc.HomeSettlement})
-                {SpeakerName=npc.DisplayName,SpeakerBiography=npc.Biography,ConversationInitiator=npcInitiated?npc.Id:"CH001"};
+                {SpeakerName=npc.DisplayName,SpeakerBiography=npc.Biography,ConversationInitiator=npcInitiated?npc.Id:"CH001",OfferPlayerChoices=true};
             var response=await engine.SpeakAsync(request,turnSession,deadline.Token);
             if(!token.IsCancellationRequested&&pending==token&&conversationId==id&&Reach(partner,3.5f)&&partner==resident)
             {
                 if(response.Silence){mind.Refused(npc.Id,"CH001",Now);status=npc.DisplayName+" ends the conversation.";Close();}
                 else
                 {
-                    status="";reply=response.Text;
+                    status="";reply=response.Text;playerChoices=response.PlayerReplies??Array.Empty<string>();
                     mind.RecordDialogueTurn(host.World,id,npc.Id,"CH001",npc.HomeSettlement,Now,npc.Id,reply);
                     if(response.PositiveWeight.HasValue&&response.NegativeWeight.HasValue&&response.PositiveWeight.Value>0&&response.NegativeWeight.Value>0&&Mathf.Abs(response.PositiveWeight.Value-response.NegativeWeight.Value)<=.1f&&npc.Personality.Aggression<.65f)
                     {mind.ResolveDisagreement(host.World,npc,"CH001",Now,response.PositiveWeight.Value,response.NegativeWeight.Value);status=npc.DisplayName+": "+reply;Close();}
@@ -192,7 +202,7 @@ public sealed class IrenInteraction : MonoBehaviour
         {
             if(!token.IsCancellationRequested&&pending==token&&conversationId==id&&Reach(partner,3.5f))
             {
-                failedMessage=message;failedOpening=opening;hasRetry=true;
+                failedMessage=message;failedOpening=opening;failedChoicesOnly=choicesOnly;hasRetry=true;
                 status="Conversation unavailable. Try again.";
                 Debug.LogWarning((deadline.IsCancellationRequested?"Dialogue inference timed out: ":"Dialogue service: ")+ex.Message);
             }
@@ -226,7 +236,7 @@ public sealed class IrenInteraction : MonoBehaviour
             streamer?.Conversations?.MarkEncounter(partner.Id,"CH001",Now);
             partner.GetComponent<PopulationLife>()?.EndPlayerConversation(this);
         }
-        pending?.Cancel();pending=null;panel="";partner=null;hasRetry=false;PlayerInteractionState.PanelOpen=false;
+        pending?.Cancel();pending=null;panel="";partner=null;hasRetry=false;playerChoices=Array.Empty<string>();PlayerInteractionState.PanelOpen=false;
     }
     void OnGUI()
     {
@@ -243,12 +253,15 @@ public sealed class IrenInteraction : MonoBehaviour
         if(panel=="Talk")
         {
             GUILayout.Label(reply);
-            input=GUILayout.TextField(input,300);
-            bool previousEnabled=GUI.enabled;
-            GUI.enabled=previousEnabled&&pending==null&&!string.IsNullOrWhiteSpace(input);
-            if(GUILayout.Button("Say")){var text=input;input="";Speak(text);}
-            GUI.enabled=previousEnabled;
-            if(hasRetry&&pending==null&&GUILayout.Button("Retry"))Speak(failedMessage,failedOpening,true);
+            // The four options are actual model-produced lines, ordered by tone.
+            if(pending==null&&playerChoices.Length==4)
+            {
+                if(replyButtonStyle==null)replyButtonStyle=new GUIStyle(GUI.skin.button){wordWrap=true};
+                foreach(var choice in playerChoices)
+                    if(GUILayout.Button(choice,replyButtonStyle,GUILayout.MinHeight(42)))
+                    {playerChoices=Array.Empty<string>();Speak(choice);break;}
+            }
+            if(hasRetry&&pending==null&&GUILayout.Button("Retry"))Speak(failedMessage,failedOpening,true,failedChoicesOnly);
         }
         else if(streamer?.Industry!=null&&owner?.Inventory!=null&&partner?.Sheet!=null)
         {
