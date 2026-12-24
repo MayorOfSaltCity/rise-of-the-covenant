@@ -10,6 +10,19 @@ using UnityEngine.TestTools;
 
 public sealed class WorldWeatheringSmokeTests
 {
+    [Test]
+    public void AshVelocityBalancesAltitudeAndSpreadsWithWind()
+    {
+        var source=new Vector3(600,128,1624);
+        var equilibrium=source+Vector3.up*60+Vector3.right*20;
+        var steady=VolcanicPlume.AshVelocity(equilibrium,Vector3.zero,source,Vector2.zero,0,.1f);
+        Assert.AreEqual(0,steady.y,.001f);Assert.Greater(steady.x,0);
+        Assert.Greater(VolcanicPlume.AshVelocity(equilibrium-Vector3.up*20,Vector3.zero,source,Vector2.zero,0,.1f).y,0);
+        Assert.Less(VolcanicPlume.AshVelocity(equilibrium+Vector3.up*20,Vector3.zero,source,Vector2.zero,0,.1f).y,0);
+        var windy=VolcanicPlume.AshVelocity(equilibrium,Vector3.zero,source,new Vector2(0,20),0,.1f);
+        Assert.Greater(windy.z,0);
+    }
+
     [UnityTest]
     public IEnumerator VolcanoUsesThreeBoundedProceduralLayers()
     {
@@ -27,10 +40,10 @@ public sealed class WorldWeatheringSmokeTests
                 Assert.AreEqual(LightShadows.None,light.shadows);
                 Assert.Greater(light.intensity,0);
             }
-            foreach(var ps in new[]{volcano.Lava,volcano.Flames,volcano.Smoke})
+            foreach(var ps in new[]{volcano.Lava,volcano.Flames,volcano.Smoke,volcano.AshCanopy})
             {
                 Assert.NotNull(ps);
-                Assert.LessOrEqual(ps.main.maxParticles,112);
+                Assert.LessOrEqual(ps.main.maxParticles,144);
                 var renderer=ps.GetComponent<ParticleSystemRenderer>();
                 Assert.NotNull(renderer.sharedMaterial.GetTexture("_Noise"));
                 Assert.AreEqual("Generated periodic volcano noise",renderer.sharedMaterial.GetTexture("_Noise").name);
@@ -41,7 +54,10 @@ public sealed class WorldWeatheringSmokeTests
             Assert.IsTrue(volcano.Smoke.sizeOverLifetime.enabled);
             Assert.IsTrue(volcano.Smoke.colorOverLifetime.enabled);
             Assert.IsTrue(volcano.InitializeAt(Vector3.zero),"Repeated initialization should be harmless.");
-            Assert.AreEqual(3,go.GetComponentsInChildren<ParticleSystem>().Length);
+            Assert.AreEqual(4,go.GetComponentsInChildren<ParticleSystem>().Length);
+            Assert.AreEqual(56,volcano.AshCanopy.main.maxParticles);
+            Assert.AreEqual(ParticleSystemRenderMode.Mesh,volcano.AshCanopy.GetComponent<ParticleSystemRenderer>().renderMode);
+            Assert.NotNull(go.transform.Find("Volcanic plume (procedural)/Outer illuminated atmosphere")?.GetComponent<MeshRenderer>());
             yield return null;
             LogAssert.NoUnexpectedReceived();
         }

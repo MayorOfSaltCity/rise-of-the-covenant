@@ -2,7 +2,8 @@ Shader "Covenant/VolcanicPlume"
 {
  Properties {
     _Noise ("Procedural periodic noise", 2D) = "gray" {}
-    _Mode ("0 lava 1 flame 2 smoke", Float) = 2
+    _Mode ("0 lava 1 flame 2 ash 3 haze", Float) = 2
+    _GlowColour ("Atmospheric glow colour and strength", Color) = (1,.2,.04,.15)
     _PlumeTime ("Presentation time", Float) = 0
     _SunDirection ("Sun direction", Vector) = (0,1,0,0)
     _SunColour ("Sun colour", Color) = (.8,.8,.8,1)
@@ -26,7 +27,7 @@ Shader "Covenant/VolcanicPlume"
       #include "UnityCG.cginc"
       sampler2D _Noise;
       float _Mode,_PlumeTime;
-      float4 _SunDirection,_SunColour,_AmbientColour;
+      float4 _SunDirection,_SunColour,_AmbientColour,_GlowColour;
       float4 _CraterLights[3],_CraterRadiance[3];
       struct appdata { float4 vertex:POSITION; float3 normal:NORMAL; float4 color:COLOR; float2 uv:TEXCOORD0; };
       struct v2f { float4 pos:SV_POSITION; float4 color:COLOR; float2 uv:TEXCOORD0; float3 world:TEXCOORD1; float3 normal:TEXCOORD2; UNITY_FOG_COORDS(3) };
@@ -55,7 +56,7 @@ Shader "Covenant/VolcanicPlume"
             float edge=smoothstep(.21,.53,n);
             a=body*edge*smoothstep(0,.13,uv.y)*(1-smoothstep(.82,1,uv.y))*i.color.a;
             rgb=lerp(float3(1,.76,.12),float3(.77,.065,.005),saturate(uv.y+n*.28));
-         } else {
+         } else if(_Mode<2.5) {
             // Mesh depth/parallax is real. Alpha and soft grazing edges hide the sphere silhouette.
             float3 normal=normalize(i.normal);
             float3 view=normalize(_WorldSpaceCameraPos-i.world);
@@ -63,10 +64,10 @@ Shader "Covenant/VolcanicPlume"
             float2 p=i.world.xz*.12+float2(t*.017,-t*.012);
             float broad=tex2D(_Noise,p).r;
             float detail=tex2D(_Noise,float2(i.world.y*.17,p.x+p.y)*1.9-float2(t*.05,0)).r;
-            float density=smoothstep(.25,.65,broad*.65+detail*.35);
-            a=i.color.a*density*pow(facing,.75);
+            float density=smoothstep(.12,.52,broad*.65+detail*.35);
+            a=i.color.a*density*pow(facing,.62);
             float lambert=saturate(dot(normal,normalize(_SunDirection.xyz)));
-            float3 lit=.12+_AmbientColour.rgb*.55+_SunColour.rgb*(.10+.55*lambert);
+            float3 lit=.10+_AmbientColour.rgb*.42+_SunColour.rgb*(.06+.36*lambert);
             // Three bounded incandescent sources tint the lower ash plume; no additional shadows.
             [unroll] for(int k=0;k<3;k++) {
                 float3 toLight=_CraterLights[k].xyz-i.world;
@@ -75,10 +76,17 @@ Shader "Covenant/VolcanicPlume"
                 float wrap=saturate(.4+.6*dot(normal,toLight/max(.01,distanceToLight)));
                 lit+=_CraterRadiance[k].rgb*falloff*falloff*(.25+.75*wrap);
             }
-            rgb=lerp(float3(.12,.105,.10),float3(.45,.43,.41),density)*lit;
+            rgb=lerp(float3(.021,.018,.016),float3(.10,.087,.075),density)*lit;
+         } else {
+            // Additive haze shell with a continuously soft edge; depth-tested in world space.
+            float3 n=normalize(i.normal);float3 v=normalize(_WorldSpaceCameraPos-i.world);
+            float centre=pow(saturate(dot(n,v)),2.25);
+            float ripple=lerp(.83,1,tex2D(_Noise,i.world.xz*.017+float2(t*.013,-t*.01)).r);
+            rgb=_GlowColour.rgb;a=centre*ripple*_GlowColour.a;
          }
          fixed4 result=fixed4(rgb,a);
-         UNITY_APPLY_FOG(i.fogCoord,result);
+         if(_Mode>2.5) { UNITY_APPLY_FOG_COLOR(i.fogCoord,result,fixed4(0,0,0,0)); }
+         else { UNITY_APPLY_FOG(i.fogCoord,result); }
          return result;
       }
       ENDCG
