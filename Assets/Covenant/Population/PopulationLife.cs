@@ -24,6 +24,21 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     float constructionRetry;
     Vector3 constructionTarget,constructionBuilding;
     public void SetConstruction(SettlementConstruction director){construction=director;}
+    IrenInteraction playerContact;
+    Transform playerContactAnchor;
+    public bool TryApproachPlayer(IrenInteraction player)
+    {
+        if(player==null||!configured||points==null||navigation==null||HasShelterRoute||
+            freeWill?.Get(member.Sheet.StableId)?.Action==FreeWillController.Intent.Fight)return false;
+        Vector3 delta=transform.position-player.transform.position;delta.y=0;
+        if(delta.sqrMagnitude<.01f)delta=player.transform.forward;
+        Vector3 desired=player.transform.position+delta.normalized*1.55f;
+        if(!navigation.TryReachable(transform.position,desired,out var reachable))return false;
+        playerContact=player;playerContactAnchor=Anchor("PlayerConversation",reachable);return true;
+    }
+    public void HoldPlayerConversation(IrenInteraction player){playerContact=player;playerContactAnchor=null;}
+    public void EndPlayerConversation(IrenInteraction player)
+    {if(playerContact==player){playerContact=null;playerContactAnchor=null;}}
     Transform shelterAnchor;
     double shelterUntil;
     public bool SeekShelter(Transform shelter,double until)
@@ -39,6 +54,14 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         var p=freeWill?.Get(member.Sheet.StableId);
         if(p==null||points==null)return slot;
         if(HasShelterRoute&&p.Action!=FreeWillController.Intent.Fight)return new RoutineSlot{Activity=NpcActivity.Travel,Destination=shelterAnchor};
+        if(playerContact!=null&&p.Action!=FreeWillController.Intent.Fight)
+        {
+            if(playerContact.IsConversingWith(member))
+                return new RoutineSlot{Activity=NpcActivity.Idle,Destination=null};
+            if(playerContact.HasIncoming(member)&&playerContactAnchor!=null)
+                return new RoutineSlot{Activity=NpcActivity.Travel,Destination=playerContactAnchor};
+            playerContact=null;playerContactAnchor=null;
+        }
         switch(p.Action)
         {
             case FreeWillController.Intent.Break:return new RoutineSlot{Activity=NpcActivity.Rest,Destination=points.Find("Public")};
@@ -175,6 +198,12 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     PopulationMotionTask Task()
     {
         if(!configured)return PopulationMotionTask.None;
+        if(playerContact!=null&&playerContact.IsConversingWith(member)&&freeWill?.Get(member.Sheet.StableId)?.Action!=FreeWillController.Intent.Fight)
+        {
+            var face=playerContact.transform.position-transform.position;face.y=0;
+            if(face.sqrMagnitude>.02f)transform.rotation=Quaternion.RotateTowards(transform.rotation,Quaternion.LookRotation(face),Time.deltaTime*180);
+            return PopulationMotionTask.Listen;
+        }
         if(current==NpcActivity.Guard)return PopulationMotionTask.Observe;
         if(current==NpcActivity.Socialise)
         {
@@ -436,6 +465,6 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         if(value==NpcActivity.Sleep || value==NpcActivity.Rest)actions.Cancel();
         current=NpcActivity.Travel;
     }
-    void OnDisable(){if(motion!=null)motion.enabled=false;animation.Dispose();configured=false;}
+    void OnDisable(){if(playerContact!=null)playerContact.CancelNpcConversation(member);playerContact=null;playerContactAnchor=null;if(motion!=null)motion.enabled=false;animation.Dispose();configured=false;}
     void OnDestroy(){if(fist!=null)Destroy(fist);if(armedStrike!=null)Destroy(armedStrike);if(points!=null)Destroy(points.gameObject);animation.Dispose();}
 }
