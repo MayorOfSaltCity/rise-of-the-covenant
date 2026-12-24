@@ -24,7 +24,7 @@ public sealed class MenuVista:MonoBehaviour {
  var right=Vector3.Cross(Vector3.up,direction);view.transform.position=hillside.position-direction*5+right*2+Vector3.up*2.2f;view.transform.LookAt(Vector3.Lerp(hillside.position+Vector3.up*1.5f,volcano.position,.08f));
  foreach(var item in equippedPresentation??System.Array.Empty<GameObject>())if(item!=null)item.SetActive(true);
  var plume=GetComponent<VolcanicPlume>();if(plume==null)plume=gameObject.AddComponent<VolcanicPlume>();if(plume.InitializeAt(volcano.position)){plume.MenuPresentation=true;foreach(var legacy in new[]{smoke,embers})if(legacy!=null)legacy.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);}else{foreach(var legacy in new[]{smoke,embers})if(legacy!=null)legacy.Play(true);}foreach(var p in new[]{clouds,ash})if(p!=null){var main=p.main;main.useUnscaledTime=true;p.Play(true);}
- if(craterGlow!=null)craterGlow.enabled=true;nextFlash=Time.unscaledTime+8;}
+ if(craterGlow!=null)craterGlow.enabled=!plume.Ready;nextFlash=Time.unscaledTime+8;}
  void End(){presenting=false;var plume=GetComponent<VolcanicPlume>();if(plume!=null)plume.MenuPresentation=false;if(iren!=null)iren.transform.SetPositionAndRotation(originalPosition,originalRotation);if(generated!=null){Destroy(generated);hillside=null;volcano=null;}if(view!=null)view.transform.SetPositionAndRotation(previousPosition,previousRotation);foreach(var item in equippedPresentation??System.Array.Empty<GameObject>())if(item!=null)item.SetActive(false);foreach(var p in new[]{smoke,clouds,ash,embers})if(p!=null){var main=p.main;main.useUnscaledTime=false;}if(lightning!=null)lightning.enabled=false;}
  void OnDisable(){if(presenting)End();}
 }

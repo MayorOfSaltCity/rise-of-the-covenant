@@ -19,6 +19,14 @@ public sealed class WorldWeatheringSmokeTests
             var volcano=go.AddComponent<VolcanicPlume>();
             Assert.IsTrue(volcano.InitializeAt(new Vector3(10,20,30)));
             Assert.IsTrue(volcano.Ready);
+            var lights=go.GetComponentsInChildren<Light>();
+            Assert.AreEqual(3,lights.Length);
+            foreach(var light in lights)
+            {
+                Assert.AreEqual(LightType.Point,light.type);
+                Assert.AreEqual(LightShadows.None,light.shadows);
+                Assert.Greater(light.intensity,0);
+            }
             foreach(var ps in new[]{volcano.Lava,volcano.Flames,volcano.Smoke})
             {
                 Assert.NotNull(ps);

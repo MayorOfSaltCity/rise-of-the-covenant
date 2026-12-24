@@ -27,6 +27,7 @@ Shader "Covenant/VolcanicPlume"
       sampler2D _Noise;
       float _Mode,_PlumeTime;
       float4 _SunDirection,_SunColour,_AmbientColour;
+      float4 _CraterLights[3],_CraterRadiance[3];
       struct appdata { float4 vertex:POSITION; float3 normal:NORMAL; float4 color:COLOR; float2 uv:TEXCOORD0; };
       struct v2f { float4 pos:SV_POSITION; float4 color:COLOR; float2 uv:TEXCOORD0; float3 world:TEXCOORD1; float3 normal:TEXCOORD2; UNITY_FOG_COORDS(3) };
       v2f vert(appdata v) {
@@ -66,6 +67,14 @@ Shader "Covenant/VolcanicPlume"
             a=i.color.a*density*pow(facing,.75);
             float lambert=saturate(dot(normal,normalize(_SunDirection.xyz)));
             float3 lit=.12+_AmbientColour.rgb*.55+_SunColour.rgb*(.10+.55*lambert);
+            // Three bounded incandescent sources tint the lower ash plume; no additional shadows.
+            [unroll] for(int k=0;k<3;k++) {
+                float3 toLight=_CraterLights[k].xyz-i.world;
+                float distanceToLight=length(toLight);
+                float falloff=saturate(1-distanceToLight/max(.01,_CraterLights[k].w));
+                float wrap=saturate(.4+.6*dot(normal,toLight/max(.01,distanceToLight)));
+                lit+=_CraterRadiance[k].rgb*falloff*falloff*(.25+.75*wrap);
+            }
             rgb=lerp(float3(.12,.105,.10),float3(.45,.43,.41),density)*lit;
          }
          fixed4 result=fixed4(rgb,a);

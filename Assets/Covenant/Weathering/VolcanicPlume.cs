@@ -15,6 +15,10 @@ namespace Covenant.Weathering
         Material lavaMaterial, flameMaterial, smokeMaterial;
         ParticleSystem lava, flames, smoke;
         ClimateDirector climate;
+        readonly Light[] craterLights = new Light[3];
+        readonly Vector4[] lightPositions = new Vector4[3];
+        readonly Vector4[] lightRadiance = new Vector4[3];
+        public int CraterLightCount => craterLights.Length;
         float nextSearch, visualTime;
         bool attemptedShader;
         public bool MenuPresentation { get; set; }
@@ -60,6 +64,10 @@ namespace Covenant.Weathering
             plume = new GameObject("Volcanic plume (procedural)");
             plume.transform.SetParent(transform, false);
             plume.transform.position = summit + Vector3.up * 2;
+            craterLights[0]=CreateGlow("Central molten crater",new Vector3(0,2,0),new Color(1,.26f,.045f),42);
+            craterLights[1]=CreateGlow("West glowing vent",new Vector3(-6,1,-2),new Color(1,.12f,.02f),24);
+            craterLights[2]=CreateGlow("East glowing vent",new Vector3(5,1,4),new Color(1,.37f,.065f),24);
+            UpdateGlow();
             lava = MakeEmitter("Lava geometry", lavaMaterial, true, 8, 96, 1.6f, 4.2f, .35f, 1.8f, 10, 22, .9f);
             flames = MakeEmitter("Alpha flame planes", flameMaterial, false, 12, 80, .5f, 1.6f, 3, 8, 2, 8, .1f);
             smoke = MakeEmitter("Alpha smoke spheres", smokeMaterial, true, 4, 112, 12, 23, 6, 12, 3.5f, 7, 0);
@@ -76,6 +84,32 @@ namespace Covenant.Weathering
             return true;
         }
 
+        Light CreateGlow(string label,Vector3 offset,Color colour,float range)
+        {
+            var obj=new GameObject(label);
+            obj.transform.SetParent(plume.transform,false);
+            obj.transform.localPosition=offset;
+            var light=obj.AddComponent<Light>();
+            light.type=LightType.Point;light.color=colour;light.range=range;
+            light.shadows=LightShadows.None;light.renderMode=LightRenderMode.Auto;
+            return light;
+        }
+        void UpdateGlow()
+        {
+            for(int i=0;i<craterLights.Length;i++)
+            {
+                var light=craterLights[i];if(light==null)continue;
+                float baseIntensity=i==0?2.4f:1.35f;
+                float pulse=.69f+.2f*Mathf.PerlinNoise(visualTime*.7f+i*12,3)+.11f*Mathf.Sin(visualTime*3+i*2);
+                light.intensity=baseIntensity*Mathf.Clamp01(pulse);
+                Vector3 p=light.transform.position;
+                lightPositions[i]=new Vector4(p.x,p.y,p.z,light.range);
+                Color energy=light.color*light.intensity;
+                lightRadiance[i]=new Vector4(energy.r,energy.g,energy.b,0);
+            }
+            smokeMaterial.SetVectorArray("_CraterLights",lightPositions);
+            smokeMaterial.SetVectorArray("_CraterRadiance",lightRadiance);
+        }
         Material MaterialFor(Shader shader, float mode, string label)
         {
             var material = new Material(shader) { name = label };
@@ -143,6 +177,7 @@ namespace Covenant.Weathering
             }
             // Menu animation is presentation only. Ordinary simulation obeys scaled game time.
             visualTime += MenuPresentation ? Time.unscaledDeltaTime : Time.deltaTime;
+            UpdateGlow();
             if (climate == null) climate = FindFirstObjectByType<ClimateDirector>();
             float angle = climate != null ? climate.Current.WindDirection * Mathf.Deg2Rad : 0;
             float speed = climate != null ? Mathf.Clamp(climate.Current.WindSpeed,0,30) : 0;
