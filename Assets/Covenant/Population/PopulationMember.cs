@@ -20,7 +20,7 @@ public sealed class PopulationMember : MonoBehaviour
     public void BindSheet(PopulationCharacterSheet sheet) { if(Sheet!=null && Sheet.StableId!=sheet.StableId) throw new System.InvalidOperationException("Character identity cannot change"); Sheet=sheet; }
     public enum MeshState { MemoryOnly, Prepared, Visible }
     public MeshState Presentation { get; private set; }=MeshState.Visible;
-    bool managed, released;
+    bool managed;
     int visualLod=-1;
     public bool IsPresented=>gameObject.activeInHierarchy&&(!managed||Presentation==MeshState.Visible);
     public bool HasGeneratedMesh=>GetComponentsInChildren<SkinnedMeshRenderer>(true).Any(r=>r.sharedMesh!=null&&r.sharedMesh.vertexCount>0);
@@ -34,12 +34,8 @@ public sealed class PopulationMember : MonoBehaviour
         Presentation=MeshState.Prepared;visualLod=-1;
         SetRuntimePresentation(false);
         gameObject.SetActive(true);
-        if(released)
-        {
-            released=false;
-            // UMA owns the generated mesh/atlas/skeleton lifecycle. Never destroy an imported asset.
-            GetComponent<DynamicCharacterAvatar>().ShowAndLoad();
-        }
+        // The installed UMA version already manages avatar activation. Existing generated
+        // meshes can be reused; do not call legacy cleanup/reload methods or destroy vendor assets.
         ApplyRenderState();
     }
     public void ShowPresentation(int lod)
@@ -62,15 +58,12 @@ public sealed class PopulationMember : MonoBehaviour
     public void EvictPresentation()
     {
         if(!managed)return;
-        bool ready=HasGeneratedMesh;
         Presentation=MeshState.MemoryOnly;visualLod=-1;
         SetRuntimePresentation(false);
-        gameObject.SetActive(false); // animation graph is disposed by PopulationLife.OnDisable
-        if(ready&&!released)
-        {
-            GetComponent<DynamicCharacterAvatar>().HideAndCleanup();
-            released=true;
-        }
+        ApplyRenderState();
+        gameObject.SetActive(false); // inactive cached UMA mesh performs no rendering or animation
+        // This installed UMA release owns the generated mesh and atlas resources. Retain its
+        // inactive cache until a supported resource-reclamation contract is available.
     }
     void SetRuntimePresentation(bool value)
     {
