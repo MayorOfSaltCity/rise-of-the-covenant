@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Covenant.WorldBuilding;
+using Covenant.Weathering;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -34,6 +35,7 @@ public static class CovenantWorldAssembly
         random = new Random(1107);
         roads.Clear(); occupied.Clear(); river.Clear(); patches.Clear();
         LoadHeights();
+        Each(VolcanoProfile.Centre, VolcanoProfile.Radius, (i,j,d) => height[i,j]=VolcanoProfile.Height(i*Cell,j*Cell,height[i,j]));
 
         if (AssetDatabase.IsValidFolder(Root)) AssetDatabase.DeleteAsset(Root);
         Directory.CreateDirectory(Root + "/Terrain");
@@ -288,6 +290,13 @@ public static class CovenantWorldAssembly
                         }
                         foreach (var r in nearRoads)
                             Cover(names.IndexOf(r.paint), 1 - Mathf.InverseLerp(r.half, r.half + 2.5f, SegmentDistance(p, r.a, r.b) + noise * 2));
+                        float volcanicRock=VolcanoProfile.BareRockMask(x,z);
+                        if(volcanicRock>0)
+                        {
+                            float ashPortion=VolcanoProfile.AshFraction(x,z);
+                            for(int k=0;k<weight.Length;k++)weight[k]*=1-volcanicRock;
+                            weight[2]+=volcanicRock*(1-ashPortion);weight[3]+=volcanicRock*ashPortion;
+                        }
                         for (int k = 0; k < weight.Length; k++) map[j, i, k] = weight[k];
                     }
                 data.SetAlphamaps(0, 0, map);

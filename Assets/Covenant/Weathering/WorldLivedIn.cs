@@ -56,6 +56,9 @@ namespace Covenant.Weathering
             {
                 if (root.name != "Trivium World") continue;
                 WorldClimateBinding.Ensure(root);
+                var volcanicTerrain=root.GetComponent<VolcanoTerrainShape>();
+                if(volcanicTerrain==null)volcanicTerrain=root.AddComponent<VolcanoTerrainShape>();
+                volcanicTerrain.Prepare();
                 if (root.GetComponent<WorldLivedIn>() == null) root.AddComponent<WorldLivedIn>();
                 if (root.GetComponent<WorldGrass>() == null) root.AddComponent<WorldGrass>();
                 if (root.GetComponent<SurfaceBounceField>() == null) root.AddComponent<SurfaceBounceField>();

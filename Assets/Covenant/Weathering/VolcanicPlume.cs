@@ -27,27 +27,7 @@ namespace Covenant.Weathering
         public ParticleSystem Flames => flames;
         public ParticleSystem Smoke => smoke;
 
-        public static bool TryFindSummit(Terrain[] terrains, out Vector3 summit)
-        {
-            summit = default;
-            float peak = float.NegativeInfinity;
-            foreach (var terrain in terrains)
-            {
-                if (terrain == null || terrain.terrainData == null) continue;
-                var origin = terrain.transform.position;
-                var size = terrain.terrainData.size;
-                for (float x = origin.x + 8; x < origin.x + size.x; x += 16)
-                for (float z = origin.z + 8; z < origin.z + size.z; z += 16)
-                {
-                    // Existing MenuVista volcanic region, not a new world placement.
-                    if (x > 1650 || z < 1420) continue;
-                    var point = new Vector3(x, 0, z);
-                    point.y = terrain.SampleHeight(point) + origin.y;
-                    if (point.y > peak) { peak = point.y; summit = point; }
-                }
-            }
-            return !float.IsNegativeInfinity(peak);
-        }
+        public static bool TryFindVent(Terrain[] terrains,out Vector3 vent) => VolcanoProfile.TryVent(terrains,out vent);
 
         public bool InitializeAt(Vector3 summit)
         {
@@ -172,7 +152,9 @@ namespace Covenant.Weathering
             {
                 if (attemptedShader || Time.unscaledTime < nextSearch) return;
                 nextSearch = Time.unscaledTime + 2;
-                if (TryFindSummit(GetComponentsInChildren<Terrain>(true),out var summit)) InitializeAt(summit);
+                var shape=GetComponent<VolcanoTerrainShape>();
+                if(shape==null)shape=gameObject.AddComponent<VolcanoTerrainShape>();
+                if(shape.Prepare()&&TryFindVent(GetComponentsInChildren<Terrain>(true),out var vent))InitializeAt(vent);
                 return;
             }
             // Menu animation is presentation only. Ordinary simulation obeys scaled game time.
