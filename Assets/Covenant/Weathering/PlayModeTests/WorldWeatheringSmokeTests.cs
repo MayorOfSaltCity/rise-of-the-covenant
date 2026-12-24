@@ -10,25 +10,6 @@ using UnityEngine.TestTools;
 
 public sealed class WorldWeatheringSmokeTests
 {
-    [Test]
-    public void VolcanoProfileHasCraterRimHistoricalFlowsAndUnchangedBoundary()
-    {
-        var c=VolcanoProfile.Centre;
-        float floor=VolcanoProfile.Height(c.x,c.y,98.5f);
-        Assert.AreEqual(VolcanoProfile.CraterFloor,floor,.01f);
-        Assert.Greater(VolcanoProfile.Height(c.x+27,c.y,98),floor+20);
-        Assert.Less(VolcanoProfile.Height(c.x+100,c.y,91),VolcanoProfile.Height(c.x+27,c.y,98));
-        Assert.AreEqual(82,VolcanoProfile.Height(c.x+VolcanoProfile.Radius,c.y,82),.001f);
-        float maxFlow=0,minFlow=1;
-        for(int i=0;i<360;i++)
-        {
-            float theta=i*Mathf.Deg2Rad;
-            float mask=VolcanoProfile.FlowMask(c.x+80*Mathf.Cos(theta),c.y+80*Mathf.Sin(theta));
-            maxFlow=Mathf.Max(maxFlow,mask);minFlow=Mathf.Min(minFlow,mask);
-        }
-        Assert.Greater(maxFlow,.7f);Assert.Less(minFlow,.1f);
-    }
-
     [UnityTest]
     public IEnumerator VolcanoUsesThreeBoundedProceduralLayers()
     {

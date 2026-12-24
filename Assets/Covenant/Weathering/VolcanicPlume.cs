@@ -27,7 +27,39 @@ namespace Covenant.Weathering
         public ParticleSystem Flames => flames;
         public ParticleSystem Smoke => smoke;
 
-        public static bool TryFindVent(Terrain[] terrains,out Vector3 vent) => VolcanoProfile.TryVent(terrains,out vent);
+        public static bool TryFindSummit(Terrain[] terrains, out Vector3 summit)
+        {
+            summit = default;
+            // Read-only placement for the authored R16 crater. Retain the old vista
+            // selection when the scene has not yet been rebuilt from the revised tiles.
+            foreach (var terrain in terrains)
+            {
+                if (terrain == null || terrain.terrainData == null) continue;
+                var p=terrain.transform.position;var s=terrain.terrainData.size;
+                if(600<p.x||628>p.x+s.x||1624<p.z||1624>p.z+s.z)continue;
+                float floor=terrain.SampleHeight(new Vector3(600,0,1624))+p.y;
+                float rim=terrain.SampleHeight(new Vector3(628,0,1624))+p.y;
+                if(Mathf.Abs(floor-126)<1&&rim>floor+20)
+                {summit=new Vector3(600,floor,1624);return true;}
+            }
+            float peak = float.NegativeInfinity;
+            foreach (var terrain in terrains)
+            {
+                if (terrain == null || terrain.terrainData == null) continue;
+                var origin = terrain.transform.position;
+                var size = terrain.terrainData.size;
+                for (float x = origin.x + 8; x < origin.x + size.x; x += 16)
+                for (float z = origin.z + 8; z < origin.z + size.z; z += 16)
+                {
+                    // Existing MenuVista volcanic region, not a new world placement.
+                    if (x > 1650 || z < 1420) continue;
+                    var point = new Vector3(x, 0, z);
+                    point.y = terrain.SampleHeight(point) + origin.y;
+                    if (point.y > peak) { peak = point.y; summit = point; }
+                }
+            }
+            return !float.IsNegativeInfinity(peak);
+        }
 
         public bool InitializeAt(Vector3 summit)
         {
@@ -152,7 +184,7 @@ namespace Covenant.Weathering
             {
                 if (attemptedShader || Time.unscaledTime < nextSearch) return;
                 nextSearch = Time.unscaledTime + 2;
-                if(TryFindVent(GetComponentsInChildren<Terrain>(true),out var vent))InitializeAt(vent);
+                if (TryFindSummit(GetComponentsInChildren<Terrain>(true),out var summit)) InitializeAt(summit);
                 return;
             }
             // Menu animation is presentation only. Ordinary simulation obeys scaled game time.
