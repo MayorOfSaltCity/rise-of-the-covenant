@@ -1174,7 +1174,7 @@ public static class CovenantWorldAssembly
             if(mesh==null||mesh.sharedMesh==null)continue;
             var path=AssetDatabase.GetAssetPath(mesh.sharedMesh);
             if(!path.StartsWith(Root+"/Buildings/",StringComparison.Ordinal))continue;
-            buildings.Add((child,Path.GetFileNameWithoutExtension(path),CovenantStructureGeometry.BoundsInRoot(child)));
+            buildings.Add((child,Path.GetFileNameWithoutExtension(path),Path.GetFileNameWithoutExtension(path)=="Field"?mesh.sharedMesh.bounds:CovenantStructureGeometry.BoundsInRoot(child)));
         }
         if(buildings.Count<100)throw new InvalidOperationException("Existing authored building inventory incomplete");
         // Retain the authored trade connections after fitting; do not execute the settlement-spawning actions.
@@ -1242,9 +1242,10 @@ public static class CovenantWorldAssembly
                     throw new InvalidOperationException("Final terrain footprint invalid: "+b.obj.parent.name+"/"+b.obj.name+" at "+point);
                 var doors=CovenantStructureGeometry.Entrances(b.obj);
                 float threshold=doors.Count>0?doors.Min(d=>d.threshold.y-b.obj.position.y):0;
-                var position=b.obj.position;position.y=high+.035f-threshold;b.obj.position=position;
+                var position=b.obj.position;position.y=b.key=="GateArch"?Ground(point):high+.035f-threshold;b.obj.position=position;
                 PrefabUtility.RecordPrefabInstancePropertyModifications(b.obj);
-                RegisterBuilding(b.obj.gameObject,b.key,b.bounds);
+                if(b.key=="Field"){AdaptField(b.obj.gameObject,b.bounds);blockers.Add((b.obj,b.key,b.bounds));}
+                else RegisterBuilding(b.obj.gameObject,b.key,b.bounds);
             }
             ConnectEntrances();BuildContourWorks();
             Paint(terrains);
