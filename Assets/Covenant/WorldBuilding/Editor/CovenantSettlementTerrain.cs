@@ -30,7 +30,7 @@ public static class CovenantSettlementTerrain
     static void GenerateScene(float spacing)
     {
         CovenantPrefabLibraryAudit.RequireIdle();
-        if(!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        if(!Application.isBatchMode&&!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         var scene=EditorSceneManager.OpenScene(ScenePath,OpenSceneMode.Single);
         var root=scene.GetRootGameObjects().Single(g=>g.name=="Trivium World").transform;
         Apply(root,spacing,null,false);
@@ -85,6 +85,7 @@ public static class CovenantSettlementTerrain
         }
         if(plots.Count<100) throw new InvalidOperationException("Settlement building inventory is incomplete");
         string routePath=Folder+"/streets.json";
+        if(streets==null&&!File.Exists(routePath)) throw new InvalidOperationException("Run Refit Settlements to Landscape first to persist the existing street network.");
         var routes=streets!=null?streets.ToArray():
             (File.Exists(routePath)?JsonUtility.FromJson<StreetData>(File.ReadAllText(routePath)).streets:Array.Empty<Street>());
         // Preflight all terrain/collider and baseline identities before any elevation write.
@@ -142,7 +143,7 @@ public static class CovenantSettlementTerrain
                 float y=Sample(source,u,v);
                 var p=new Vector2(origin.x+x*spacing,origin.z+z*spacing);
                 // Exact original border elevations keep mixed-resolution tile boundaries continuous.
-                float border=Mathf.Min(x*spacing,z*spacing,(resolution-1-x)*spacing,(resolution-1-z)*spacing);
+                float border=Mathf.Min(Mathf.Min(x*spacing,z*spacing),Mathf.Min((resolution-1-x)*spacing,(resolution-1-z)*spacing));
                 if(border>0 && bins.TryGetValue(new Vector2Int(Mathf.Min(31,(int)(x*spacing/16)),Mathf.Min(31,(int)(z*spacing/16))),out var near))
                 {
                     float crown=0;
@@ -154,12 +155,12 @@ public static class CovenantSettlementTerrain
                         crown=Mathf.Max(crown,.04f*Mathf.Pow(Mathf.Clamp01(1-d/Mathf.Max(.5f,road.half)),2));
                     }
                     // Keep every existing building contact surface and entrance apron unchanged.
-                    if(crown>0 && !localPlots.Any(b=>p.x>=b.min.x-2 && p.x<=b.max.x+2 && p.y>=b.min.z-2 && p.y<=b.max.z+2))
+                    if(crown>0)
                     {
                         float settlement=0,contact=1;
                         foreach(var b in localPlots)
                         {
-                            float dx=Mathf.Max(b.min.x-p.x,0,p.x-b.max.x),dz=Mathf.Max(b.min.z-p.y,0,p.y-b.max.z);
+                            float dx=Mathf.Max(Mathf.Max(b.min.x-p.x,0),p.x-b.max.x),dz=Mathf.Max(Mathf.Max(b.min.z-p.y,0),p.y-b.max.z);
                             float distance=Mathf.Sqrt(dx*dx+dz*dz);
                             contact=Mathf.Min(contact,Mathf.SmoothStep(0,1,Mathf.InverseLerp(2,4,distance)));
                             settlement=Mathf.Max(settlement,1-Mathf.SmoothStep(0,1,distance/Margin));
