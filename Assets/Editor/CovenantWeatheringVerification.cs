@@ -80,6 +80,41 @@ public static class CovenantWeatheringVerification
                 Require(material.GetTexture("_MainTex").width == WorldTextures.PhysicalSize && material.GetTexture("_BumpMap").width == WorldTextures.PhysicalSize && material.GetTexture("_SurfaceMask").width == WorldTextures.PhysicalSize, "Incorrect physical texture size: " + name);
                 var maskImporter = AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(material.GetTexture("_SurfaceMask"))) as TextureImporter;
                 Require(maskImporter != null && !maskImporter.sRGBTexture, "Packed surface map must be linear: " + name);
+                bool wall = new[] {"ashlar","basalt","sandstone","marble","brick","ruinstone"}.Contains(name);
+                Require(material.HasProperty("_WallMasonry") && Mathf.Approximately(material.GetFloat("_WallMasonry"),wall?1f:0f),
+                    "Wrong wall material response: " + name);
+                bool plaster = new[] {"plaster","whitewash","ochre"}.Contains(name);
+                Require(material.HasProperty("_WallPlaster") && Mathf.Approximately(material.GetFloat("_WallPlaster"),plaster?1f:0f),
+                    "Wrong plaster material response: " + name);
+                if(plaster)
+                {
+                    Require(maskImporter.alphaSource == TextureImporterAlphaSource.FromInput && !maskImporter.alphaIsTransparency,
+                        "Plaster porosity must remain an independent linear mask: " + name);
+                    var rawPlaster=new Texture2D(2,2,TextureFormat.RGBA32,false,true);
+                    try
+                    {
+                        Require(rawPlaster.LoadImage(File.ReadAllBytes(AssetDatabase.GetAssetPath(material.GetTexture("_SurfaceMask")))),
+                            "Cannot read plaster physical map: " + name);
+                        var pixelData=rawPlaster.GetPixels32();
+                        Require(pixelData.Max(p=>p.a)-pixelData.Min(p=>p.a)>30,"Plaster absorption must vary: " + name);
+                    }
+                    finally { UnityEngine.Object.DestroyImmediate(rawPlaster); }
+                }
+                if(wall)
+                {
+                    Require(maskImporter.alphaSource == TextureImporterAlphaSource.FromInput && !maskImporter.alphaIsTransparency,
+                        "Wall moss coverage must remain an independent linear mask: " + name);
+                    var rawWall=new Texture2D(2,2,TextureFormat.RGBA32,false,true);
+                    try
+                    {
+                        Require(rawWall.LoadImage(File.ReadAllBytes(AssetDatabase.GetAssetPath(material.GetTexture("_SurfaceMask")))),
+                            "Cannot read wall physical map: " + name);
+                        var pixels=rawWall.GetPixels32();
+                        Require(pixels.Min(p=>p.a)<5 && pixels.Max(p=>p.a)>50,
+                            "Wall map must distinguish bare stone from moss: " + name);
+                    }
+                    finally { UnityEngine.Object.DestroyImmediate(rawWall); }
+                }
                 foreach (string property in new[] {"_Grime","_Moss","_Vines","_Roughness","_MicroStrength"})
                     Require(material.HasProperty(property), "Weathering property missing: " + name + "/" + property);
             }
@@ -90,6 +125,21 @@ public static class CovenantWeatheringVerification
             Require(originalAlbedoGuid == AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(paving.diffuseTexture)), "Paving albedo GUID changed.");
             Require(originalNormalGuid == AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(paving.normalMapTexture)), "Paving normal GUID changed.");
             Require(paving.diffuseTexture.width == WorldTextures.PhysicalSize && paving.diffuseTexture.height == WorldTextures.PhysicalSize, "Paving texture has unexpected dimensions.");
+            Require(paving.smoothnessSource == TerrainLayerSmoothnessSource.DiffuseAlphaChannel && paving.metallic == 0,
+                "Paving must use per-pixel dielectric smoothness, not a uniform surface.");
+            var pavementImporter = AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(paving.diffuseTexture)) as TextureImporter;
+            Require(pavementImporter != null && pavementImporter.alphaSource == TextureImporterAlphaSource.FromInput &&
+                !pavementImporter.alphaIsTransparency, "Paving smoothness alpha is lost or treated as transparency.");
+            // Inspect the source PNG without changing the runtime texture's read/write setting.
+            var raw = new Texture2D(2,2,TextureFormat.RGBA32,false);
+            try
+            {
+                Require(raw.LoadImage(File.ReadAllBytes(AssetDatabase.GetAssetPath(paving.diffuseTexture))),"Cannot read paving source.");
+                var pixels=raw.GetPixels32();
+                Require(pixels.Min(p=>p.a)<80 && pixels.Max(p=>p.a)>120,
+                    "Paving smoothness must vary measurably between material regions.");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(raw); }
             Require(!scene.isDirty, "Unexpected scene modification. Scene has not been saved.");
             AssetDatabase.SaveAssets();
             Directory.CreateDirectory(Path.GetDirectoryName(receipt));

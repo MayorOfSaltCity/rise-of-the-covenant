@@ -14,12 +14,15 @@ namespace Covenant.Integration {
  public void Configure(NpcRoutine schedule,CharacterActions characterActions,MonoBehaviour executor,NpcSimulationBudget simulationBudget=null){if(current.HasValue){(activitySource as INpcActivityExecutor)?.End(current.Value);current=null;}routine=schedule;actions=characterActions;activitySource=executor;budget=simulationBudget;next=0;intent=default;}
  public System.Func<RoutineSlot,RoutineSlot> OverrideRoutine;
  public System.Func<MotionIntent?> VoluntaryCombat;
+ public System.Func<bool> ConversationHold;
  public MotionIntent ReadMotion(){
  if(actions==null||!actions.Condition.Conscious||(actor!=null&&(!actor.Active||actor.Staggered)))return default;
  if(Time.timeScale==0)return default;
  var voluntary=VoluntaryCombat?.Invoke();if(voluntary.HasValue){if(current.HasValue){(activitySource as INpcActivityExecutor)?.End(current.Value);current=null;}return voluntary.Value;}
  if(acquireHostiles&&actor!=null&&targeting!=null&&targeting.Target==null&&Time.time>=next)targeting.Acquire();
  if(targeting!=null&&targeting.Target!=null&&combat!=null){if(current.HasValue){(activitySource as INpcActivityExecutor)?.End(current.Value);current=null;}return combat.ReadMotion();}
+ // A confirmed conversation owns locomotion immediately, before cached movement or duty/needs routing.
+ if(ConversationHold?.Invoke()==true){intent=default;next=0;return intent;}
  if(Time.time<next)return intent;next=Time.time+interval*(budget==null?1:budget.IntervalMultiplier);intent=default;
  var slot=routine==null?null:routine.Current();if(OverrideRoutine!=null)slot=OverrideRoutine(slot);if(actions.Condition.Thirst>=75&&waterDestination!=null)slot=new RoutineSlot{Activity=NpcActivity.Drink,Destination=waterDestination};else if(actions.Condition.Hunger>=75&&foodDestination!=null)slot=new RoutineSlot{Activity=NpcActivity.Eat,Destination=foodDestination};else if(actions.Condition.Fatigue>=80&&restDestination!=null)slot=new RoutineSlot{Activity=NpcActivity.Rest,Destination=restDestination};if(slot==null)return intent;
  if(slot.Destination!=null&&Vector3.Distance(transform.position,slot.Destination.position)>arrivalDistance){if(current.HasValue){(activitySource as INpcActivityExecutor)?.End(current.Value);current=null;}if(NavMesh.SamplePosition(transform.position,out var start,1.25f,NavMesh.AllAreas)&&NavMesh.SamplePosition(slot.Destination.position,out var end,1.25f,NavMesh.AllAreas)&&NavMesh.CalculatePath(start.position,end.position,NavMesh.AllAreas,path)&&path.status==NavMeshPathStatus.PathComplete){foreach(var corner in path.corners){var d=corner-transform.position;d.y=0;if(d.sqrMagnitude<.16f)continue;intent=new MotionIntent(new Vector2(d.x,d.z).normalized,false,false,false);break;}}return intent;}

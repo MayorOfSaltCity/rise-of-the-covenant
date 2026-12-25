@@ -8,7 +8,9 @@ Shader "Covenant/Building Wear"
   _BumpScale ("Normal strength", Range(0,2)) = 1
   _Metallic ("Metallic", Range(0,1)) = 0
   _Glossiness ("Smoothness", Range(0,1)) = .1
-  [NoScaleOffset] _SurfaceMask ("Roughness / AO / height", 2D) = "white" {}
+  [NoScaleOffset] _SurfaceMask ("Roughness / AO / height / local medium", 2D) = "white" {}
+  _WallMasonry ("Wall masonry response", Range(0,1)) = 0
+  _WallPlaster ("Porous plaster response", Range(0,1)) = 0
   _UseSurfaceMask ("Use packed PBR map", Range(0,1)) = 0
   _MicroStrength ("Micro surface relief", Range(0,1)) = .35
   _Roughness ("Dry roughness", Range(0,1)) = .85
@@ -30,7 +32,7 @@ Shader "Covenant/Building Wear"
   sampler2D _MainTex, _BumpMap, _SurfaceMask;
   fixed4 _Color;
   half _Metallic, _Glossiness, _BumpScale, _Grime, _Moss, _Vines;
-  half _UseSurfaceMask, _MicroStrength, _Roughness;
+  half _UseSurfaceMask, _MicroStrength, _Roughness, _WallMasonry, _WallPlaster;
   float _CovenantWetness;
 
   struct Input { float2 uv_MainTex; float3 worldPos; float3 geometricNormal; float localHeight; };
@@ -81,7 +83,15 @@ Shader "Covenant/Building Wear"
    float leaf=1-smoothstep(.19,.44,length(float2(q.x*1.2,q.y*.8)));
    float foliage=leaf*step(.29,hash21(leafCell))* (1-smoothstep(.16,.39,creeper))*active;
    float vine=saturate(max(stem*.72,foliage)*wall*_Vines*moisture*2.4);
-   half3 mask=tex2D(_SurfaceMask,i.uv_MainTex).rgb;
+   half4 mask=tex2D(_SurfaceMask,i.uv_MainTex);
+   half masonry=saturate(_WallMasonry*_UseSurfaceMask);
+   // Existing maps without a wall moss channel retain their original response.
+   half cushionMoss=saturate(mask.a*masonry);
+   moss=lerp(moss,cushionMoss,masonry);
+   half plaster=saturate(_WallPlaster*_UseSurfaceMask);
+   // Absorption is supplied by the actual plaster texel, rather than global tint.
+   half plasterDamp=saturate(mask.a*(moisture*.48+baseDamp*.45+saturate(_CovenantWetness)*.90));
+   moss=lerp(moss,moss*plasterDamp*.45,plaster);
    half roughness=lerp(_Roughness,mask.r,_UseSurfaceMask);
    half cavity=lerp(1,mask.g,_UseSurfaceMask);
    half height=lerp(.5,mask.b,_UseSurfaceMask);
@@ -90,18 +100,27 @@ Shader "Covenant/Building Wear"
    color*=lerp(.85,1.12,macro)*lerp(1,lerp(.85,1.14,grain),_MicroStrength*microFade);
    grime=saturate(grime*(.65+.65*(1-height)+.35*(1-cavity)));
    color=lerp(color,color*float3(.51,.45,.36)+.024,grime);
-   color=lerp(color,lerp(float3(.075,.105,.032),float3(.23,.27,.095),grain),moss);
+   // Wall moss colour and raised tuft normals are already baked from the same mask.
+   color=lerp(color,lerp(float3(.075,.105,.032),float3(.23,.27,.095),grain),moss*(1-masonry));
    color=lerp(color,lerp(float3(.035,.065,.018),float3(.12,.22,.05),grain),vine);
-   o.Albedo=color*(1-saturate(_CovenantWetness)*.20);
+   o.Albedo=color*lerp(1-saturate(_CovenantWetness)*.20,1-plasterDamp*.38,plaster);
    half3 normal=UnpackScaleNormal(tex2D(_BumpMap,i.uv_MainTex),_BumpScale);
    float2 detailUV=i.uv_MainTex*160;
    float micro=noise21(detailUV);
    float2 gradient=float2(noise21(detailUV+float2(.35,0))-micro,noise21(detailUV+float2(0,.35))-micro);
-   normal.xy-=gradient*_MicroStrength*microFade*.48;
+   normal.xy-=gradient*_MicroStrength*microFade*lerp(.48,.15,plaster);
    o.Normal=normalize(normal);
    o.Metallic=_Metallic*(1-max(moss,vine));
    half wet=saturate(_CovenantWetness)*lerp(.35,.85,cavity);
-   o.Smoothness=lerp(1-roughness,.57,wet)*(1-.65*max(moss,vine));
+   half ordinarySmoothness=lerp(1-roughness,.57,wet)*(1-.65*max(moss,vine));
+   // Water persists in wall moss and mortar between rain events (regional humidity and sheltered base).
+   half retained=saturate(moisture*.65+baseDamp*.24+_CovenantWetness*.85);
+   half stoneWet=saturate(_CovenantWetness)*lerp(.63,.22,cavity);
+   half stoneSmoothness=lerp(1-roughness,.47,stoneWet);
+   half mossSmoothness=lerp(.32,.76,retained);
+   half wallSmoothness=lerp(stoneSmoothness,mossSmoothness,cushionMoss)*(1-.55*vine);
+   half plasterSmoothness=lerp(1-roughness,.42,plasterDamp*.8)*(1-.4*vine);
+   o.Smoothness=lerp(lerp(ordinarySmoothness,wallSmoothness,masonry),plasterSmoothness,plaster);
    o.Occlusion=saturate(cavity*(1-grime*.23));
    o.Emission=o.Albedo*CovenantSurfaceBounce(i.worldPos);
    o.Alpha=1;

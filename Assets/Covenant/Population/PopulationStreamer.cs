@@ -17,6 +17,30 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
     [SerializeField, Min(1)] int buildsPerTick = 2;
     [SerializeField] PopulationAnimationLibrary animationLibrary;
     PopulationMember[] members;
+    [Serializable] sealed class ResidentState
+    {
+        public string Id;
+        public Vector3 Position,Destination;
+        public Quaternion Rotation;
+        public float Health,Stamina,Hunger,Thirst,Fatigue,Injury;
+        public CombatOutcome Outcome;
+        public double LastWorld,NextTarget;
+        public bool Resting;
+    }
+    sealed class Residency
+    {
+        public ResidentState State;
+        public float LastDemand,PreparedAt;
+    }
+    readonly Dictionary<string,Residency> residency=new Dictionary<string,Residency>(StringComparer.Ordinal);
+    Covenant.Performance.MobilePerformance performance;
+    Covenant.Performance.PerformanceTier previousTier=(Covenant.Performance.PerformanceTier)(-1);
+    float nextVegetation;
+    Terrain[] renderTerrains=Array.Empty<Terrain>();
+    Vector3 previousEye,eyeVelocity;
+    float previousViewTime;
+    Transform playerTransform;
+    bool resumeLogicalClock=true;
     PopulationNavigation navigation;
     PopulationClock clock;
     NpcWorldHost host;
@@ -50,7 +74,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
     int reflectedGovernment=-1;
     public string SaveKey=>"world:population-roster";
     public string DefaultPayload=>initialPayload;
-    [Serializable] sealed class State { public PopulationRoster.Snapshot Roster; public string Mind; public ConversationMind.Snapshot Conversations; public GovernmentSimulation.Snapshot Government; public FreeWillController.Snapshot Will; public SettlementConstruction.State Construction; public SettlementIndustry.Snapshot Industry; }
+    [Serializable] sealed class State { public PopulationRoster.Snapshot Roster; public string Mind; public ConversationMind.Snapshot Conversations; public GovernmentSimulation.Snapshot Government; public FreeWillController.Snapshot Will; public SettlementConstruction.State Construction; public SettlementIndustry.Snapshot Industry; public ResidentState[] Residents; }
 
     void Awake()
     {
@@ -68,7 +92,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             member.gameObject.SetActive(false);
             member.BindSheet(catalog.Resolve(member));
         }
-        foreach(var protagonist in members.Where(m=>m.Id=="CH001")) { if(!protagonist.TryGetComponent<IrenPlayer>(out var player))player=protagonist.gameObject.AddComponent<IrenPlayer>(); player.Configure(protagonist,animationLibrary); protagonist.gameObject.SetActive(true); }
+        foreach(var protagonist in members.Where(m=>m.Id=="CH001")) { if(!protagonist.TryGetComponent<IrenPlayer>(out var player))player=protagonist.gameObject.AddComponent<IrenPlayer>(); player.Configure(protagonist,animationLibrary); protagonist.gameObject.SetActive(true);playerTransform=protagonist.transform; }
         foreach(var m in members.Where(m=>m.Id!="CH001")){var marker=m.GetComponent<Covenant.Quests.QuestMarker>();if(marker==null)marker=m.gameObject.AddComponent<Covenant.Quests.QuestMarker>();marker.Configure(m.Id);}
         members=members.Where(m=>m.Id!="CH001").ToArray(); // player protagonist is not a background job candidate
         Roster=new PopulationRoster(members.Select(m=>m.Sheet));
@@ -101,7 +125,12 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             life.SetFreeWill(FreeWill);
             life.SetConstruction(Construction);
             life.SetIndustry(Industry);
+            member.InitializePresentation();
+            residency.Add(member.StableId,new Residency{State=new ResidentState
+                {Id=member.StableId,Position=member.transform.position,Destination=member.transform.position,
+                Rotation=member.transform.rotation,LastWorld=clock.WorldSeconds,NextTarget=0}});
         }
+        performance=FindFirstObjectByType<Covenant.Performance.MobilePerformance>();
         Social=gameObject.AddComponent<PopulationConversations>();Social.Configure(this,host,members);
         Roster.CareerChanged+=RememberCareer;
         Covenant.Inventory.ItemContainer.ProtectedItemTaken+=ReportTheft;
@@ -134,8 +163,15 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             }
             ReflectAssignments();
             if(clock.Authoritative){Conversations.Advance(clock.WorldSeconds,host.World);Conversations.SpreadNews(clock.WorldSeconds,host.World,Roster,FreeWill);long h=(long)(clock.WorldSeconds/3600d); Industry.AdvanceTo(h);Construction.AdvanceTo(h);}
+            AdvanceLogicalResidents(clock.WorldSeconds);
             var view=Camera.main;
-            if(view!=null){navigation.Track(view.transform.position);Refresh(view.transform.position);}
+            if(view!=null)
+            {
+                UpdateVegetation();
+                var mode=Covenant.Core.GameLifecycle.Instance;
+                if(mode==null||mode.Modes.AcceptsMovement)
+                {navigation.Track(view.transform.position);Refresh(view);}
+            }
             yield return wait;
         }
     }
@@ -193,7 +229,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         string id=actor.GetComponent<NpcIdentity>()?.Id;
         if(string.IsNullOrEmpty(id)&&(actor.GetComponentInParent<Covenant.Characters.PlayerMotionInput>()!=null||actor.CompareTag("Player")))id="CH001";
         if(string.IsNullOrEmpty(id))return;
-        var witness=members.Where(m=>m.gameObject.activeInHierarchy&&m.Sheet.StableId!=id&&!Roster.IsDead(m.Sheet.StableId)&&
+        var witness=members.Where(m=>m.IsPresented&&m.Sheet.StableId!=id&&!Roster.IsDead(m.Sheet.StableId)&&
             m.GetComponent<Combatant>().Active&&(m.transform.position-container.transform.position).sqrMagnitude<=12*12&&
             (GovernmentCharter.Polity(m.Sheet.Settlement)==GovernmentCharter.Polity(faction)||(m.Sheet.Settlement??"").StartsWith(faction,StringComparison.Ordinal))&&
             LineOfSight(m,actor,actor)).OrderBy(m=>(m.transform.position-container.transform.position).sqrMagnitude).FirstOrDefault();
@@ -219,7 +255,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         string id=subject.Sheet.StableId,town=subject.Sheet.Settlement;
         if(string.IsNullOrEmpty(actor)){if(killed)ReportMissingResident(subject);return;}
         // Surviving victims may report; a fatal hit requires another living local eyewitness.
-        var witness=!killed&&LineOfSight(subject,attacker,attacker)?subject:members.Where(m=>m!=subject&&m.gameObject.activeInHierarchy&&
+        var witness=!killed&&LineOfSight(subject,attacker,attacker)?subject:members.Where(m=>m!=subject&&m.IsPresented&&
             m.Sheet.StableId!=actor&&m.Sheet.Settlement==town&&!Roster.IsDead(m.Sheet.StableId)&&
             m.GetComponent<Combatant>().Active&&LineOfSight(m,attacker,victim)&&LineOfSight(m,attacker,attacker))
             .OrderBy(m=>(m.transform.position-victim.transform.position).sqrMagnitude).FirstOrDefault();
@@ -265,46 +301,159 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
 
     void Deactivate(PopulationMember member)
     {
+        if(member.IsPresented&&residency.TryGetValue(member.StableId,out var entry))
+        {entry.State.Position=member.transform.position;entry.State.Rotation=member.transform.rotation;}
         if(host!=null)host.Unregister(member.GetComponent<NpcIdentity>());
-        if(member.gameObject.activeSelf)member.gameObject.SetActive(false);
+        if(member.Presentation!=PopulationMember.MeshState.MemoryOnly)member.EvictPresentation();
+        else if(member.gameObject.activeSelf)member.gameObject.SetActive(false);
     }
 
-    void Refresh(Vector3 centre)
+    void AdvanceLogicalResidents(double now)
     {
-        int active=0,built=0;
+        if(!clock.Authoritative)return;
+        if(resumeLogicalClock){resumeLogicalClock=false;foreach(var e in residency.Values){e.State.LastWorld=now;e.State.NextTarget=0;}return;}
         foreach(var member in members)
         {
-            if(!member.gameObject.activeSelf)continue;
-            if(Roster.IsDead(member.Sheet.StableId)||Industry.IsAway(member.Sheet.StableId)||(member.transform.position-centre).sqrMagnitude>(radius+15)*(radius+15))
-                Deactivate(member);
-            else active++;
-        }
-        // Nearest eligible bodies first, with a best-effort 2:1 mix when a controlled
-        // settlement has enough nearby serving personnel and civilians. Never force spawn.
-        var nearby=members.Where(m=>!m.gameObject.activeSelf&&!Roster.IsDead(m.Sheet.StableId)&&!Industry.IsAway(m.Sheet.StableId)&&
-            (m.transform.position-centre).sqrMagnitude<=radius*radius)
-            .OrderBy(m=>(m.transform.position-centre).sqrMagnitude).ToList();
-        while(nearby.Count>0&&built<buildsPerTick&&active<maxActive)
-        {
-            var member=nearby[0];
-            string town=member.Sheet.Settlement;
-            if(PopulationMilitaryPolicy.IsService(PopulationMilitaryPolicy.ServiceRole(town)))
+            if(!residency.TryGetValue(member.StableId,out var entry))continue;
+            var state=entry.State;
+            double elapsed=Math.Max(0,now-state.LastWorld);
+            state.LastWorld=now;
+            if(Roster.IsDead(member.StableId))continue;
+            if(member.IsPresented)
             {
-                var visible=members.Where(m=>m.gameObject.activeSelf&&m.Sheet.Settlement==town&&
-                    Roster.OccupationOf(m.Sheet.StableId)!=PopulationOccupation.Bandit).ToArray();
-                int service=visible.Count(m=>Roster.IsServing(m.Sheet.StableId));
-                bool preferService=service<PopulationMilitaryPolicy.PersonnelPerCivilian*(visible.Length-service+1);
-                member=nearby.FirstOrDefault(m=>m.Sheet.Settlement==town&&
-                    Roster.OccupationOf(m.Sheet.StableId)!=PopulationOccupation.Bandit&&Roster.IsServing(m.Sheet.StableId)==preferService)??member;
+                state.Position=member.transform.position;state.Rotation=member.transform.rotation;
+                continue; // live motor and CharacterActions own this resident while presented
             }
-            nearby.Remove(member);
-            host.Register(member.GetComponent<NpcIdentity>(),Array.Empty<Relationship>());
-            member.gameObject.SetActive(true);
-            active++;built++;
+            if(elapsed<=0)continue;
+            if(now>=state.NextTarget)
+            {
+                state.Destination=member.GetComponent<PopulationLife>().AbstractDestination(clock.Hour,out state.Resting);
+                state.NextTarget=now+300;
+            }
+            bool moving=false;
+            if(!Industry.IsAway(member.StableId))
+            {
+                Vector3 target=state.Destination;target.y=state.Position.y;
+                Vector3 delta=target-state.Position;
+                if(delta.sqrMagnitude>.15f*.15f)
+                {
+                    state.Position=Vector3.MoveTowards(state.Position,target,(float)Math.Min(elapsed,86400)*1.45f/60f);
+                    if(delta.sqrMagnitude>.01f)state.Rotation=Quaternion.LookRotation(delta);
+                    moving=true;
+                }
+                // Inactive transforms are identity anchors, not animated meshes. Existing worksite and
+                // cargo logic can read this logical location without allocating a physical body.
+                member.transform.SetPositionAndRotation(state.Position,state.Rotation);
+            }
+            member.GetComponent<CharacterActions>()?.AdvanceAbstract((float)Math.Min(elapsed,86400),moving,state.Resting&&!moving);
         }
     }
 
-    public string Capture(){ObserveDeaths();return JsonUtility.ToJson(new State{Conversations=Conversations.Capture(),Roster=Roster.Capture(),Government=Government.Capture(),Will=FreeWill.Capture(),Construction=Construction.Capture(),Industry=Industry.Capture(),Mind=ownsHost?host.World.Save():null});}
+    void UpdateVegetation()
+    {
+        if(performance==null)performance=FindFirstObjectByType<Covenant.Performance.MobilePerformance>();
+        var tier=WorldMeshRelevance.Tier(performance);
+        if(tier==previousTier&&Time.time<nextVegetation)return;
+        nextVegetation=Time.time+8;previousTier=tier;renderTerrains=Terrain.activeTerrains;
+        foreach(var terrain in renderTerrains)WorldMeshRelevance.ApplyTreeBudget(terrain,tier);
+    }
+
+    void Refresh(Camera view)
+    {
+        float t=Time.time,dt=t-previousViewTime;
+        Vector3 eye=view.transform.position;
+        if(dt>.001f&&dt<1)eyeVelocity=Vector3.ClampMagnitude((eye-previousEye)/dt,12);
+        else eyeVelocity=Vector3.zero;
+        previousEye=eye;previousViewTime=t;
+        Vector3 predicted=eye+eyeVelocity*2f;
+        Vector3 player=playerTransform!=null?playerTransform.position:eye;
+        var tier=WorldMeshRelevance.Tier(performance);
+        int visibleCap=Mathf.Min(maxActive,WorldMeshRelevance.VisibleBudget(tier));
+        int reserve=WorldMeshRelevance.PreparedBudget(tier),totalCap=visibleCap+reserve;
+        var candidates=new List<(PopulationMember member,WorldMeshRelevance.Demand demand,bool pinned)>();
+        foreach(var member in members)
+        {
+            var entry=residency[member.StableId];
+            if(Roster.IsDead(member.StableId)||Industry.IsAway(member.StableId))
+            {if(member.Presentation!=PopulationMember.MeshState.MemoryOnly)Deactivate(member);continue;}
+            Vector3 pos=member.IsPresented?member.transform.position:entry.State.Position;
+            var demand=WorldMeshRelevance.Evaluate(view,pos,player,predicted,radius);
+            bool pinned=member.IsPresented&&(member.GetComponent<PopulationLife>()?.ConversationHeld==true||Social?.Busy(member.StableId)==true);
+            if(demand.Prepare||pinned)entry.LastDemand=t;
+            candidates.Add((member,demand,pinned));
+        }
+        // Preserve conversation participants, then choose screen-relevant residents; prepared capacity
+        // is separate from the visible cap, not extra active AI.
+        var ordered=candidates.OrderBy(x=>x.pinned?0:x.demand.Visible?1:2).ThenBy(x=>x.demand.Priority).ThenBy(x=>x.member.StableId,StringComparer.Ordinal).ToList();
+        var wantedVisible=new HashSet<string>(ordered.Where(x=>x.pinned||x.demand.Visible).Take(visibleCap).Select(x=>x.member.StableId));
+        foreach(var x in ordered.Where(x=>x.pinned))wantedVisible.Add(x.member.StableId);
+        var wanted=new HashSet<string>(wantedVisible);
+        foreach(var x in ordered)
+            if(x.demand.Prepare&&wanted.Count<totalCap)wanted.Add(x.member.StableId);
+        int retained=0;
+        foreach(var x in ordered)
+        {
+            var member=x.member;var entry=residency[member.StableId];
+            if(member.Presentation==PopulationMember.MeshState.MemoryOnly)continue;
+            if(!wanted.Contains(member.StableId))
+            {
+                // A small hysteresis window prevents thrashing when the camera crosses a boundary.
+                if(!x.demand.Prepare&&t-entry.LastDemand<4f&&retained<totalCap){member.HidePresentation();retained++;continue;}
+                if(member.Presentation==PopulationMember.MeshState.Prepared&&!member.HasGeneratedMesh&&t-entry.PreparedAt<8f){retained++;continue;}
+                Deactivate(member);continue;
+            }
+            retained++;
+            if(!wantedVisible.Contains(member.StableId)&&member.IsPresented)
+            {
+                entry.State.Position=member.transform.position;entry.State.Rotation=member.transform.rotation;
+                host.Unregister(member.GetComponent<NpcIdentity>());member.HidePresentation();
+            }
+            if(wantedVisible.Contains(member.StableId)&&member.Presentation==PopulationMember.MeshState.Prepared)
+            {
+                // Rendering has no dependency on the asynchronous camera-local NavMesh.
+                // Use a valid walkable projection where available; otherwise keep the logical ground point.
+                Vector3 point=navigation.PresentationPosition(entry.State.Position);
+                member.transform.SetPositionAndRotation(point,entry.State.Rotation);
+                entry.State.Position=point;
+                host.Register(member.GetComponent<NpcIdentity>(),Array.Empty<Relationship>());
+                member.ShowPresentation(x.demand.Lod);
+            }
+            else if(member.IsPresented)member.ShowPresentation(x.demand.Lod);
+        }
+        int built=0;
+        foreach(var x in ordered)
+        {
+            if(built>=buildsPerTick||retained>=totalCap)break;
+            var member=x.member;var entry=residency[member.StableId];
+            if(!wanted.Contains(member.StableId)||member.Presentation!=PopulationMember.MeshState.MemoryOnly)continue;
+            Vector3 point=navigation.PresentationPosition(entry.State.Position);
+            member.transform.SetPositionAndRotation(point,entry.State.Rotation);
+            entry.PreparedAt=t;entry.LastDemand=t;member.PreparePresentation();built++;retained++;
+            if(wantedVisible.Contains(member.StableId))
+            {
+                // Already in view: use the original UMA activation path immediately rather than
+                // leave an invisible resident waiting on a second readiness condition.
+                entry.State.Position=point;
+                host.Register(member.GetComponent<NpcIdentity>(),Array.Empty<Relationship>());
+                member.ShowPresentation(x.demand.Lod);
+            }
+        }
+    }
+
+    ResidentState[] CaptureResidents()
+    {
+        foreach(var member in members)
+        {
+            var st=residency[member.StableId].State;
+            if(member.IsPresented){st.Position=member.transform.position;st.Rotation=member.transform.rotation;}
+            var actor=member.GetComponent<Combatant>();var c=actor.Actions.Condition;
+            st.Health=c.Health;st.Stamina=c.Stamina;st.Hunger=c.Hunger;st.Thirst=c.Thirst;st.Fatigue=c.Fatigue;
+            st.Outcome=actor.Outcome;st.Injury=actor.Injury;
+        }
+        return residency.Values.Select(x=>x.State).OrderBy(x=>x.Id,StringComparer.Ordinal).ToArray();
+    }
+
+    public string Capture(){ObserveDeaths();return JsonUtility.ToJson(new State{Conversations=Conversations.Capture(),Roster=Roster.Capture(),Government=Government.Capture(),Will=FreeWill.Capture(),Construction=Construction.Capture(),Industry=Industry.Capture(),Mind=ownsHost?host.World.Save():null,Residents=CaptureResidents()});}
     public void Validate(string payload)
     {
         var state=JsonUtility.FromJson<State>(payload);
@@ -315,6 +464,13 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         Construction.Validate(state.Construction);
         Industry.Validate(state.Industry);
         if(ownsHost){if(string.IsNullOrEmpty(state.Mind))throw new ArgumentException("Missing population mind");WorldMind.Load(state.Mind);}
+        if(state.Residents!=null)
+        {
+            if(state.Residents.Length!=residency.Count||state.Residents.Any(x=>x==null||!residency.ContainsKey(x.Id)||
+                double.IsNaN(x.LastWorld)||double.IsInfinity(x.LastWorld)||float.IsNaN(x.Position.x)||float.IsNaN(x.Position.y)||float.IsNaN(x.Position.z)||
+                float.IsInfinity(x.Position.x)||float.IsInfinity(x.Position.y)||float.IsInfinity(x.Position.z))||
+                state.Residents.Select(x=>x.Id).Distinct().Count()!=residency.Count)throw new ArgumentException("Invalid logical resident state");
+        }
     }
     public void Restore(string payload)
     {
@@ -326,10 +482,21 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         Construction.Restore(state.Construction);
         Industry.Restore(state.Industry);
         if(ownsHost)host.RestoreWorld(WorldMind.Load(state.Mind));
+        var restoredResidents=state.Residents?.ToDictionary(x=>x.Id);
         foreach(var member in members)
         {
+            Deactivate(member);
             var dead=Roster.IsDead(member.Sheet.StableId);
             var actor=member.GetComponent<Combatant>();
+            if(restoredResidents!=null&&restoredResidents.TryGetValue(member.StableId,out var saved))
+            {
+                saved.LastWorld=clock.WorldSeconds;saved.NextTarget=0;
+                residency[member.StableId]=new Residency{State=saved};
+                member.transform.SetPositionAndRotation(saved.Position,saved.Rotation);
+                actor.Actions.Condition.Restore(saved.Health,saved.Stamina,saved.Hunger,saved.Thirst,saved.Fatigue);
+                actor.RestoreOutcome(saved.Outcome,saved.Injury);
+            }
+            else residency[member.StableId].State.LastWorld=clock.WorldSeconds;
             if(dead)
             {
                 actor.Actions.Condition.Damage(actor.Health);
@@ -344,7 +511,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             }
             if(Industry.IsAway(member.Sheet.StableId)&&member.gameObject.activeSelf)Deactivate(member);
         }
-        reflectedRevision=-1;reflectedGovernment=-1;successionRevision=-1;ReflectAssignments();
+        resumeLogicalClock=true;reflectedRevision=-1;reflectedGovernment=-1;successionRevision=-1;ReflectAssignments();
     }
 
     void OnDestroy(){Covenant.Inventory.ItemContainer.ProtectedItemTaken-=ReportTheft;if(members!=null)foreach(var member in members)if(member!=null){var a=member.GetComponent<Combatant>();if(a!=null)a.DamageReceived-=ReportDamage;}if(Roster!=null)Roster.CareerChanged-=RememberCareer;if(save!=null&&Roster!=null)save.Unregister(this);if(Construction!=null){Construction.Completed-=RememberConstruction;Construction.Dispose();}}

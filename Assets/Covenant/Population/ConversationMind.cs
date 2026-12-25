@@ -9,7 +9,7 @@ using Covenant.Dialogue;
 public sealed class ConversationMind
 {
     public enum Decision { Continue, Refuse, Warn, Report, Fight }
-    [Serializable] public sealed class Contact { public string Npc, Other; public float Irritation; public double Last, RefusedUntil, LastEscalation; public int Escalation; }
+    [Serializable] public sealed class Contact { public string Npc, Other; public float Irritation; public double Last, RefusedUntil, LastEscalation, NextInitiation; public int Escalation; }
     [Serializable] public sealed class Episode { public string Id,Npc,Other,Location,Goal,Outcome,Detail; public int Reward,Compression,Recalls; public string[] Facts; public long Day; }
     [Serializable] public sealed class Snapshot { public Contact[] Contacts; public Episode[] Episodes; public long Day=-1; public long NewsHour=-1; public RumorReceipt[] Rumors; }
     [Serializable] public sealed class RumorReceipt { public string Memory, Root, Recipient; public int Hops; }
@@ -39,6 +39,37 @@ public sealed class ConversationMind
         if(turns>=2+Mathf.RoundToInt(desire*10)||c.Irritation>=2)
         {c.RefusedUntil=now+900;return Decision.Refuse;}
         return Decision.Continue;
+    }
+    public bool CanInitiate(string npc,string other,double now)
+    {
+        var contact=contacts.FirstOrDefault(x=>x.Npc==npc&&x.Other==other);
+        return contact==null||(now>=contact.RefusedUntil&&now>=contact.NextInitiation);
+    }
+    public void MarkEncounter(string npc,string other,double now)
+    {
+        var contact=Get(npc,other,now);
+        contact.NextInitiation=Math.Max(contact.NextInitiation,now+3600); // world time, survives save/load
+    }
+    public void RecordDialogueTurn(WorldMind world,Guid conversation,string npc,string other,string location,double now,string speaker,string line)
+    {
+        if(world==null||conversation==Guid.Empty||string.IsNullOrWhiteSpace(line))return;
+        string id=conversation.ToString(),utterance=(speaker==other?"Other said: ":"NPC said: ")+line.Trim();
+        var episode=episodes.FirstOrDefault(x=>x.Id==id);
+        if(episode==null)
+        {
+            var prior=episodes.LastOrDefault(x=>x.Npc==npc&&x.Other==other);
+            episode=new Episode{Id=id,Npc=npc,Other=other,Location=location,Goal="Voluntary conversation",Outcome="Spoken statements, not verified facts",Reward=0,Detail=utterance,Facts=Array.Empty<string>(),Day=(long)(now/86400)};
+            episodes.Add(episode);
+            world.Memory.Add(new Memory(conversation,other,npc,location,DateTimeOffset.UnixEpoch.AddSeconds(now),Describe(episode)));
+            if(prior!=null&&Guid.TryParse(prior.Id,out var previous)&&world.Memory.Knows(npc,previous))
+                world.Memory.Connect(npc,previous,conversation,"Later conversation with same person");
+        }
+        else
+        {
+            if(episode.Npc!=npc||episode.Other!=other)throw new InvalidOperationException("Conversation identity mismatch.");
+            episode.Detail+="\n"+utterance;
+            world.Memory.CompressConversation(conversation,Describe(episode));
+        }
     }
     public void Refused(string npc,string other,double now){var c=Get(npc,other,now);c.RefusedUntil=Math.Max(c.RefusedUntil,now+900);}
     public void Remember(WorldMind world,string npc,string other,string location,double now,string goal,string outcome,int reward,string detail,string[] facts=null)
@@ -121,7 +152,7 @@ public sealed class ConversationMind
         foreach(var receipt in s.Rumors??Array.Empty<RumorReceipt>())if(receipt==null||!Guid.TryParse(receipt.Memory,out _)||!Guid.TryParse(receipt.Root,out _)||string.IsNullOrEmpty(receipt.Recipient)||receipt.Hops<1)throw new ArgumentException("Invalid rumor receipt");
         var keys=new HashSet<(string,string)>();
         foreach(var c in s.Contacts??Array.Empty<Contact>())
-            if(c==null||string.IsNullOrEmpty(c.Npc)||string.IsNullOrEmpty(c.Other)||!keys.Add((c.Npc,c.Other))||float.IsNaN(c.Irritation)||float.IsInfinity(c.Irritation)||c.Irritation<0||double.IsNaN(c.Last)||double.IsInfinity(c.Last)||double.IsNaN(c.RefusedUntil)||double.IsInfinity(c.RefusedUntil))throw new ArgumentException("Invalid conversation contact");
+            if(c==null||string.IsNullOrEmpty(c.Npc)||string.IsNullOrEmpty(c.Other)||!keys.Add((c.Npc,c.Other))||float.IsNaN(c.Irritation)||float.IsInfinity(c.Irritation)||c.Irritation<0||double.IsNaN(c.Last)||double.IsInfinity(c.Last)||double.IsNaN(c.RefusedUntil)||double.IsInfinity(c.RefusedUntil)||double.IsNaN(c.NextInitiation)||double.IsInfinity(c.NextInitiation))throw new ArgumentException("Invalid conversation contact");
         var ids=new HashSet<Guid>();
         foreach(var e in s.Episodes??Array.Empty<Episode>())
             if(e==null||!Guid.TryParse(e.Id,out var id)||!ids.Add(id)||string.IsNullOrEmpty(e.Npc)||string.IsNullOrEmpty(e.Other)||e.Day<0||e.Compression<0||e.Recalls<0)throw new ArgumentException("Invalid conversation episode");

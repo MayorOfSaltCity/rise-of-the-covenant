@@ -229,7 +229,7 @@ public sealed class SettlementConstruction
         if(!CanWork(id)||IndustryBusy?.Invoke(id)==true)return false;
         var body=bodies[id];
         // Streamed-out workers participate abstractly via their roster, duty and simulation hour.
-        if(!body.gameObject.activeInHierarchy)return true;
+        if(!body.IsPresented)return true;
         var life=body.GetComponent<PopulationLife>();
         if(life==null||!life.HasRoutine||life.Activity!="Work")return false;
         if(!TryGetWorksite(id,out var work,out _))return false;

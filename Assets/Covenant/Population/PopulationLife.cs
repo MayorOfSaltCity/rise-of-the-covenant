@@ -24,6 +24,21 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     float constructionRetry;
     Vector3 constructionTarget,constructionBuilding;
     public void SetConstruction(SettlementConstruction director){construction=director;}
+    IrenInteraction playerContact;
+    Transform playerContactAnchor;
+    public bool TryApproachPlayer(IrenInteraction player)
+    {
+        if(player==null||!configured||points==null||navigation==null||HasShelterRoute||
+            freeWill?.Get(member.Sheet.StableId)?.Action==FreeWillController.Intent.Fight)return false;
+        Vector3 delta=transform.position-player.transform.position;delta.y=0;
+        if(delta.sqrMagnitude<.01f)delta=player.transform.forward;
+        Vector3 desired=player.transform.position+delta.normalized*1.55f;
+        if(!navigation.TryReachable(transform.position,desired,out var reachable))return false;
+        playerContact=player;playerContactAnchor=Anchor("PlayerConversation",reachable);return true;
+    }
+    public void HoldPlayerConversation(IrenInteraction player){playerContact=player;playerContactAnchor=null;}
+    public void EndPlayerConversation(IrenInteraction player)
+    {if(playerContact==player){playerContact=null;playerContactAnchor=null;}}
     Transform shelterAnchor;
     double shelterUntil;
     public bool SeekShelter(Transform shelter,double until)
@@ -39,6 +54,14 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         var p=freeWill?.Get(member.Sheet.StableId);
         if(p==null||points==null)return slot;
         if(HasShelterRoute&&p.Action!=FreeWillController.Intent.Fight)return new RoutineSlot{Activity=NpcActivity.Travel,Destination=shelterAnchor};
+        if(playerContact!=null&&p.Action!=FreeWillController.Intent.Fight)
+        {
+            if(playerContact.IsConversingWith(member))
+                return new RoutineSlot{Activity=NpcActivity.Idle,Destination=null};
+            if(playerContact.HasIncoming(member)&&playerContactAnchor!=null)
+                return new RoutineSlot{Activity=NpcActivity.Travel,Destination=playerContactAnchor};
+            playerContact=null;playerContactAnchor=null;
+        }
         switch(p.Action)
         {
             case FreeWillController.Intent.Break:return new RoutineSlot{Activity=NpcActivity.Rest,Destination=points.Find("Public")};
@@ -142,6 +165,32 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         animation.Dispose();configured=false;retry=0;current=NpcActivity.Idle;
     }
 
+    public bool ConversationHeld=>playerContact!=null&&(playerContact.HasIncoming(member)||playerContact.IsConversingWith(member));
+    public void PausePresentation(){if(motion!=null)motion.enabled=false;animation.Dispose();configured=false;}
+    public void ResumePresentation(){configured=false;retry=0;previousPosition=transform.position;lastPositionTime=Time.time;}
+    // The abstract resident follows the same authored home / work / public destinations. Physical
+    // pathfinding begins only when the body is materialised; no offscreen NavMesh is allocated.
+    public Vector3 AbstractDestination(float hour,out bool resting)
+    {
+        var intent=freeWill?.Get(member.Sheet.StableId)?.Action??FreeWillController.Intent.Duty;
+        var settlement=Settlement();
+        bool guard=PopulationOccupationProfiles.For(role).Patrol;
+        resting=intent==FreeWillController.Intent.ReturnHome||intent==FreeWillController.Intent.Break||(!guard&&(hour<6||hour>=21));
+        if(resting&&intent!=FreeWillController.Intent.Break)return home;
+        if(intent==FreeWillController.Intent.Fight)return transform.position; // existing offscreen fight ledger owns the encounter
+        if(industry!=null&&industry.TryGetDeparture(member.StableId,out var exit))return exit;
+        if(intent==FreeWillController.Intent.Duty&&industry!=null&&industry.TryGetWorksite(member.StableId,out var worksite,out _))return worksite;
+        if(intent==FreeWillController.Intent.Duty&&construction!=null&&construction.TryGetWorksite(member.StableId,out var buildsite,out _))return buildsite;
+        bool social=intent==FreeWillController.Intent.Socialise||intent==FreeWillController.Intent.Break||(!guard&&(hour<7||hour>=10&&hour<11||hour>=13&&hour<14||hour>=18&&hour<21));
+        Transform anchor=social?Landmark(settlement,"market","well","square","hall","gate"):Work(settlement);
+        if(anchor==null)return home;
+        Vector3 direction=home-anchor.position;direction.y=0;
+        if(direction.sqrMagnitude<.01f)direction=Vector3.forward;
+        float reach=4;
+        var rs=anchor.GetComponentsInChildren<Renderer>();
+        if(rs.Length>0){var b=rs[0].bounds;foreach(var r in rs)b.Encapsulate(r.bounds);reach=Mathf.Clamp(Mathf.Max(b.extents.x,b.extents.z)+2,4,18);}
+        return anchor.position+direction.normalized*reach;
+    }
     void OnEnable()
     {
         if(member==null)return;
@@ -150,7 +199,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
 
     void Update()
     {
-        if(member==null||roster.IsDead(member.Sheet.StableId))return;
+        if(member==null||!member.IsPresented||roster.IsDead(member.Sheet.StableId))return;
         var actor=GetComponent<Covenant.Combat.Combatant>();
         if(actor!=null&&!actor.Active){if(motion!=null)motion.enabled=false;animation.Dispose();configured=false;return;}
         // Appearance may stream in after navigation. Missing clips do not disable an NPC's ability to route.
@@ -175,6 +224,12 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     PopulationMotionTask Task()
     {
         if(!configured)return PopulationMotionTask.None;
+        if(playerContact!=null&&playerContact.IsConversingWith(member)&&freeWill?.Get(member.Sheet.StableId)?.Action!=FreeWillController.Intent.Fight)
+        {
+            var face=playerContact.transform.position-transform.position;face.y=0;
+            if(face.sqrMagnitude>.02f)transform.rotation=Quaternion.RotateTowards(transform.rotation,Quaternion.LookRotation(face),Time.deltaTime*180);
+            return PopulationMotionTask.Listen;
+        }
         if(current==NpcActivity.Guard)return PopulationMotionTask.Observe;
         if(current==NpcActivity.Socialise)
         {
@@ -333,6 +388,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
             motion.SetSource(autonomy);
         }
         routine.Configure(clock,slots);autonomy.Configure(routine,actions,this);autonomy.OverrideRoutine=OverrideDuty;autonomy.VoluntaryCombat=VoluntaryFight;
+        autonomy.ConversationHold=()=>playerContact!=null&&playerContact.IsConversingWith(member);
         configured=true;revision=navigation.Revision;current=NpcActivity.Travel;motion.enabled=true;
     }
 
@@ -436,6 +492,6 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         if(value==NpcActivity.Sleep || value==NpcActivity.Rest)actions.Cancel();
         current=NpcActivity.Travel;
     }
-    void OnDisable(){if(motion!=null)motion.enabled=false;animation.Dispose();configured=false;}
+    void OnDisable(){if(playerContact!=null)playerContact.CancelNpcConversation(member);playerContact=null;playerContactAnchor=null;if(motion!=null)motion.enabled=false;animation.Dispose();configured=false;}
     void OnDestroy(){if(fist!=null)Destroy(fist);if(armedStrike!=null)Destroy(armedStrike);if(points!=null)Destroy(points.gameObject);animation.Dispose();}
 }

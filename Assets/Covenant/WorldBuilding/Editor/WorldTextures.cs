@@ -78,15 +78,11 @@ namespace Covenant.WorldBuilding
             Ground(root, "ash", 2f, Grain(Hex("514944"), Hex("2a2523"), 7, 33));
             Ground(root, "soil", 6f, Furrows(Hex("6d5033"), Hex("82793c"), 34));
             Ground(root, "dirt", 1.5f, Grain(Hex("91765189"), Hex("6b5437"), 32, 35));
-            Ground(root, "paving", 3f, WornPaving());
+            CreatePavingLayer(root);
             var physicalShader=Resources.Load<Shader>("CovenantBuildingWear");
             if(physicalShader!=null && physicalShader.isSupported)
             {
                 BakePhysicalSurfaces(root,physicalShader);
-                var (pavingAlbedo,pavingNormal,_)=BakePhysical("ground_paving",WornPaving(),1.5f,.87f,false);
-                layers["paving"].diffuseTexture=pavingAlbedo;
-                layers["paving"].normalMapTexture=pavingNormal;
-                EditorUtility.SetDirty(layers["paving"]);
             }
             AssetDatabase.SaveAssets();
         }
@@ -121,10 +117,7 @@ namespace Covenant.WorldBuilding
             {
                 // Reuse the original names, preserving texture GUIDs and every terrain reference.
                 folder = root + "/Textures";
-                var (albedo, normal, _) = BakePhysical("ground_paving", WornPaving(), 1.5f, .87f, false);
-                paving.diffuseTexture = albedo;
-                paving.normalMapTexture = normal;
-                EditorUtility.SetDirty(paving);
+                BakePavingLayer(paving);
             }
             AssetDatabase.SaveAssets();
             Debug.Log($"Covenant weathering: {count} building materials and paving updated, without moving the world.");
@@ -147,16 +140,9 @@ namespace Covenant.WorldBuilding
                 material.SetFloat("_UseSurfaceMask",1);
                 EditorUtility.SetDirty(material);
             }
-            BakeOne(root, "ashlar", 4f, .1f, 2.5f, Masonry(8, 5, Hex("8d8272"), Hex("4a4239"), 1));
-            BakeOne(root, "basalt", 4f, .15f, 3f, Masonry(7, 4, Hex("46403d"), Hex("1f1b1a"), 2));
-            BakeOne(root, "sandstone", 4f, .08f, 2f, Masonry(9, 5, Hex("c8a878"), Hex("8d714c"), 3));
-            BakeOne(root, "marble", 5f, .35f, 1f, Masonry(5, 3, Hex("ddd8cc"), Hex("a8a295"), 4));
-            BakeOne(root, "brick", 2.5f, .08f, 2f, Masonry(14, 7, Hex("8e4535"), Hex("b5a392"), 5));
-            BakeOne(root, "ruinstone", 4f, .05f, 3f, Mossy(Masonry(6, 4, Hex("8a8676"), Hex("45463a"), 6)));
+            BakeWallMaterials(root,shader);
             BakeOne(root, "cobble", 3f, .18f, 3f, Cobble(11, Hex("807668"), Hex("39342d"), 7));
-            BakeOne(root, "plaster", 4f, .05f, .6f, Grain(Hex("c3ad88"), Hex("a48d69"), 8, 8));
-            BakeOne(root, "whitewash", 4f, .08f, .5f, Grain(Hex("e4ded0"), Hex("c4bcaa"), 6, 9));
-            BakeOne(root, "ochre", 4f, .05f, .6f, Grain(Hex("b98a4e"), Hex("936b3a"), 8, 10));
+            BakePlasterMaterials(root,shader);
             BakeOne(root, "timber", 2f, .15f, 1.5f, Planks(8, Hex("5c3f29"), 11));
             BakeOne(root, "darktimber", 2f, .2f, 1.5f, Planks(8, Hex("35251b"), 12));
             BakeOne(root, "charred", 2f, .05f, 2f, Planks(6, Hex("1c1917"), 13));
@@ -165,6 +151,191 @@ namespace Covenant.WorldBuilding
             BakeOne(root, "terracotta", 3f, .2f, 3f, Shingles(8, 12, Hex("b35b38"), true, 16));
             BakeOne(root, "greentile", 3f, .35f, 3f, Shingles(8, 12, Hex("3f7168"), true, 17));
             BakeOne(root, "thatch", 2.5f, .02f, 2.5f, Thatch(Hex("a58a4f"), 18));
+        }
+
+        // Housing stone has its own metre-scale relief, stone roughness and moss growth profile.
+        // Keep the original staggered masonry cell centres and UV scale for each material.
+        static void BakeWallMaterials(string root,Shader shader)
+        {
+            folder=root+"/Textures";
+            BakeWall(root,shader,"ashlar",8,5,4f,Hex("8d8272"),Hex("4a4239"),1,.031f,.88f,.010f,.83f);
+            BakeWall(root,shader,"basalt",7,4,4f,Hex("46403d"),Hex("1f1b1a"),2,.036f,.79f,.008f,.72f);
+            BakeWall(root,shader,"sandstone",9,5,4f,Hex("c8a878"),Hex("8d714c"),3,.029f,.92f,.011f,.88f);
+            BakeWall(root,shader,"marble",5,3,5f,Hex("ddd8cc"),Hex("a8a295"),4,.023f,.61f,.006f,.39f);
+            BakeWall(root,shader,"brick",14,7,2.5f,Hex("8e4535"),Hex("b5a392"),5,.025f,.86f,.009f,.78f);
+            BakeWall(root,shader,"ruinstone",6,4,4f,Hex("8a8676"),Hex("45463a"),6,.046f,.94f,.014f,.96f);
+        }
+
+        static void BakeWall(string root,Shader shader,string key,int rows,int cols,float metres,
+            Color stone,Color mortar,int seed,float bevel,float baseRoughness,float mossDepth,float mossGrowth)
+        {
+            var material=AssetDatabase.LoadAssetAtPath<Material>(root+"/Materials/"+key+".mat");
+            if(material==null) throw new InvalidOperationException("Missing authored wall material "+key);
+            WorldWearPolicy.Configure(material,shader);
+            const int size=PhysicalSize;
+            var colors=new Color[size*size];
+            var heights=new float[size*size];
+            var masks=new Color[size*size];
+            var normals=new Color[size*size];
+            float mossTotal=0;
+            for(int y=0;y<size;y++) for(int x=0;x<size;x++)
+            {
+                float u=(x+.5f)/size,v=(y+.5f)/size;
+                int i=y*size+x;
+                var (c,_,face)=MasonrySample(u,v,rows,cols,stone,mortar,seed);
+                float fine=Hash(x,y,seed+411),grain=Noise(u,v,144,144,seed+412);
+                float cluster=Fbm(u,v,7,seed+413);
+                float strands=Noise(u,v,88,88,seed+414);
+                float joint=1-face;
+                // Cushion moss colonises the joints first, then creeps up the rounded shoulders.
+                float spread=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.55f,.99f,face));
+                float cushion=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.29f,.74f,cluster*.7f+strands*.3f));
+                float moss=Mathf.Clamp01(mossGrowth*cushion*Mathf.Max(joint,spread*.80f));
+                mossTotal+=moss;
+                Color rock=Shade(c,.87f+grain*.18f+(fine-.5f)*.19f*face);
+                rock=Color.Lerp(rock,Color.white,face*Mathf.Pow(fine,15)*.095f);
+                Color dampMortar=Shade(mortar,.59f+grain*.24f);
+                Color color=Color.Lerp(dampMortar,rock,face);
+                Color green=Color.Lerp(Hex("26331b"),Hex("657944"),strands*.7f+fine*.3f);
+                colors[i]=Color.Lerp(color,green,moss);
+                // Real relief in metres: recessed mortar; thick rounded stones; tufted moss proud of the joint.
+                float mossHeight=mossDepth*moss*(.55f+strands*.65f);
+                float h=bevel*face+(grain-.5f)*(.0011f+.0028f*face)
+                    +(fine-.5f)*(.00028f+.0011f*face)+mossHeight;
+                heights[i]=h;
+                float roughness=Mathf.Lerp(.94f,Mathf.Clamp01(baseRoughness+(grain-.5f)*.14f),face);
+                roughness=Mathf.Lerp(roughness,.66f+strands*.09f,moss);
+                float occlusion=Mathf.Lerp(.59f,1f,face)+moss*.13f;
+                masks[i]=new Color(roughness,Mathf.Clamp01(occlusion),
+                    Mathf.Clamp01(h/(bevel+mossDepth)),moss);
+            }
+            float metresPerTexel=metres/size;
+            for(int y=0;y<size;y++) for(int x=0;x<size;x++)
+            {
+                int i=y*size+x;
+                float dx=(heights[y*size+Wrap(x+1,size)]-heights[y*size+Wrap(x-1,size)])/(2*metresPerTexel);
+                float dy=(heights[Wrap(y+1,size)*size+x]-heights[Wrap(y-1,size)*size+x])/(2*metresPerTexel);
+                var n=new Vector3(-dx,-dy,1).normalized;
+                normals[i]=new Color(n.x*.5f+.5f,n.y*.5f+.5f,n.z*.5f+.5f,1);
+            }
+            material.SetTexture("_MainTex",Save(key,colors,false,false,size));
+            material.SetTexture("_BumpMap",Save(key+"_n",normals,true,false,size));
+            material.SetTexture("_SurfaceMask",Save(key+"_pbr",masks,false,false,size,true,true));
+            material.SetFloat("_UseSurfaceMask",1);
+            material.SetFloat("_WallMasonry",1);
+            material.SetFloat("_Metallic",0);
+            EditorUtility.SetDirty(material);
+            Debug.Log($"COVENANT_WALL_MATERIAL {key}: bevel={bevel*1000:F0}mm moss depth={mossDepth*1000:F0}mm moss coverage={mossTotal/(size*size):P1}");
+        }
+
+        [MenuItem("Covenant/World/Rebuild Wall Materials")]
+        public static void RebuildWallMaterials()
+        {
+            const string root="Assets/World/Generated";
+            if(EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Stop Play mode before rebuilding wall materials.");
+            Shader shader=Resources.Load<Shader>("CovenantBuildingWear");
+            if(shader==null || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+                throw new InvalidOperationException("Building wear shader must compile before rebuilding wall materials.");
+            BakeWallMaterials(root,shader);
+            AssetDatabase.SaveAssets();
+            Debug.Log("Covenant wall materials rebuilt in place. Pavement, roofs, timber and geometry unchanged.");
+        }
+
+        // Render plaster as a continuous porous coat, not as blocks or stone joints.
+        static void BakePlasterMaterials(string root,Shader shader)
+        {
+            folder=root+"/Textures";
+            BakePlaster(root,shader,"plaster",Hex("c3ad88"),Hex("a48d69"),8,.0028f,.00075f,.91f,.85f);
+            BakePlaster(root,shader,"whitewash",Hex("e4ded0"),Hex("c4bcaa"),9,.0015f,.00040f,.94f,.72f);
+            BakePlaster(root,shader,"ochre",Hex("b98a4e"),Hex("936b3a"),10,.0022f,.00060f,.88f,.79f);
+        }
+
+        static float PlasterCrack(float u,float v,int seed)
+        {
+            // Two sparse, warped hairline families; integer winding makes both tileable.
+            float n=Noise(u,v,11,11,seed+501);
+            float a=u+v+.11f*Noise(u,v,5,5,seed+502)+.027f*n;
+            float b=u-2*v+.09f*Noise(u,v,6,6,seed+503)-.021f*n;
+            float da=Mathf.Abs(a-Mathf.Round(a)),db=Mathf.Abs(b-Mathf.Round(b));
+            float aa=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.00035f,.0021f,da));
+            float bb=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.0003f,.0017f,db));
+            float gateA=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.44f,.72f,Fbm(u,v,5,seed+504)));
+            float gateB=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.55f,.80f,Fbm(u,v,6,seed+505)));
+            return Mathf.Max(aa*gateA,bb*gateB*.75f);
+        }
+
+        static void BakePlaster(string root,Shader shader,string key,Color light,Color dark,int seed,
+            float trowelDepth,float grainDepth,float baseRoughness,float porosity)
+        {
+            var material=AssetDatabase.LoadAssetAtPath<Material>(root+"/Materials/"+key+".mat");
+            if(material==null) throw new InvalidOperationException("Missing authored plaster material "+key);
+            WorldWearPolicy.Configure(material,shader);
+            const int size=PhysicalSize;
+            const float metres=4f;
+            var colors=new Color[size*size];
+            var heights=new float[size*size];
+            var normals=new Color[size*size];
+            var masks=new Color[size*size];
+            float peakCrack=0,minAbsorption=1,maxAbsorption=0;
+            for(int y=0;y<size;y++) for(int x=0;x<size;x++)
+            {
+                int i=y*size+x;
+                float u=(x+.5f)/size,v=(y+.5f)/size;
+                float coarse=Fbm(u,v,5,seed+510);
+                float grain=Noise(u,v,236,236,seed+511);
+                float fine=Hash(x,y,seed+512);
+                float stroke=Mathf.Sin(2*Mathf.PI*(6*v+.22f*Mathf.Sin(2*Mathf.PI*u)
+                    +.45f*Noise(u,v,3,9,seed+513)))*.5f;
+                float crack=PlasterCrack(u,v,seed);
+                float pit=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.66f,.97f,grain*.7f+fine*.3f));
+                float streak=Noise(u,v,14,4,seed+514);
+                float absorption=Mathf.Clamp01(porosity*(.22f+.64f*coarse+.32f*streak)+crack*.20f+pit*.12f);
+                minAbsorption=Mathf.Min(minAbsorption,absorption);
+                maxAbsorption=Mathf.Max(maxAbsorption,absorption);
+                peakCrack=Mathf.Max(peakCrack,crack);
+                Color c=Color.Lerp(dark,light,Mathf.SmoothStep(0,1,Mathf.InverseLerp(.10f,.89f,coarse)));
+                c=Shade(c,(.94f+.12f*grain+(fine-.5f)*.12f)*(1-.28f*crack-.07f*pit));
+                colors[i]=c;
+                float h=trowelDepth*stroke+grainDepth*(grain-.5f+(fine-.5f)*.45f-pit*.55f)
+                    -crack*.0018f;
+                heights[i]=h;
+                float rough=Mathf.Clamp01(baseRoughness+(grain-.5f)*.12f+pit*.04f-crack*.04f);
+                masks[i]=new Color(rough,Mathf.Clamp01(1-crack*.34f-pit*.13f),
+                    Mathf.Clamp01(.5f+h/.012f),absorption);
+            }
+            float step=metres/size;
+            for(int y=0;y<size;y++) for(int x=0;x<size;x++)
+            {
+                int i=y*size+x;
+                float dx=(heights[y*size+Wrap(x+1,size)]-heights[y*size+Wrap(x-1,size)])/(2*step);
+                float dy=(heights[Wrap(y+1,size)*size+x]-heights[Wrap(y-1,size)*size+x])/(2*step);
+                var n=new Vector3(-dx,-dy,1).normalized;
+                normals[i]=new Color(n.x*.5f+.5f,n.y*.5f+.5f,n.z*.5f+.5f,1);
+            }
+            material.SetTexture("_MainTex",Save(key,colors,false,false,size));
+            material.SetTexture("_BumpMap",Save(key+"_n",normals,true,false,size));
+            material.SetTexture("_SurfaceMask",Save(key+"_pbr",masks,false,false,size,true,true));
+            material.SetFloat("_UseSurfaceMask",1);
+            material.SetFloat("_WallPlaster",1);
+            material.SetFloat("_Metallic",0);
+            material.SetFloat("_MicroStrength",.18f);
+            EditorUtility.SetDirty(material);
+            Debug.Log($"COVENANT_PLASTER_MATERIAL {key}: absorption={minAbsorption:F2}..{maxAbsorption:F2} peakCrack={peakCrack:F2}");
+        }
+
+        [MenuItem("Covenant/World/Rebuild Plaster Materials")]
+        public static void RebuildPlasterMaterials()
+        {
+            const string root="Assets/World/Generated";
+            if(EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Stop Play mode before rebuilding plaster materials.");
+            Shader shader=Resources.Load<Shader>("CovenantBuildingWear");
+            if(shader==null || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+                throw new InvalidOperationException("Building wear shader must compile before rebuilding plaster materials.");
+            BakePlasterMaterials(root,shader);
+            AssetDatabase.SaveAssets();
+            Debug.Log("Covenant plaster materials rebuilt in place. Stone, pavement and geometry unchanged.");
         }
 
         static (Texture2D albedo,Texture2D normal,Texture2D mask) BakePhysical(string key,Pattern pattern,float relief,float roughness,bool packed)
@@ -211,20 +382,104 @@ namespace Covenant.WorldBuilding
                 packed?Save(key+"_pbr",masks,false,false,size,true):null);
         }
 
-        static Pattern WornPaving()
+        // The stone and the joint use the SAME cell boundary that defines the existing cobble layout.
+        // Height is in metres; diffuse alpha is smoothness for the existing Built-in Standard terrain
+        // shader, not opacity. All samples wrap, including the derivative and micrograin.
+        static (Color color, float height, float face) PavingSample(float u, float v, int x, int y)
         {
-            Pattern stone = Cobble(11, Hex("877d6e"), Hex("443e36"), 36);
-            return (u, v) =>
+            var (c, _, face) = CobbleSample(u, v, 11, Hex("877d6e"), Hex("443e36"), 36);
+            float joint = 1f - face;
+            float stain = Fbm(u,v,4,301);
+            float grit = Noise(u,v,192,192,302);
+            float fine = Hash(Wrap(x,PhysicalSize),Wrap(y,PhysicalSize),311);
+            float moss = joint * Mathf.SmoothStep(0,1,Mathf.InverseLerp(.30f,.72f,Fbm(u,v,9,303)));
+            float moisture = Mathf.SmoothStep(0,1,Mathf.InverseLerp(.22f,.74f,stain));
+            Color dryGrout = Color.Lerp(Hex("3f352b"),Hex("342c24"),moisture);
+            Color grout = Color.Lerp(dryGrout,Color.Lerp(Hex("303a20"),Hex("465332"),grit),moss);
+            Color stone = Shade(c, .90f + grit*.16f + (fine-.5f)*.20f);
+            stone = Color.Lerp(stone, Color.white, face * Mathf.Pow(fine,12f) * .14f);
+            Color albedo = Color.Lerp(grout,stone,face);
+            // Rough, nonmetallic stone vs moist joints; moss remains matte instead of glossy green paint.
+            float stoneSmoothness = .17f + .17f*grit + .065f*fine;
+            float jointSmoothness = Mathf.Lerp(.30f,.64f,moisture);
+            jointSmoothness = Mathf.Lerp(jointSmoothness,.20f,moss);
+            albedo.a = Mathf.Lerp(jointSmoothness,stoneSmoothness,face);
+            // 14 mm rounded shoulder into each recessed joint, plus sub-mm surface pitting and grain.
+            float height = .014f*face + (grit-.5f)*(.0011f+face*.0012f)
+                + (fine-.5f)*(.00016f+face*.00075f) + moss*.0015f;
+            return (albedo,height,face);
+        }
+
+        static void BakePavingLayer(TerrainLayer layer)
+        {
+            const int size = PhysicalSize;
+            var colors = new Color[size*size];
+            var heights = new float[size*size];
+            var normals = new Color[size*size];
+            int stoneCount=0,jointCount=0;
+            float stoneSmoothness=0,jointSmoothness=0;
+            for(int y=0;y<size;y++) for(int x=0;x<size;x++)
             {
-                var (c, h) = stone(u, v);
-                float stain = Fbm(u,v,4,301), grit = Fbm(u,v,27,302);
-                float joints = 1 - Mathf.SmoothStep(.15f,.65f,h);
-                float mud = Mathf.SmoothStep(.49f,.78f,stain*.74f + grit*.26f + joints*.12f);
-                float moss = Mathf.SmoothStep(.42f,.75f,Fbm(u,v,9,303)*.65f + joints*.35f);
-                c = Color.Lerp(c, Hex("63482e"), mud*.65f);
-                c = Color.Lerp(c, Color.Lerp(Hex("394423"),Hex("637041"),grit), moss*.65f);
-                return (c, h - mud*.06f + moss*.07f);
-            };
+                int i=y*size+x;
+                var (color,h,face)=PavingSample((x+.5f)/size,(y+.5f)/size,x,y);
+                colors[i]=color; heights[i]=h;
+                if(face>.98f) { stoneCount++; stoneSmoothness+=color.a; }
+                if(face<.02f) { jointCount++; jointSmoothness+=color.a; }
+            }
+            if(stoneCount==0 || jointCount==0)
+                throw new InvalidOperationException("Paving must contain both stone faces and recessed joints.");
+            float texelX=Mathf.Max(.001f,layer.tileSize.x)/size;
+            float texelY=Mathf.Max(.001f,layer.tileSize.y)/size;
+            for(int y=0;y<size;y++) for(int x=0;x<size;x++)
+            {
+                float dx=(heights[y*size+Wrap(x+1,size)]-heights[y*size+Wrap(x-1,size)])/(2*texelX);
+                float dy=(heights[Wrap(y+1,size)*size+x]-heights[Wrap(y-1,size)*size+x])/(2*texelY);
+                var n=new Vector3(-dx,-dy,1).normalized;
+                normals[y*size+x]=new Color(n.x*.5f+.5f,n.y*.5f+.5f,n.z*.5f+.5f,1);
+            }
+            layer.diffuseTexture=Save("ground_paving",colors,false,false,size,false,true);
+            layer.normalMapTexture=Save("ground_paving_n",normals,true,false,size);
+            layer.maskMapTexture=null; // Built-in Standard consumes diffuse alpha for smoothness.
+            layer.smoothnessSource=TerrainLayerSmoothnessSource.DiffuseAlphaChannel;
+            layer.smoothness=.25f; // fallback for shaders which only support a constant
+            layer.metallic=0;
+            layer.normalScale=1;
+            EditorUtility.SetDirty(layer);
+            Debug.Log($"COVENANT_PAVING stone={stoneCount} joints={jointCount} meanSmoothness stone={stoneSmoothness/stoneCount:F3} joints={jointSmoothness/jointCount:F3}");
+        }
+
+        static void CreatePavingLayer(string root)
+        {
+            var layer=new TerrainLayer { name="paving", tileSize=Vector2.one*3f };
+            BakePavingLayer(layer);
+            AssetDatabase.CreateAsset(layer,root+"/Layers/paving.terrainlayer");
+            layers["paving"]=layer;
+        }
+
+        [MenuItem("Covenant/World/Rebuild Pavement Material")]
+        public static void RebuildPavementMaterial()
+        {
+            const string root="Assets/World/Generated";
+            var layer=AssetDatabase.LoadAssetAtPath<TerrainLayer>(root+"/Layers/paving.terrainlayer");
+            if(layer==null) throw new InvalidOperationException("Assemble the world first: paving layer missing.");
+            folder=root+"/Textures";
+            BakePavingLayer(layer);
+            int changed=0;
+            // Standard terrain requires instanced rendering for its layer normal maps.
+            // This sets a renderer option only: no height, splat, collider, mesh or TerrainData writes.
+            foreach(var terrain in UnityEngine.Object.FindObjectsByType<Terrain>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+            {
+                if(terrain.terrainData==null || Array.IndexOf(terrain.terrainData.terrainLayers,layer)<0 ||
+                    terrain.materialTemplate==null || terrain.materialTemplate.shader.name!="Nature/Terrain/Standard" ||
+                    terrain.drawInstanced || !terrain.gameObject.scene.IsValid()) continue;
+                Undo.RecordObject(terrain,"Enable pavement normal map rendering");
+                terrain.drawInstanced=true;
+                PrefabUtility.RecordPrefabInstancePropertyModifications(terrain);
+                UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(terrain.gameObject.scene);
+                changed++;
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log($"Covenant pavement rebuilt in place. Terrain renderer settings updated: {changed}. Save scene if renderer settings changed.");
         }
 
         static Color Hex(string hex)
@@ -270,7 +525,13 @@ namespace Covenant.WorldBuilding
             return (Shade(Color.Lerp(dark, light, Mathf.InverseLerp(.28f, .72f, n)), .92f + speck * .16f), n + speck * .08f);
         };
 
-        static Pattern Masonry(int rows, int cols, Color stone, Color mortar, int seed) => (u, v) =>
+        static Pattern Masonry(int rows, int cols, Color stone, Color mortar, int seed) => (u,v) =>
+        {
+            var (color,height,_)=MasonrySample(u,v,rows,cols,stone,mortar,seed);
+            return (color,height);
+        };
+
+        static (Color color,float height,float face) MasonrySample(float u,float v,int rows,int cols,Color stone,Color mortar,int seed)
         {
             float y = v * rows;
             int row = Mathf.FloorToInt(y);
@@ -282,8 +543,8 @@ namespace Covenant.WorldBuilding
             float face = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.004f, .016f, edge));
             float tint = .78f + Hash(Wrap(col, cols), Wrap(row, rows), seed + 1) * .4f;
             var color = Color.Lerp(Shade(mortar, .85f + wear * .3f), Shade(stone, tint * (.75f + wear * .5f)), face);
-            return (color, face * .8f + wear * .4f);
-        };
+            return (color, face * .8f + wear * .4f,face);
+        }
 
         static Pattern Mossy(Pattern inner) => (u, v) =>
         {
@@ -292,7 +553,13 @@ namespace Covenant.WorldBuilding
             return (Color.Lerp(color, Hex("4f5e33"), moss * .85f), height + moss * .15f);
         };
 
-        static Pattern Cobble(int cells, Color stone, Color gap, int seed) => (u, v) =>
+        static Pattern Cobble(int cells, Color stone, Color gap, int seed) => (u,v) =>
+        {
+            var (color,height,_) = CobbleSample(u,v,cells,stone,gap,seed);
+            return (color,height);
+        };
+
+        static (Color color,float height,float face) CobbleSample(float u,float v,int cells,Color stone,Color gap,int seed)
         {
             float x = u * cells, y = v * cells, f1 = 9, f2 = 9;
             int ix = Mathf.FloorToInt(x), iy = Mathf.FloorToInt(y), id = 0;
@@ -309,8 +576,8 @@ namespace Covenant.WorldBuilding
             float wear = Fbm(u, v, 24, seed + 4);
             float face = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.03f, .2f, f2 - f1));
             var color = Color.Lerp(Shade(gap, .8f + wear * .4f), Shade(stone, .75f + Hash(id, 0, seed + 2) * .4f + (wear - .5f) * .5f), face);
-            return (color, face * (1 - f1 * .35f) + wear * .15f);
-        };
+            return (color, face * (1 - f1 * .35f) + wear * .15f, face);
+        }
 
         static Pattern Planks(int count, Color wood, int seed) => (u, v) =>
         {
@@ -409,7 +676,7 @@ namespace Covenant.WorldBuilding
             material.mainTextureScale = Vector2.one;
         }
 
-        static Texture2D Save(string name, Color[] pixels, bool normal, bool clamp, int size=Size, bool linear=false)
+        static Texture2D Save(string name, Color[] pixels, bool normal, bool clamp, int size=Size, bool linear=false, bool preserveAlpha=false)
         {
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false, linear || normal);
             texture.SetPixels(pixels);
@@ -422,6 +689,13 @@ namespace Covenant.WorldBuilding
             importer.wrapMode = clamp ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
             importer.sRGBTexture = !normal && !linear;
             importer.anisoLevel = size > Size ? 8 : 4;
+            if(preserveAlpha)
+            {
+                importer.alphaSource=TextureImporterAlphaSource.FromInput;
+                importer.alphaIsTransparency=false;
+                importer.mipmapEnabled=true;
+                importer.textureCompression=TextureImporterCompression.CompressedHQ;
+            }
             importer.maxTextureSize = size;
             var platform=importer.GetDefaultPlatformTextureSettings();
             platform.maxTextureSize=size;

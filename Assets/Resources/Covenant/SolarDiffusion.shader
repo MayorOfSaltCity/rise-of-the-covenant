@@ -1,3 +1,5 @@
+// Upgrade NOTE: replaced '_CameraToWorld' with 'unity_CameraToWorld'
+
 Shader "Hidden/Covenant/SolarDiffusion"
 {
  Properties {
@@ -15,7 +17,7 @@ Shader "Hidden/Covenant/SolarDiffusion"
   sampler3D _RegionField;
   float4 _MainTex_TexelSize,_MediumTexel;
   float3 _RegionOrigin,_RegionSize,_CameraWorld;
-  float4x4 _CameraToWorld,_InverseProjection;
+  float4x4 unity_CameraToWorld,_InverseProjection;
   float _MaxSteps;
   float2 DepthUV(float2 uv)
   {
@@ -30,7 +32,7 @@ Shader "Hidden/Covenant/SolarDiffusion"
     float2 uv=DepthUV(i.uv);
     float4 ray=mul(_InverseProjection,float4(uv*2-1,1,1));
     float3 viewRay=normalize(ray.xyz/ray.w);
-    float3 dir=normalize(mul((float3x3)_CameraToWorld,viewRay));
+    float3 dir=normalize(mul((float3x3)unity_CameraToWorld,viewRay));
     float sceneDistance=EyeDepth(i.uv)/max(.05,abs(viewRay.z));
     float3 inv=1/(sign(dir+1e-7)*max(abs(dir),1e-5));
     float3 a=(_RegionOrigin-_CameraWorld)*inv;

@@ -234,6 +234,8 @@ public static class CovenantWorldAssembly
                 terrains[tx, tz].heightmapPixelError = 6;
                 terrains[tx, tz].basemapDistance = 900;
                 terrains[tx, tz].materialTemplate = TerrainMaterial();
+                // Rendering only: Built-in Standard uses layer normal maps with instancing.
+                terrains[tx, tz].drawInstanced = true;
             }
         for (int z = 0; z < TilesZ; z++)
             for (int x = 0; x < TilesX; x++)
