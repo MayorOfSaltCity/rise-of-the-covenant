@@ -18,6 +18,24 @@ public static class CovenantWorldAssembly
     const float Cell = 2, TileSize = 512, MaxHeight = 180, Sea = 18;
 
     static float[,] height;
+    static CovenantContourLayout contours;
+    static readonly List<(Vector2 a, Vector2 b, bool stairs)> footways = new List<(Vector2, Vector2, bool)>();
+    static readonly List<(Transform building, string key, Bounds bounds)> blockers = new List<(Transform,string,Bounds)>();
+    static readonly List<(Transform building, string key, Bounds bounds)> entrances = new List<(Transform, string, Bounds)>();
+    static CovenantContourLayout.Geometry support, steps;
+    static int failedRoutes, failedBuildings;
+    static bool refitting;
+    static readonly List<(Vector2 p,Vector2 dir)> crossingAnchors = new List<(Vector2,Vector2)>();
+    static void ResetLayout()
+    {
+        random = new Random(1107);
+        roads.Clear(); occupied.Clear(); river.Clear(); patches.Clear(); footways.Clear(); entrances.Clear(); blockers.Clear(); crossingAnchors.Clear();
+        support = new CovenantContourLayout.Geometry(); steps = new CovenantContourLayout.Geometry();
+        failedRoutes = failedBuildings = 0; indexedRiverCount=-1; indexedBlockerCount=-1;
+        contours = new CovenantContourLayout(Ground, Dry);
+    }
+    static bool Dry(Vector2 p) => p.x >= 2 && p.y >= 2 && p.x < TilesX*TileSize-2 && p.y < TilesZ*TileSize-2 &&
+        Ground(p) > Sea + .75f && RiverDistance(p) > 1.2f;
     static Random random;
     static Transform world, group;
     static readonly List<(Vector2 a, Vector2 b, float half, string paint)> roads = new List<(Vector2, Vector2, float, string)>();
@@ -31,10 +49,14 @@ public static class CovenantWorldAssembly
     public static void Assemble()
     {
         CovenantPrefabLibraryAudit.RequireIdle();
-        random = new Random(1107);
-        roads.Clear(); occupied.Clear(); river.Clear(); patches.Clear();
+        refitting = false;
+        worksFolder=null;
+        ResetLayout();
         LoadHeights();
 
+        var existingScene=EditorSceneManager.OpenScene(ScenePath,OpenSceneMode.Single);
+        if(existingScene.GetRootGameObjects().Any(g=>g.name==WorldName))
+            throw new InvalidOperationException("GameWorld already contains an authored world. Run Covenant > World > Refit Settlements to Landscape instead.");
         if (AssetDatabase.IsValidFolder(Root)) AssetDatabase.DeleteAsset(Root);
         Directory.CreateDirectory(Root + "/Terrain");
         AssetDatabase.Refresh();
@@ -52,7 +74,9 @@ public static class CovenantWorldAssembly
         var terrains = BuildTerrain();
         BuildWater();
         foreach (var site in sites) site();
+        ConnectEntrances();
         Bridges();
+        BuildContourWorks();
         Paint(terrains);
         CovenantSettlementDressing.GenerateForests(scene);
         Atmosphere(scene);
@@ -60,7 +84,8 @@ public static class CovenantWorldAssembly
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
         AssetDatabase.SaveAssets();
-        Debug.Log("World assembled: " + world.GetComponentsInChildren<MeshFilter>().Length + " structures.");
+        Debug.Log("World assembled: " + world.GetComponentsInChildren<MeshFilter>().Length + " structures; " +
+            failedRoutes + " unresolved routes, " + failedBuildings + " unsuitable landmark plots.");
     }
 
     // ---- Terrain ----
@@ -134,60 +159,53 @@ public static class CovenantWorldAssembly
         river.AddRange(samples);
     }
 
+    static readonly Dictionary<(int,int),List<(Vector2 p,float level,float half)>> riverBins = new Dictionary<(int,int),List<(Vector2,float,float)>>();
+    static int indexedRiverCount=-1;
     static float RiverDistance(Vector2 p)
     {
-        float best = float.MaxValue;
-        foreach (var r in river)
-            if (Mathf.Abs(r.p.x - p.x) < 120 && Mathf.Abs(r.p.y - p.y) < 120)
-                best = Mathf.Min(best, Vector2.Distance(r.p, p) - r.half);
+        if(indexedRiverCount!=river.Count)
+        {
+            riverBins.Clear();indexedRiverCount=river.Count;
+            foreach(var r in river)
+            {
+                var key=(Mathf.FloorToInt(r.p.x/64),Mathf.FloorToInt(r.p.y/64));
+                if(!riverBins.TryGetValue(key,out var list))riverBins[key]=list=new List<(Vector2,float,float)>();
+                list.Add(r);
+            }
+        }
+        float best=float.MaxValue;int ix=Mathf.FloorToInt(p.x/64),iz=Mathf.FloorToInt(p.y/64);
+        for(int z=iz-2;z<=iz+2;z++)for(int x=ix-2;x<=ix+2;x++)
+            if(riverBins.TryGetValue((x,z),out var list))foreach(var r in list)
+                best=Mathf.Min(best,Vector2.Distance(r.p,p)-r.half);
         return best;
     }
 
-    /// <summary>Picks the flattest dry ground near the wanted position and levels a building pad there.</summary>
+    // Select a settlement anchor, not a machine-graded circular platform.
     static Vector2 Site(Vector2 wanted, float radius, float search = 50)
     {
-        var best = wanted;
-        float score = float.MaxValue;
+        var best = wanted; float score = float.PositiveInfinity;
         for (float dz = -search; dz <= search; dz += 10)
-            for (float dx = -search; dx <= search; dx += 10)
-            {
-                var c = wanted + P(dx, dz);
-                float low = float.MaxValue, high = float.MinValue, penalty = 0;
-                for (int a = 0; a < 16; a++)
-                {
-                    var q = c + P(Mathf.Cos(a * Mathf.PI / 8), Mathf.Sin(a * Mathf.PI / 8)) * radius * (a % 2 == 0 ? .8f : .45f);
-                    float h = Ground(q);
-                    low = Mathf.Min(low, h); high = Mathf.Max(high, h);
-                    if (h < Sea + 1.5f) penalty += 8;
-                }
-                if (Ground(c) < Sea + 2) penalty += 100;
-                if (RiverDistance(c) < radius * .35f) penalty += 60;
-                float value = high - low + penalty + P(dx, dz).magnitude * .03f;
-                if (value < score) { score = value; best = c; }
-            }
-        Level(best, radius);
-        return best;
-    }
-
-    static void Level(Vector2 centre, float radius)
-    {
-        float sum = 0; int count = 0;
-        Each(centre, radius * .7f, (i, j, d) => { if (height[i, j] > Sea + 1) { sum += height[i, j]; count++; } });
-        float target = Mathf.Max(Sea + 3, count > 0 ? sum / count : Sea + 3);
-        Each(centre, radius * 1.7f, (i, j, d) =>
+        for (float dx = -search; dx <= search; dx += 10)
         {
-            if (height[i, j] <= Sea + .5f) return;
-            float blend = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(radius, radius * 1.7f, d));
-            var p = P(i * Cell, j * Cell);
-            blend *= Mathf.InverseLerp(4, 22, RiverDistance(p));
-            height[i, j] = Mathf.Lerp(height[i, j], target, blend);
-        });
+            var c = wanted + P(dx,dz);
+            if (!Dry(c)) continue;
+            float value = P(dx,dz).magnitude*.10f;
+            for (int a=0;a<16;a++)
+            {
+                var q=c+P(Mathf.Cos(a*Mathf.PI/8),Mathf.Sin(a*Mathf.PI/8))*radius*.7f;
+                if(!Dry(q))value+=7;
+                else value+=Mathf.Abs(Ground(q)-Ground(c))*.08f;
+            }
+            if(value<score){score=value;best=c;}
+        }
+        return best;
     }
 
     static Vector2 Coast(float x, float z, int direction)
     {
-        for (int i = 0; i < 600 && Ground(x, z) > Sea + 1; i++) x += direction * 2;
-        return P(x, z);
+        for(int i=0;i<240&&Ground(x,z)<=Sea+1&&x>4&&x<3070;i++)x-=direction*2;
+        for(int i=0;i<600&&Ground(x,z)>Sea+1&&x>4&&x<3070;i++)x+=direction*2;
+        return P(x,z);
     }
 
     static Terrain[,] BuildTerrain()
@@ -251,6 +269,20 @@ public static class CovenantWorldAssembly
                 var bounds = new Rect(tx * TileSize - 20, tz * TileSize - 20, TileSize + 40, TileSize + 40);
                 var nearRoads = roads.Where(r => Rect.MinMaxRect(Mathf.Min(r.a.x, r.b.x), Mathf.Min(r.a.y, r.b.y), Mathf.Max(r.a.x, r.b.x) + 1, Mathf.Max(r.a.y, r.b.y) + 1).Overlaps(bounds)).ToArray();
                 var nearPatches = patches.Where(q => bounds.Overlaps(new Rect(q.centre - q.half, q.half * 2))).ToArray();
+                var bins=new List<(Vector2 a,Vector2 b,float half,string paint)>[32,32];
+                foreach(var r in nearRoads)
+                {
+                    float margin=r.half+4;
+                    int x0=Mathf.Clamp(Mathf.FloorToInt((Mathf.Min(r.a.x,r.b.x)-margin-tx*TileSize)/16),0,31);
+                    int x1=Mathf.Clamp(Mathf.FloorToInt((Mathf.Max(r.a.x,r.b.x)+margin-tx*TileSize)/16),0,31);
+                    int z0=Mathf.Clamp(Mathf.FloorToInt((Mathf.Min(r.a.y,r.b.y)-margin-tz*TileSize)/16),0,31);
+                    int z1=Mathf.Clamp(Mathf.FloorToInt((Mathf.Max(r.a.y,r.b.y)+margin-tz*TileSize)/16),0,31);
+                    for(int bz=z0;bz<=z1;bz++)for(int bx=x0;bx<=x1;bx++)
+                    {
+                        if(bins[bx,bz]==null)bins[bx,bz]=new List<(Vector2,Vector2,float,string)>();
+                        bins[bx,bz].Add(r);
+                    }
+                }
                 for (int j = 0; j < AlphaRes; j++)
                     for (int i = 0; i < AlphaRes; i++)
                     {
@@ -268,7 +300,7 @@ public static class CovenantWorldAssembly
                         weight[0] = Mathf.Max(0, 1 - weight[1] - weight[2] - weight[3]);
                         void Cover(int layer, float amount)
                         {
-                            if (amount <= 0) return;
+                            if (amount <= 0 || layer < 0) return;
                             for (int k = 0; k < weight.Length; k++) weight[k] *= 1 - amount;
                             weight[layer] += amount;
                         }
@@ -276,9 +308,10 @@ public static class CovenantWorldAssembly
                         {
                             var d = p - q.centre;
                             float edge = Mathf.Min(q.half.x - Mathf.Abs(d.x), q.half.y - Mathf.Abs(d.y)) + noise * 8;
-                            Cover(names.IndexOf(q.paint), Mathf.InverseLerp(0, 4, edge));
+                            Cover(names.IndexOf(q.paint), Mathf.InverseLerp(0, 4, edge) * (q.paint == "paving" ? 1-Mathf.InverseLerp(8,17,slope) : 1));
                         }
-                        foreach (var r in nearRoads)
+                        var localRoads=bins[i/8,j/8];
+                        if(localRoads!=null)foreach (var r in localRoads)
                             Cover(names.IndexOf(r.paint), 1 - Mathf.InverseLerp(r.half, r.half + 2.5f, SegmentDistance(p, r.a, r.b) + noise * 2));
                         for (int k = 0; k < weight.Length; k++) map[j, i, k] = weight[k];
                     }
@@ -357,26 +390,57 @@ public static class CovenantWorldAssembly
         return obj;
     }
 
-    /// <summary>Places a landmark and reserves its footprint.</summary>
+    static Bounds PrefabBounds(string key) => WorldArchitecture.Prefab(key).GetComponent<MeshFilter>().sharedMesh.bounds;
+    static float SupportLimit(string key, Bounds bounds)
+    {
+        if (key == "Field") return 3.5f;
+        if (key == "CityWall" || key == "Palisade") return 3.0f;
+        // The monumental prefabs already have deep masonry bases; ordinary homes do not.
+        return Mathf.Max(bounds.size.x,bounds.size.z)>25 ? 6.5f : 3.0f;
+    }
+    static bool HasFoundation(string key) =>
+        key != "GateArch" && key != "Fort" && key != "CityWall" && key != "Palisade" &&
+        key != "Field" && key != "Graves" && key != "Well" && key != "RiverHouse" &&
+        !key.StartsWith("RiverHouse") && !key.StartsWith("Ruin") && !key.StartsWith("BurnedHouse") &&
+        key != "ShipFrame" && key != "MarketStall";
+    static bool WalkTo(string key) => key != "CityWall" && key != "Palisade" && key != "Field" &&
+        key != "Ship" && key != "Pier" && key != "Bridge" && key != "RuinWall" && key != "RuinColumns";
+    static void RegisterBuilding(GameObject obj,string key,Bounds bounds)
+    {
+        var p=P(obj.transform.position.x,obj.transform.position.z);
+        float yaw=obj.transform.eulerAngles.y;
+        if(key!="GateArch"&&key!="Ship"&&key!="Pier"&&key!="WaterMill")blockers.Add((obj.transform,key,bounds));
+        if(HasFoundation(key))contours.Foundation(support,p,yaw,bounds,obj.transform.position.y);
+        if(WalkTo(key))entrances.Add((obj.transform,key,bounds));
+    }
     static GameObject Put(string key, Vector2 at, float yaw, float reserve, string label = null, float lift = 0)
     {
-        occupied.Add((at, reserve));
-        var obj = Spawn(key, at, yaw, Ground(at) + lift);
-        if (label != null) obj.name = label;
+        var b=PrefabBounds(key);
+        bool clear(Vector2 p,float angle)=>!occupied.Any(o=>Vector2.Distance(o.centre,p)<o.radius+reserve*.78f) &&
+            (key=="GateArch"||!roads.Any(r=>SegmentDistance(p,r.a,r.b)<r.half+reserve*.65f));
+        if(!contours.Plot(at,yaw,b,Mathf.Clamp(reserve*3.2f,24,110),SupportLimit(key,b),clear,out var position,out var rotation,out float floor))
+        {
+            failedBuildings++;
+            throw new InvalidOperationException("No non-terraforming plot for canon landmark "+(label??key)+" near "+at+
+                ". The old scene must not be overwritten; review the location or use smaller architectural modules.");
+        }
+        occupied.Add((position,reserve));
+        var obj=Spawn(key,position,rotation,floor+lift);
+        if(label!=null)obj.name=label;
+        RegisterBuilding(obj,key,b);
         return obj;
     }
 
-    /// <summary>Places a repeatable building only where it fits on dry, clear, reasonably level ground.</summary>
     static bool Try(string key, Vector2 at, float yaw, float radius, float roadGap = .6f)
     {
-        float y = Ground(at);
-        if (y < Sea + 1.5f || RiverDistance(at) < radius + 3) return false;
-        foreach (var offset in new[] { P(1, 0), P(-1, 0), P(0, 1), P(0, -1) })
-            if (Mathf.Abs(Ground(at + offset * radius) - y) > 2.8f) return false;
-        if (occupied.Any(o => Vector2.Distance(o.centre, at) < o.radius + radius)) return false;
-        if (roads.Any(r => SegmentDistance(at, r.a, r.b) < r.half + radius * roadGap)) return false;
-        occupied.Add((at, radius));
-        Spawn(key, at, yaw, y);
+        var b=PrefabBounds(key);
+        bool clear(Vector2 p,float angle)=>!occupied.Any(o=>Vector2.Distance(o.centre,p)<o.radius+radius) &&
+            !roads.Any(r=>SegmentDistance(p,r.a,r.b)<r.half+radius*roadGap);
+        if(!contours.Plot(at,yaw,b,5,SupportLimit(key,b),clear,out var position,out var rotation,out float floor))return false;
+        occupied.Add((position,radius));
+        var obj=Spawn(key,position,rotation,floor);
+        if(key=="Field"){AdaptField(obj,b);blockers.Add((obj.transform,key,b));}
+        else RegisterBuilding(obj,key,b);
         return true;
     }
 
@@ -386,25 +450,126 @@ public static class CovenantWorldAssembly
         return centre + P(Mathf.Cos(a), -Mathf.Sin(a)) * right + P(Mathf.Sin(a), Mathf.Cos(a)) * forward;
     }
 
-    static void Road(string paint, float half, params Vector2[] points)
+    static Vector2 NearestDry(Vector2 p,Vector2 toward)
     {
-        for (int s = 0; s + 1 < points.Length; s++) roads.Add((points[s], points[s + 1], half, paint));
+        if(Dry(p))return p;
+        for(float d=2;d<=24;d+=2)
+        {
+            var q=p+(toward-p).normalized*d;
+            if(Dry(q))return q;
+        }
+        return p;
     }
 
-    /// <summary>Lines both sides of a street with buildings that face it.</summary>
+    static List<Vector2> Route(Vector2 a,Vector2 b,float half,string paint,bool foot,Func<Vector2,bool> open=null)
+    {
+        a=NearestDry(a,b); b=NearestDry(b,a);
+        if(refitting&&entrances.Count>0&&open==null)
+        {
+            open=p=>!OnBuilding(p,null);
+            Vector2 OpenEnd(Vector2 p)
+            {
+                if(Dry(p)&&open(p))return p;
+                for(float r=2;r<=35;r+=2)for(int i=0;i<16;i++)
+                {
+                    var q=p+P(Mathf.Cos(i*Mathf.PI/8),Mathf.Sin(i*Mathf.PI/8))*r;
+                    if(Dry(q)&&open(q))return q;
+                }
+                return p;
+            }
+            a=OpenEnd(a);b=OpenEnd(b);
+        }
+        var path=contours.Route(a,b,foot,open);
+        if(path==null&&!foot)
+        {
+            path=contours.Route(a,b,true,open);
+            if(path!=null){foot=true;half=1.1f;Debug.LogWarning($"Cart route replaced by pedestrian route from {a} to {b}");}
+        }
+        if(path==null){failedRoutes++;Debug.LogWarning($"No legal {(foot?"footpath":"cart road")} from {a} to {b}");return null;}
+        for(int i=1;i<path.Count;i++)
+        {
+            if(!foot){roads.Add((path[i-1],path[i],half,paint));continue;}
+            footways.Add((path[i-1],path[i],true));
+            int n=Mathf.Max(1,Mathf.CeilToInt(Vector2.Distance(path[i-1],path[i])/4f));
+            for(int j=0;j<n;j++)
+            {
+                var p=Vector2.Lerp(path[i-1],path[i],j/(float)n);
+                var q=Vector2.Lerp(path[i-1],path[i],(j+1)/(float)n);
+                float grade=Mathf.Abs(Ground(p)-Ground(q))/Mathf.Max(.01f,Vector2.Distance(p,q));
+                roads.Add((p,q,grade>CovenantContourLayout.StairGrade?Mathf.Min(half,1.1f):half,paint));
+            }
+        }
+        return path;
+    }
+
+    static void Road(string paint, float half, params Vector2[] points)
+    {
+        bool foot=paint=="paving"||half<=1.4f;
+        for(int s=0;s+1<points.Length;s++)
+        {
+            var a=points[s];var b=points[s+1];var d=b-a;
+            if(!foot)
+            {
+                // Preserve only designated river crossings. Routes on either side still obey cart grades.
+                var crossings=new List<(float t,Vector2 at)>();
+                for(int i=1;i<river.Count;i++)
+                {
+                    var e=river[i].p-river[i-1].p;var f=river[i-1].p-a;
+                    float cross=d.x*e.y-d.y*e.x;
+                    if(Mathf.Abs(cross)<.001f||e.magnitude>20)continue;
+                    float t=(f.x*e.y-f.y*e.x)/cross,u=(f.x*d.y-f.y*d.x)/cross;
+                    if(t>0&&t<1&&u>=0&&u<=1&&!crossings.Any(c=>Vector2.Distance(c.at,a+d*t)<40))crossings.Add((t,a+d*t));
+                }
+                var cursor=a;
+                foreach(var cross in crossings.OrderBy(c=>c.t))
+                {
+                    var mid=cross.at;var dir=d.normalized;
+                    if(refitting&&crossingAnchors.Count>0)
+                    {
+                        var existing=crossingAnchors.OrderBy(p=>Vector2.Distance(p.p,mid)).First();
+                        if(Vector2.Distance(mid,existing.p)>200)
+                        {
+                            Debug.LogWarning("No existing engineered crossing near "+mid+"; routing on dry ground only.");
+                            continue;
+                        }
+                        mid=existing.p;
+                        dir=Vector2.Dot(existing.dir,dir)>=0?existing.dir:-existing.dir;
+                    }
+                    else if(refitting)
+                    {
+                        continue; // Do not paint a fictional bridge when refitting an existing scene.
+                    }
+                    float l=2,r=2;
+                    while(l<60&&!Dry(mid-dir*l))l+=2;
+                    while(r<60&&!Dry(mid+dir*r))r+=2;
+                    if(l>=60||r>=60)continue;
+                    var before=mid-dir*(l+4);var after=mid+dir*(r+4);
+                    Route(cursor,before,half,paint,false);
+                    roads.Add((before,after,half,paint)); // Bridge deck, not a road excavated through the channel.
+                    cursor=after;
+                }
+                Route(cursor,b,half,paint,false);
+            }
+            else Route(a,b,half,paint,true);
+        }
+    }
+
     static void Street(Vector2 a, Vector2 b, float half, string paint, string prefix, int variants, float radius)
     {
-        Road(paint, half, a, b);
-        var along = (b - a).normalized;
-        var side = Vector2.Perpendicular(along);
-        float length = Vector2.Distance(a, b);
-        foreach (int sign in new[] { -1, 1 })
-            for (float t = radius; t < length; t += 3)
-            {
-                var at = a + along * t + side * (sign * (half + radius + .8f));
-                var face = -side * sign;
-                Try(prefix + random.Next(variants), at, Mathf.Atan2(face.x, face.y) * Mathf.Rad2Deg, radius);
-            }
+        var path=Route(a,b,half,paint,true);
+        if(path==null)return;
+        for(int i=1;i<path.Count;i++)
+        {
+            var along=(path[i]-path[i-1]).normalized;var side=Vector2.Perpendicular(along);
+            float length=Vector2.Distance(path[i-1],path[i]);
+            foreach(int sign in new[]{-1,1})
+                for(float t=radius;t<length;t+=Mathf.Max(4,radius))
+                {
+                    var at=path[i-1]+along*t+side*(sign*(half+radius+.8f));
+                    var face=-side*sign;
+                    Try(prefix+random.Next(variants),at,Mathf.Atan2(face.x,face.y)*Mathf.Rad2Deg,radius);
+                }
+        }
     }
 
     static void Scatter(string prefix, int variants, Vector2 centre, float inner, float outer, int count, float radius)
@@ -425,7 +590,7 @@ public static class CovenantWorldAssembly
             float a = (float)random.NextDouble() * Mathf.PI * 2, d = Mathf.Lerp(inner, outer, (float)random.NextDouble());
             var at = centre + P(Mathf.Cos(a), Mathf.Sin(a)) * d;
             if (!Try("Field", at, 0, 11.5f)) continue;
-            patches.Add((at, P(13, 11), "soil"));
+
             placed++;
         }
     }
@@ -439,7 +604,9 @@ public static class CovenantWorldAssembly
             var at = centre + P(Mathf.Sin(a), Mathf.Cos(a)) * radius;
             if (Ground(at) < Sea + 1.5f || RiverDistance(at) < 8) continue;
             if (roads.Any(r => SegmentDistance(at, r.a, r.b) < r.half + 6)) continue;
-            Spawn(key, at, a * Mathf.Rad2Deg, Ground(at));
+            var bounds=PrefabBounds(key);
+            if(contours.Footprint(at,a*Mathf.Rad2Deg,bounds,out float low,out float high)&&high-low<=SupportLimit(key,bounds))
+                RegisterBuilding(Spawn(key,at,a*Mathf.Rad2Deg,high+.02f),key,bounds);
         }
     }
 
@@ -454,7 +621,7 @@ public static class CovenantWorldAssembly
         build();
     };
 
-    // Every pad is levelled here, before terrain is baked; the returned actions place the buildings.
+    // Select canon anchors without altering the terrain; returned actions adapt individual plots.
     static List<Action> Settlements()
     {
         const string Ember = "C01 Ember hearth-clans", Rivers = "C02 River covenant", Strait = "C03 Strait confederacy",
@@ -478,15 +645,13 @@ public static class CovenantWorldAssembly
         for (float z = 1250; z <= 1450; z += 8)
             for (float x = 2550; x <= 2750; x += 8)
                 if (Ground(x, z) > Ground(summit)) summit = P(x, z);
-        Level(summit, 26);
+
         var court = Site(P(2480, 660), 55, 35);
         var cliffs = Site(P(2850, 620), 35, 35);
 
         Vector2 Harbour(float x, float z, int seaward, float radius)
         {
-            var shore = Coast(x, z, seaward);
-            Level(shore - P(seaward * (radius * .8f + 8), 0), radius * .8f);
-            return shore;
+            return Coast(x, z, seaward);
         }
         var westPort = Harbour(1650, 880, 1, 75);
         var fishing = Harbour(1550, 430, 1, 45);
@@ -518,7 +683,7 @@ public static class CovenantWorldAssembly
 
         actions.Add(Named(Ember, "Hearthspire (Ember city)", () =>
         {
-            patches.Add((city, P(38, 34), "paving"));
+            patches.Add((city, P(8, 6), "paving"));
             Road("paving", 6.5f, cityGate, city + P(0, 88));
             Road("paving", 4.5f, city + P(-140, 0), city + P(140, 0));
             Put("EmberTemple", city + P(0, 114), 180, 25, "Temple of the First Flame");
@@ -587,7 +752,7 @@ public static class CovenantWorldAssembly
 
         actions.Add(Named(Rivers, "Confluence council town", () =>
         {
-            patches.Add((council, P(24, 20), "paving"));
+            patches.Add((council, P(8, 6), "paving"));
             Put("CouncilHall", council + P(4, 34), 180, 13, "Water council hall");
             Put("HealingHouse", council + P(44, 20), 270, 10, "Healing house");
             Put("Archive", council + P(48, -30), 270, 13, "Council archive");
@@ -621,7 +786,7 @@ public static class CovenantWorldAssembly
 
         actions.Add(Named(Rivers, "Estuary market", () =>
         {
-            patches.Add((estuary, P(22, 18), "paving"));
+            patches.Add((estuary, P(8, 6), "paving"));
             for (int i = 0; i < 12; i++) Try("MarketStall" + i % 4, estuary + P(-15 + i % 4 * 10, -10 + i / 4 * 10), i < 6 ? 0 : 180, 2.8f);
             Put("HealingHouse", estuary + P(0, 34), 180, 10, "Water stewards' house");
             Scatter("RiverHouse", 4, estuary, 26, 65, 14, 6);
@@ -653,7 +818,7 @@ public static class CovenantWorldAssembly
                     Put("Warehouse", centre + P(seaward * 30, -20), yaw, 10, "Warehouse");
                     var yard = Coast(centre.x, shore.y + 66, seaward) - P(seaward * 14, 0);
                     Put("ShipFrame", yard, yaw, 11, "Shipyard");
-                    patches.Add((centre, P(20, 18), "paving"));
+                    patches.Add((centre, P(8, 6), "paving"));
                     for (int i = 0; i < 6; i++) Try("MarketStall" + i % 4, centre + P(-12 + i % 3 * 12, i < 3 ? -8 : 8), i < 3 ? 0 : 180, 3);
                     Street(centre + P(0, -62), centre + P(0, -16), 3.5f, "paving", "PortHouse", 6, 5);
                     Scatter("PortHouse", 6, centre, 18, 85, 42, 5);
@@ -679,7 +844,7 @@ public static class CovenantWorldAssembly
 
         actions.Add(Named(Highland, "Celestial capital", () =>
         {
-            patches.Add((capital, P(46, 46), "paving"));
+            patches.Add((capital, P(8, 6), "paving"));
             Road("paving", 8, capital + P(0, -135), capital + P(0, 36));
             Road("paving", 5, capital + P(-135, 0), capital + P(135, 0));
             Put("Palace", capital + P(0, 78), 180, 40, "Celestial palace");
@@ -698,7 +863,7 @@ public static class CovenantWorldAssembly
             Scatter("Manor", 4, capital, 70, 135, 24, 7);
             Ring("CityWall", capital, 148, 10);
             foreach (var x in new[] { -1, 1 })
-                foreach (var z in new[] { -1, 1 }) Spawn("WatchTower", capital + P(x, z) * 104.6f, 0, Ground(capital + P(x, z) * 104.6f));
+                foreach (var z in new[] { -1, 1 }) Put("WatchTower", capital + P(x, z) * 104.6f, 0, 7);
         }));
 
         actions.Add(Named(Highland, "Summit observatory", () => Put("Observatory", summit, 180, 15, "Celestial observatory")));
@@ -717,7 +882,7 @@ public static class CovenantWorldAssembly
 
         actions.Add(Named(Free, "Free Hearth crossroads", () =>
         {
-            patches.Add((crossroads, P(30, 28), "paving"));
+            patches.Add((crossroads, P(8, 6), "paving"));
             Put("AssemblyHall", crossroads + P(-4, 36), 180, 14, "Assembly hall");
             Put("Library", crossroads + P(-40, 10), 90, 13, "Common library");
             Put("Court", crossroads + P(42, 28), 225, 15, "Tribunal");
@@ -752,6 +917,362 @@ public static class CovenantWorldAssembly
             Scatter("RuinColumns", 0, ruins, 45, 85, 4, 12);
         }));
         return actions;
+    }
+
+    // ---- Terrain-following access and foundations ----
+
+    static string worksFolder;
+    static void StartWorks()
+    {
+        worksFolder="Assets/World/ContourWorks/"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmssfff");
+        Directory.CreateDirectory(worksFolder);AssetDatabase.Refresh();
+    }
+    static Material ExistingMaterial(string key) =>
+        AssetDatabase.LoadAssetAtPath<Material>(Root+"/Materials/"+key+".mat") ??
+        throw new InvalidOperationException("Missing generated world material "+key);
+    static void GeometryObject(Transform parent,string name,CovenantContourLayout.Geometry geometry,string material,bool collision)
+    {
+        if(geometry.Faces==0)return;
+        var mesh=geometry.Mesh(name);AssetDatabase.CreateAsset(mesh,AssetDatabase.GenerateUniqueAssetPath(worksFolder+"/"+name+".asset"));
+        var obj=new GameObject(name);obj.transform.SetParent(parent,false);
+        obj.AddComponent<MeshFilter>().sharedMesh=mesh;obj.AddComponent<MeshRenderer>().sharedMaterial=ExistingMaterial(material);
+        if(collision)obj.AddComponent<MeshCollider>().sharedMesh=mesh;
+    }
+    static void BuildContourWorks()
+    {
+        if(string.IsNullOrEmpty(worksFolder))StartWorks();
+        var old=world.Find("Contour settlement works");
+        if(old!=null)UnityEngine.Object.DestroyImmediate(old.gameObject);
+        var works=new GameObject("Contour settlement works").transform;works.SetParent(world,false);
+        foreach(var chunk in support.Chunks())GeometryObject(works,$"Foundation_{chunk.Key.Item1}_{chunk.Key.Item2}",chunk.Value,"ashlar",true);
+        // Every steep, walkable route interval is assessed individually. No sculpted staircase
+        // in the TerrainData, and no stairs on a designated cart road.
+        var unique=new HashSet<string>();
+        int flights=0, unsuitable=0;
+        foreach(var edge in footways)
+        {
+            int n=Mathf.Max(1,Mathf.CeilToInt(Vector2.Distance(edge.a,edge.b)/4f));
+            for(int i=0;i<n;i++)
+            {
+                var a=Vector2.Lerp(edge.a,edge.b,i/(float)n);var b=Vector2.Lerp(edge.a,edge.b,(i+1)/(float)n);
+                float l=Vector2.Distance(a,b),ha=Ground(a)+.12f,hb=Ground(b)+.12f;
+                if(l<.3f||Mathf.Abs(ha-hb)/l<CovenantContourLayout.StairGrade)continue;
+                string key=$"{Mathf.RoundToInt((a.x+b.x)*2)}:{Mathf.RoundToInt((a.y+b.y)*2)}";
+                if(!unique.Add(key))continue;
+                if(contours.Flight(steps,a,b,ha,hb,1.8f)||contours.Flight(steps,a,b,ha,hb,1.1f))flights++;
+                else unsuitable++;
+            }
+        }
+        foreach(var chunk in steps.Chunks())GeometryObject(works,$"Stone_stairs_{chunk.Key.Item1}_{chunk.Key.Item2}",chunk.Value,"ashlar",true);
+        Debug.Log($"COVENANT_CONTOUR_WORKS: {flights} stair flights; {unsuitable} irregular intervals left as natural footpaths; {failedRoutes} unresolved routes");
+        worksFolder=null;
+    }
+
+    static int indexedBlockerCount=-1;
+    static readonly Dictionary<(int,int),List<(Transform building,string key,Bounds bounds)>> blockerBins =
+        new Dictionary<(int,int),List<(Transform,string,Bounds)>>();
+    static bool OnBuilding(Vector2 point,Transform ignore)
+    {
+        if(indexedBlockerCount!=blockers.Count)
+        {
+            indexedBlockerCount=blockers.Count;blockerBins.Clear();
+            foreach(var b in blockers)
+            {
+                float r=Mathf.Max(b.bounds.size.x,b.bounds.size.z)+3;
+                var pos=b.building.position;
+                for(int z=Mathf.FloorToInt((pos.z-r)/32);z<=Mathf.FloorToInt((pos.z+r)/32);z++)
+                for(int x=Mathf.FloorToInt((pos.x-r)/32);x<=Mathf.FloorToInt((pos.x+r)/32);x++)
+                {
+                    var key=(x,z);
+                    if(!blockerBins.TryGetValue(key,out var list))blockerBins[key]=list=new List<(Transform,string,Bounds)>();
+                    list.Add(b);
+                }
+            }
+        }
+        if(!blockerBins.TryGetValue((Mathf.FloorToInt(point.x/32),Mathf.FloorToInt(point.y/32)),out var near))return false;
+        foreach(var e in near)
+        {
+            if(e.building==ignore)continue;
+            var p=P(e.building.position.x,e.building.position.z);
+            float reach=Mathf.Max(e.bounds.size.x,e.bounds.size.z)+3;if((point-p).sqrMagnitude>reach*reach)continue;
+            var local=CovenantContourLayout.Rotate(point-p,-e.building.eulerAngles.y)-CovenantContourLayout.Centre(e.bounds);
+            var half=CovenantContourLayout.Half(e.bounds);
+            if(Mathf.Abs(local.x)<half.x+.7f&&Mathf.Abs(local.y)<half.y+.7f)return true;
+        }
+        return false;
+    }
+
+    static void ConnectEntrances()
+    {
+        // Local town spines follow the contours between the actual front doors. A town
+        // without a cross-country road still has a local pedestrian network.
+        foreach(var town in entrances.GroupBy(e=>e.building.parent))
+        {
+            var nodes=town.Select(e=>Turn(P(e.building.position.x,e.building.position.z),e.building.eulerAngles.y,
+                e.bounds.center.x,e.bounds.max.z+1.3f)).Where(p=>Dry(p)&&!OnBuilding(p,null)).ToList();
+            if(nodes.Count<2)continue;
+            var centre=P(nodes.Average(p=>p.x),nodes.Average(p=>p.y));
+            var connected=new List<Vector2>{nodes.OrderBy(p=>Vector2.Distance(p,centre)).First()};
+            nodes.Remove(connected[0]);
+            while(nodes.Count>0)
+            {
+                var next=nodes.OrderBy(p=>connected.Min(q=>Vector2.Distance(p,q))).First();
+                nodes.Remove(next);
+                foreach(var near in connected.OrderBy(p=>Vector2.Distance(p,next)).Take(3))
+                {
+                    if(Vector2.Distance(near,next)>65)break;
+                    var path=contours.Route(near,next,true,p=>!OnBuilding(p,null));
+                    if(path==null)continue;
+                    for(int i=1;i<path.Count;i++){roads.Add((path[i-1],path[i],1.15f,"dirt"));footways.Add((path[i-1],path[i],true));}
+                    break;
+                }
+                connected.Add(next);
+            }
+        }
+        // Each building retained by the simulation gets a pedestrian approach, not a new
+        // square plaza. Try an existing street first, then another nearby routed street.
+        foreach(var e in entrances)
+        {
+            var t=e.building;var bounds=e.bounds;
+            var front=Turn(P(t.position.x,t.position.z),t.eulerAngles.y,bounds.center.x,bounds.max.z+1.0f);
+            var forward=CovenantContourLayout.Rotate(P(0,1),t.eulerAngles.y);
+            var start=front;
+            float entrance=t.position.y+.05f;
+            // Approach stairs are attached to the individual plot, never to the whole hillside.
+            float rise=entrance-Ground(front);
+            if(rise>.19f)
+            {
+                foreach(float length in new[]{Mathf.Max(1.2f,rise/.42f),Mathf.Max(2,rise/.32f),Mathf.Max(3,rise/.25f)})
+                {
+                    var toe=front+forward*length;
+                    if(!Dry(toe)||OnBuilding(toe,t))continue;
+                    if(contours.Flight(steps,toe,front,Ground(toe)+.08f,entrance,1.4f)){start=toe;break;}
+                }
+            }
+            var nearby=roads.Select(r=>
+            {
+                var d=r.b-r.a;return r.a+d*Mathf.Clamp01(Vector2.Dot(start-r.a,d)/Mathf.Max(.001f,d.sqrMagnitude));
+            }).OrderBy(q=>(q-start).sqrMagnitude).Take(12).ToArray();
+            bool connected=false;
+            foreach(var q in nearby)
+            {
+                if(Vector2.Distance(start,q)>125)break;
+                if(Vector2.Distance(start,q)<1.2f){connected=true;break;}
+                bool Open(Vector2 p)=>!OnBuilding(p,t);
+                var path=contours.Route(start,q,true,Open);
+                if(path==null)continue;
+                for(int i=1;i<path.Count;i++){roads.Add((path[i-1],path[i],.85f,"dirt"));footways.Add((path[i-1],path[i],true));}
+                connected=true;break;
+            }
+            if(!connected){failedRoutes++;Debug.LogWarning("Unresolved terrain approach: "+t.parent.name+"/"+t.name);}
+        }
+    }
+
+    static void AdaptField(GameObject obj,Bounds bounds)
+    {
+        // Crop rows conform to the actual hillside rather than a horizontal rectangular slab.
+        // The original field GameObject remains the workplace used by the economy.
+        if(string.IsNullOrEmpty(worksFolder))StartWorks();
+        var t=obj.transform;var centre=P(t.position.x,t.position.z);float yaw=t.eulerAngles.y;
+        var geometry=new CovenantContourLayout.Geometry();
+        for(float x=-bounds.extents.x+.5f;x<bounds.extents.x-.5f;x+=1.4f)
+        for(float z=-bounds.extents.z;z<bounds.extents.z;z+=.8f)
+        {
+            Vector3 Point(float dx,float dz)
+            {
+                var p=centre+CovenantContourLayout.Rotate(P(bounds.center.x+x+dx,bounds.center.z+z+dz),yaw);
+                return t.InverseTransformPoint(new Vector3(p.x,Ground(p)+.11f,p.y));
+            }
+            geometry.Quad(Point(-.38f,0),Point(-.38f,.8f),Point(.38f,.8f),Point(.38f,0));
+        }
+        var mesh=geometry.Mesh("Contour crop rows");
+        AssetDatabase.CreateAsset(mesh,AssetDatabase.GenerateUniqueAssetPath(worksFolder+"/Crop rows.asset"));
+        obj.GetComponent<MeshFilter>().sharedMesh=mesh;
+        obj.GetComponent<MeshRenderer>().sharedMaterials=new[]{ExistingMaterial("crops")};
+        var collider=obj.GetComponent<MeshCollider>();if(collider!=null)collider.enabled=false;
+        var lod=obj.GetComponent<LODGroup>();if(lod!=null)lod.RecalculateBounds();
+        patches.Add((centre,P(bounds.extents.x,bounds.extents.z),"soil"));
+    }
+
+    // ---- Existing scene: keep its identities, replace its flat-earth construction ----
+
+    [MenuItem("Covenant/World/Refit Settlements to Landscape")]
+    public static void RefitSettlements()
+    {
+        CovenantPrefabLibraryAudit.RequireIdle();
+        if(!Application.isBatchMode&&!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
+        var scene=EditorSceneManager.OpenScene(ScenePath,OpenSceneMode.Single);
+        world=scene.GetRootGameObjects().Single(g=>g.name==WorldName).transform;
+        refitting=true;ResetLayout();LoadHeights();worksFolder=null;
+        var terrains=new Terrain[TilesX,TilesZ];var oldHeight=new float[GridW,GridH];
+        foreach(var terrain in world.Find("Terrain").GetComponentsInChildren<Terrain>(true))
+        {
+            int x=Mathf.RoundToInt(terrain.transform.position.x/TileSize),z=Mathf.RoundToInt(terrain.transform.position.z/TileSize);
+            if(x<0||x>=TilesX||z<0||z>=TilesZ||terrains[x,z]!=null||terrain.terrainData.heightmapResolution!=TileRes||
+                (terrain.terrainData.size-new Vector3(TileSize,MaxHeight,TileSize)).sqrMagnitude>.01f)
+                throw new InvalidOperationException("Unexpected terrain layout: "+terrain.name);
+            if(terrain.terrainData.alphamapResolution!=AlphaRes||
+                !terrain.terrainData.terrainLayers.Select(l=>l.name).SequenceEqual(new[]{"grass","sand","rock","ash","soil","dirt","paving"}))
+                throw new InvalidOperationException("Unexpected terrain paint layout: "+terrain.name);
+            terrains[x,z]=terrain;var h=terrain.terrainData.GetHeights(0,0,TileRes,TileRes);
+            for(int j=0;j<TileRes;j++)for(int i=0;i<TileRes;i++)oldHeight[x*256+i,z*256+j]=h[j,i]*MaxHeight;
+        }
+        if(terrains.Cast<Terrain>().Any(t=>t==null))throw new InvalidOperationException("Missing terrain tiles");
+        // Preserve the actual existing water surface and small channel/bank corridor, not the
+        // city pads, the obsolete roads or the broad old river valley.
+        var channel=world.Find("River");
+        if(channel==null||channel.GetComponent<MeshFilter>()==null)throw new InvalidOperationException("Missing river surface");
+        var vertices=channel.GetComponent<MeshFilter>().sharedMesh.vertices;var retain=new float[GridW,GridH];
+        for(int i=0;i+1<vertices.Length;i+=2)
+        {
+            Vector3 a=channel.TransformPoint(vertices[i]),b=channel.TransformPoint(vertices[i+1]),m=(a+b)*.5f;
+            var p=P(m.x,m.z);float half=Vector2.Distance(P(a.x,a.z),P(b.x,b.z))/2;
+            river.Add((p,m.y-.05f,half));
+            Each(p,half+18,(x,z,d)=>retain[x,z]=Mathf.Max(retain[x,z],1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(half+3,half+18,d))));
+        }
+        var crossings=world.Find("River crossings");
+        if(crossings!=null)foreach(Transform bridge in crossings)
+        {
+            var p=P(bridge.position.x,bridge.position.z);
+            crossingAnchors.Add((p,P(bridge.forward.x,bridge.forward.z).normalized));
+            Each(p,25,(x,z,d)=>retain[x,z]=Mathf.Max(retain[x,z],1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(17,25,d))));
+        }
+        for(int z=0;z<GridH;z++)for(int x=0;x<GridW;x++)height[x,z]=Mathf.Lerp(height[x,z],oldHeight[x,z],retain[x,z]);
+
+        var towns=world.Cast<Transform>().Where(r=>r.name.StartsWith("C0",StringComparison.Ordinal)).SelectMany(r=>r.Cast<Transform>()).ToArray();
+        if(towns.Length<20)throw new InvalidOperationException("Existing settlement hierarchy missing");
+        var buildings=new List<(Transform obj,string key,Bounds bounds)>();
+        foreach(var town in towns)foreach(Transform child in town)
+        {
+            var source=PrefabUtility.GetCorrespondingObjectFromSource(child.gameObject);
+            var mesh=source!=null?source.GetComponent<MeshFilter>():child.GetComponent<MeshFilter>();
+            if(mesh==null||mesh.sharedMesh==null)continue;
+            var path=AssetDatabase.GetAssetPath(mesh.sharedMesh);
+            if(!path.StartsWith(Root+"/Buildings/",StringComparison.Ordinal))continue;
+            buildings.Add((child,Path.GetFileNameWithoutExtension(path),mesh.sharedMesh.bounds));
+        }
+        if(buildings.Count<100)throw new InvalidOperationException("Existing authored building inventory incomplete");
+        // Retain the authored trade connections after fitting; do not execute the settlement-spawning actions.
+        var placement=new List<(Transform obj,string key,Bounds bounds,Vector3 position,float yaw,float reserve)>();
+        var fixedWater=new HashSet<string>{"Ship","Pier","WaterMill","Bridge"};
+        foreach(var b in buildings.Where(b=>fixedWater.Contains(b.key)&&b.key!="Ship"))
+        {
+            var q=P(b.obj.position.x,b.obj.position.z);
+            Each(q,12,(ix,iz,d)=>height[ix,iz]=Mathf.Lerp(height[ix,iz],oldHeight[ix,iz],1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(4,12,d))));
+        }
+        foreach(var b in buildings.OrderByDescending(b=>b.bounds.size.x*b.bounds.size.z))
+        {
+            var p=P(b.obj.position.x,b.obj.position.z);float yaw=b.obj.eulerAngles.y;
+            float reserve=Mathf.Max(1,Mathf.Max(b.bounds.extents.x,b.bounds.extents.z)*.83f);
+            if(fixedWater.Contains(b.key))continue;
+            bool wall=b.key=="CityWall"||b.key=="Palisade";
+            float search=wall?34:Mathf.Clamp(reserve*3.4f,38,112);
+            // Separate plot collision from the road network: the latter is routed around built
+            // structures in the approach pass. Never discard a building to make a route fit.
+            bool Clear(Vector2 at,float angle)=>wall||!placement.Any(o=>o.obj.parent==b.obj.parent&&o.key!="CityWall"&&o.key!="Palisade"&&
+                Vector2.Distance(P(o.position.x,o.position.z),at)<(o.reserve+reserve)*.78f);
+            Vector2 at;float rotation,floor;
+            if(wall&&contours.Footprint(p,yaw,b.bounds,out float lower,out float upper)&&upper-lower<=5f)
+            {at=p;rotation=yaw;floor=upper+.03f;}
+            else if(!contours.Plot(p,yaw,b.bounds,search,SupportLimit(b.key,b.bounds),Clear,out at,out rotation,out floor))
+                throw new InvalidOperationException("Refit stopped before touching GameWorld: no feasible local plot for "+b.obj.parent.name+"/"+b.obj.name+".");
+            placement.Add((b.obj,b.key,b.bounds,new Vector3(at.x,floor,at.y),rotation,reserve));
+        }
+
+        // No asset or scene mutation has occurred before the plot preflight finishes.
+        string backup=Path.Combine("Logs","ContourSettlementRefit",DateTime.UtcNow.ToString("yyyyMMdd-HHmmssfff"));
+        Directory.CreateDirectory(backup);
+        AssetDatabase.SaveAssets();
+        File.Copy(ScenePath,Path.Combine(backup,"GameWorld.before.unity"));
+        foreach(var t in terrains)
+            File.Copy(AssetDatabase.GetAssetPath(t.terrainData),Path.Combine(backup,Path.GetFileName(AssetDatabase.GetAssetPath(t.terrainData))));
+        try
+        {
+            StartWorks();
+            foreach(var b in placement)
+            {
+                b.obj.SetPositionAndRotation(b.position,Quaternion.Euler(0,b.yaw,0));
+                if(b.key=="Field"){AdaptField(b.obj.gameObject,b.bounds);blockers.Add((b.obj,b.key,b.bounds));}
+                else RegisterBuilding(b.obj.gameObject,b.key,b.bounds);
+                if(b.key.StartsWith("BurnedHouse"))patches.Add((P(b.position.x,b.position.z),P(7,7),"ash"));
+            }
+            // Recompute local approaches from the actual relocated buildings. Keep each town's
+            // existing population hierarchy, prefab instances, quest names and object IDs.
+            roads.Clear();footways.Clear();failedRoutes=0;Settlements(); // re-route trade around the actual fitted structures.
+            ConnectEntrances();BuildContourWorks();
+            for(int z=0;z<TilesZ;z++)for(int x=0;x<TilesX;x++)
+            {
+                var terrain=terrains[x,z];var data=terrain.terrainData;var samples=new float[TileRes,TileRes];
+                for(int j=0;j<TileRes;j++)for(int i=0;i<TileRes;i++)samples[j,i]=height[x*256+i,z*256+j]/MaxHeight;
+                data.SetHeights(0,0,samples);terrain.Flush();EditorUtility.SetDirty(data);
+            }
+            Paint(terrains);
+            // The dressing pass can regenerate these props later; resnap the existing ones so
+            // that they do not hover at the old platform elevation.
+            foreach(var town in towns)
+            {
+                var dressing=town.Find("Settlement dressing (generated)");
+                if(dressing==null)continue;
+                foreach(Transform prop in dressing)
+                {
+                    var p=prop.position;var q=P(p.x,p.z);
+                    if(!Dry(q)||OnBuilding(q,null)){prop.gameObject.SetActive(false);continue;}
+                    prop.position=new Vector3(p.x,Ground(q),p.z);
+                }
+            }
+            foreach(var root in scene.GetRootGameObjects().Where(g=>g.name=="Trivium People"||g.CompareTag("Player")))
+            {
+                var actors=root.GetComponentsInChildren<CharacterController>(true).Select(c=>c.transform)
+                    .Concat(root.GetComponentsInChildren<UnityEngine.AI.NavMeshAgent>(true).Select(a=>a.transform)).Distinct();
+                foreach(var actor in actors)
+                {
+                    var p=actor.position;var q=P(p.x,p.z);
+                    if(!Dry(q)||OnBuilding(q,null))
+                    {
+                        bool found=false;
+                        for(float r=2;r<=28&&!found;r+=2)for(int i=0;i<16;i++)
+                        {
+                            var candidate=q+P(Mathf.Cos(i*Mathf.PI/8),Mathf.Sin(i*Mathf.PI/8))*r;
+                            if(!Dry(candidate)||OnBuilding(candidate,null))continue;
+                            q=candidate;found=true;break;
+                        }
+                        if(!found){Debug.LogWarning("Unable to safely resnap spawn "+actor.name);continue;}
+                    }
+                    actor.position=new Vector3(q.x,Ground(q)+.12f,q.y);
+                }
+            }
+            Physics.SyncTransforms();
+            CovenantSettlementDressing.GenerateForests(scene);
+            EditorSceneManager.MarkSceneDirty(scene);
+            if(!EditorSceneManager.SaveScene(scene))throw new InvalidOperationException("Unable to save refit scene");
+            AssetDatabase.SaveAssets();
+            Debug.Log($"COVENANT_SETTLEMENT_CONTOURS_APPLIED: {placement.Count} existing structures fitted, {failedRoutes} unresolved route intervals. Backup: {backup}");
+        }
+        catch
+        {
+            Debug.LogError("Refit did not complete. Close Unity and restore GameWorld.before.unity and TerrainData files from "+backup);
+            throw;
+        }
+        finally {refitting=false;}
+    }
+
+    [MenuItem("Covenant/World/Verify Contour Planner")]
+    public static void VerifyContourPlanner()
+    {
+        // A ridge where a straight path is too steep, but an alternative contour exists.
+        float GroundTest(Vector2 p)=>30+Mathf.Max(0,12-Mathf.Abs(p.x-50)*1.2f)*Mathf.Clamp01((35-p.y)/15);
+        var test=new CovenantContourLayout(GroundTest,p=>p.x>=0&&p.y>=0&&p.x<100&&p.y<100);
+        var a=P(15,15);var b=P(85,15);var route=test.Route(a,b,false);
+        if(route==null||route.Count<3||!route.Zip(route.Skip(1),(x,y)=>test.Edge(x,y,CovenantContourLayout.CartGrade)).All(ok=>ok))
+            throw new InvalidOperationException("Contour cart route regression");
+        var water=new CovenantContourLayout(p=>30,p=>p.x<45||p.x>55);
+        if(water.Route(a,b,false)!=null)throw new InvalidOperationException("Route crossed water");
+        var ramp=new CovenantContourLayout(p=>30+p.x*.3f,p=>true);var geo=new CovenantContourLayout.Geometry();
+        if(!ramp.Flight(geo,P(10,10),P(14,10),33.12f,34.32f,1.2f)||geo.Faces<12)
+            throw new InvalidOperationException("Physical stair generation regression");
+        if(ramp.Flight(new CovenantContourLayout.Geometry(),P(10,10),P(11,10),33,36,1.2f))
+            throw new InvalidOperationException("Unsafe stair accepted");
+        Debug.Log("COVENANT_CONTOUR_PLANNER_VERIFIED");
     }
 
     // ---- Presentation ----
@@ -838,3 +1359,4 @@ public static class CovenantWorldAssembly
         UnityEngine.Object.DestroyImmediate(image);
     }
 }
+
