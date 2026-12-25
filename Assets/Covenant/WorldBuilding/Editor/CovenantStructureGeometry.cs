@@ -58,4 +58,43 @@ internal static class CovenantStructureGeometry
         }
         return result;
     }
+
+    internal static void Support(Transform root,Func<Vector2,float> ground,CovenantContourLayout.Geometry geometry)
+    {
+        foreach(var filter in root.GetComponentsInChildren<MeshFilter>(true))
+        {
+            var mesh=filter.sharedMesh;
+            if(mesh==null||!AssetDatabase.GetAssetPath(mesh).StartsWith("Assets/World/Generated/Buildings/",StringComparison.Ordinal))continue;
+            var vertices=mesh.vertices;
+            for(int sub=0;sub<mesh.subMeshCount;sub++)
+            {
+                var triangles=mesh.GetTriangles(sub);
+                for(int i=0;i+5<triangles.Length;i+=6)
+                {
+                    var a=filter.transform.TransformPoint(vertices[triangles[i]]);
+                    var b=filter.transform.TransformPoint(vertices[triangles[i+1]]);
+                    var c=filter.transform.TransformPoint(vertices[triangles[i+2]]);
+                    if(Vector3.Cross(b-a,c-a).normalized.y>-.99f||Mathf.Max(a.y,Mathf.Max(b.y,c.y))>root.position.y+.5f)continue;
+                    var d=filter.transform.TransformPoint(vertices[triangles[i+5]]);
+                    // WorldShape quads use (0,1,2,0,2,3). Only actual lower solid
+                    // faces receive supports, so a gate opening remains an opening.
+                    var points=new[]{a,b,c,d};bool gap=false;
+                    foreach(var point in points)if(point.y-ground(new Vector2(point.x,point.z))>.05f)gap=true;
+                    if(!gap)continue;
+                    for(int j=0;j<4;j++)
+                    {
+                        var first=points[j];var last=points[(j+1)%4];
+                        int count=Mathf.Max(1,Mathf.CeilToInt(Vector3.Distance(first,last)/.5f));
+                        for(int k=0;k<count;k++)
+                        {
+                            var u=Vector3.Lerp(first,last,k/(float)count);var v=Vector3.Lerp(first,last,(k+1)/(float)count);
+                            var gu=new Vector3(u.x,Mathf.Min(u.y,ground(new Vector2(u.x,u.z))-.1f),u.z);
+                            var gv=new Vector3(v.x,Mathf.Min(v.y,ground(new Vector2(v.x,v.z))-.1f),v.z);
+                            geometry.Quad(gu,u,v,gv);
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
