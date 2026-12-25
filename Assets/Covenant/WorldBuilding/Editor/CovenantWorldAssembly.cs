@@ -80,7 +80,7 @@ public static class CovenantWorldAssembly
         Bridges();
         BuildContourWorks();
         Paint(terrains);
-        CovenantSettlementTerrain.Apply(world,.5f,roads.Select(r=>new CovenantSettlementTerrain.Street(r.a,r.b,r.half,r.paint)),true);
+        CovenantSettlementTerrain.Apply(world,CovenantSettlementTerrain.RequestedSpacing,roads.Select(r=>new CovenantSettlementTerrain.Street(r.a,r.b,r.half,r.paint)),true);
         CovenantSettlementDressing.GenerateForests(scene);
         Atmosphere(scene);
 
@@ -1136,8 +1136,10 @@ public static class CovenantWorldAssembly
             if((terrain.terrainData.alphamapResolution!=AlphaRes&&terrain.terrainData.alphamapResolution!=1024&&terrain.terrainData.alphamapResolution!=2048)||
                 !terrain.terrainData.terrainLayers.Select(l=>l.name).SequenceEqual(new[]{"grass","sand","rock","ash","soil","dirt","paving"}))
                 throw new InvalidOperationException("Unexpected terrain paint layout: "+terrain.name);
-            terrains[x,z]=terrain;int resolution=terrain.terrainData.heightmapResolution;
-            var h=terrain.terrainData.GetHeights(0,0,resolution,resolution);int stride=(resolution-1)/256;
+            terrains[x,z]=terrain;
+            var regional=AssetDatabase.LoadAssetAtPath<TerrainData>($"Assets/World/SettlementContours/regional_{x}_{z}.asset")??terrain.terrainData;
+            int resolution=regional.heightmapResolution;
+            var h=regional.GetHeights(0,0,resolution,resolution);int stride=(resolution-1)/256;
             for(int j=0;j<TileRes;j++)for(int i=0;i<TileRes;i++)oldHeight[x*256+i,z*256+j]=h[j*stride,i*stride]*MaxHeight;
         }
         if(terrains.Cast<Terrain>().Any(t=>t==null))throw new InvalidOperationException("Missing terrain tiles");
