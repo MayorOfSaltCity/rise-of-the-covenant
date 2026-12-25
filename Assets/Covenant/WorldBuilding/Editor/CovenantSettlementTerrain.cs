@@ -12,12 +12,15 @@ public static class CovenantSettlementTerrain
     const string Folder = "Assets/World/SettlementContours";
     const string ScenePath = "Assets/Scenes/GameWorld.unity";
     const float Margin = 24;
+    [Serializable]
     internal struct Street
     {
-        internal Vector2 a, b;
-        internal float half;
+        public Vector2 a, b;
+        public float half;
         internal Street(Vector2 a, Vector2 b, float half) { this.a=a; this.b=b; this.half=half; }
     }
+
+    [Serializable] sealed class StreetData { public Street[] streets; }
 
     [MenuItem("Covenant/World/Generate Settlement Terrain (0.5 m)")]
     public static void Generate() => GenerateScene(.5f);
@@ -81,7 +84,9 @@ public static class CovenantSettlementTerrain
             }
         }
         if(plots.Count<100) throw new InvalidOperationException("Settlement building inventory is incomplete");
-        var routes=(streets??Enumerable.Empty<Street>()).ToArray();
+        string routePath=Folder+"/streets.json";
+        var routes=streets!=null?streets.ToArray():
+            (File.Exists(routePath)?JsonUtility.FromJson<StreetData>(File.ReadAllText(routePath)).streets:Array.Empty<Street>());
         // Preflight all terrain/collider and baseline identities before any elevation write.
         foreach(var terrain in terrains)
         {
@@ -96,6 +101,7 @@ public static class CovenantSettlementTerrain
         File.Copy(ScenePath,backup+"/GameWorld.unity",true);
         foreach(var terrain in terrains)
             File.Copy(AssetDatabase.GetAssetPath(terrain.terrainData),backup+"/"+Key(terrain)+".asset",true);
+        if(streets!=null) File.WriteAllText(routePath,JsonUtility.ToJson(new StreetData{streets=routes},true));
         foreach(var terrain in terrains)
         {
             var data=terrain.terrainData; var origin=terrain.transform.position;
@@ -150,13 +156,15 @@ public static class CovenantSettlementTerrain
                     // Keep every existing building contact surface and entrance apron unchanged.
                     if(crown>0 && !localPlots.Any(b=>p.x>=b.min.x-2 && p.x<=b.max.x+2 && p.y>=b.min.z-2 && p.y<=b.max.z+2))
                     {
-                        float settlement=0;
+                        float settlement=0,contact=1;
                         foreach(var b in localPlots)
                         {
                             float dx=Mathf.Max(b.min.x-p.x,0,p.x-b.max.x),dz=Mathf.Max(b.min.z-p.y,0,p.y-b.max.z);
-                            settlement=Mathf.Max(settlement,1-Mathf.SmoothStep(0,1,Mathf.Sqrt(dx*dx+dz*dz)/Margin));
+                            float distance=Mathf.Sqrt(dx*dx+dz*dz);
+                            contact=Mathf.Min(contact,Mathf.SmoothStep(0,1,Mathf.InverseLerp(2,4,distance)));
+                            settlement=Mathf.Max(settlement,1-Mathf.SmoothStep(0,1,distance/Margin));
                         }
-                        y+=crown*settlement*Mathf.SmoothStep(0,1,border/4)/data.size.y;
+                        y+=crown*settlement*contact*Mathf.SmoothStep(0,1,border/4)/data.size.y;
                     }
                 }
                 values[z,x]=y;
