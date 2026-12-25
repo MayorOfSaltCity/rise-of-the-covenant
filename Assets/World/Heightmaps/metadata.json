@@ -9,5 +9,29 @@
   ],
   "tile_resolution": 257,
   "encoding": "unsigned 16-bit little endian, rows south to north",
-  "walkable_slope_degrees": 25
+  "walkable_slope_degrees": 25,
+  "revision": "geography-v2",
+  "source_base_commit": "404f1677ac4557b1ef9c1ec26872c2b9b8970be8",
+  "source_generation": "Original Covenant DEM; anchored domain warp, multi-scale relief, priority-flood stream-power erosion, hydraulic sediment transport, thermal relaxation; no external assets; ocean buffer at map boundaries; exact authored crater and lava channels within 160m of (600,1624), smoothly blended to revised terrain by 230m",
+  "contour_interval_m": 5,
+  "statistics_base_dem": {
+    "landPercent": 58.34927083168034,
+    "min": 2.499427786678874,
+    "max": 163.8086518654154,
+    "averageLand": 39.62225434323555,
+    "under35": 59.326471935242786,
+    "under3": 11.69247940438336,
+    "under5": 23.94269670132902,
+    "under10": 53.95219358411051,
+    "over25": 8.774989148750773
+  },
+  "volcanic_preservation": {
+    "center_x": 600,
+    "center_z": 1624,
+    "exact_radius_m": 160,
+    "transition_radius_m": 230,
+    "authored_source_commit": "404f1677ac4557b1ef9c1ec26872c2b9b8970be8",
+    "floor_height_m": 126.00137331197071,
+    "east_rim_height_m": 161.46028839551386
+  }
 }
