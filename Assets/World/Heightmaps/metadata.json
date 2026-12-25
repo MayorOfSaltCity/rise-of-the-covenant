@@ -9,5 +9,20 @@
   ],
   "tile_resolution": 257,
   "encoding": "unsigned 16-bit little endian, rows south to north",
-  "walkable_slope_degrees": 25
+  "walkable_slope_degrees": 25,
+  "revision": "geography-v2",
+  "source_base_commit": "404f1677ac4557b1ef9c1ec26872c2b9b8970be8",
+  "source_generation": "Original Covenant DEM; anchored domain warp, multi-scale relief, priority-flood stream-power erosion, hydraulic sediment transport, thermal relaxation; no external assets; ocean buffer at map boundaries",
+  "contour_interval_m": 5,
+  "statistics_base_dem": {
+    "landPercent": 58.53951939272944,
+    "min": 2.5,
+    "max": 176.98973083496094,
+    "averageLand": 39.65760120577429,
+    "under35": 59.33006182220487,
+    "under3": 11.646028442783185,
+    "under5": 23.860238085654704,
+    "under10": 53.59897046393306,
+    "over25": 9.037377250342399
+  }
 }

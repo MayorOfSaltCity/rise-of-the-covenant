@@ -67,19 +67,11 @@ public static class CovenantWorldAssembly
 
     static void LoadHeights()
     {
+        var source = CovenantTerrainSource.Read();
         height = new float[GridW, GridH];
-        for (int tz = 0; tz < TilesZ; tz++)
-            for (int tx = 0; tx < TilesX; tx++)
-            {
-                var bytes = File.ReadAllBytes($"Assets/World/Heightmaps/tile_{tx}_{tz}.r16");
-                if (bytes.Length != TileRes * TileRes * 2) throw new InvalidDataException($"tile_{tx}_{tz}.r16 has an unexpected size.");
-                for (int j = 0; j < TileRes; j++)
-                    for (int i = 0; i < TileRes; i++)
-                    {
-                        int o = (j * TileRes + i) * 2;
-                        height[tx * 256 + i, tz * 256 + j] = (bytes[o] | bytes[o + 1] << 8) / 65535f * MaxHeight;
-                    }
-            }
+        for (int z = 0; z < GridH; z++)
+            for (int x = 0; x < GridW; x++)
+                height[x, z] = source[z, x] * MaxHeight;
     }
 
     static float Ground(float x, float z)
