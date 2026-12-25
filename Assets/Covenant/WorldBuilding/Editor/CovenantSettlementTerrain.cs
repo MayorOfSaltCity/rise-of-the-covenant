@@ -17,7 +17,8 @@ public static class CovenantSettlementTerrain
     {
         public Vector2 a, b;
         public float half;
-        internal Street(Vector2 a, Vector2 b, float half) { this.a=a; this.b=b; this.half=half; }
+        public string paint;
+        internal Street(Vector2 a, Vector2 b, float half,string paint="dirt") { this.a=a; this.b=b; this.half=half;this.paint=paint; }
     }
 
     [Serializable] sealed class StreetData { public Street[] streets; }
@@ -29,16 +30,12 @@ public static class CovenantSettlementTerrain
 
     static void GenerateScene(float spacing)
     {
-        CovenantPrefabLibraryAudit.RequireIdle();
-        if(!Application.isBatchMode&&!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-        var scene=EditorSceneManager.OpenScene(ScenePath,OpenSceneMode.Single);
-        var root=scene.GetRootGameObjects().Single(g=>g.name=="Trivium World").transform;
-        Apply(root,spacing,null,false);
-        Physics.SyncTransforms();
-        EditorSceneManager.MarkSceneDirty(scene);
-        if(!EditorSceneManager.SaveScene(scene)) throw new IOException("Unable to save settlement terrain");
-        AssetDatabase.SaveAssets();
+        // Elevation changes invalidate foundations and entrance stairs: use the full dependency pass.
+        float previous=RequestedSpacing;RequestedSpacing=spacing;
+        try{CovenantWorldAssembly.RefitSettlements();}
+        finally{RequestedSpacing=previous;}
     }
+    internal static float RequestedSpacing=.5f;
 
     static string Key(Terrain terrain) => Mathf.RoundToInt(terrain.transform.position.x/512)+"_"+Mathf.RoundToInt(terrain.transform.position.z/512);
     static float Sample(float[,] h,float x,float z)
@@ -152,10 +149,18 @@ public static class CovenantSettlementTerrain
                         var ab=road.b-road.a;
                         float t=Mathf.Clamp01(Vector2.Dot(p-road.a,ab)/Mathf.Max(.001f,ab.sqrMagnitude));
                         float d=Vector2.Distance(p,road.a+t*ab);
-                        crown=Mathf.Max(crown,.04f*Mathf.Pow(Mathf.Clamp01(1-d/Mathf.Max(.5f,road.half)),2));
+                        float width=Mathf.Max(.5f,road.half);
+                        // Bounded camber, wheelway grading and downhill side drains are elevation,
+                        // not a texture overlay. Blend each segment's profile at its junctions.
+                        float profile=.12f*Mathf.Pow(Mathf.Clamp01(1-d/width),2);
+                        float gutter=-.16f*Mathf.Clamp01(1-Mathf.Abs(d-width-.3f)/.35f);
+                        float sideLevel=Sample(source,(road.a.x+t*ab.x-origin.x)/512,(road.a.y+t*ab.y-origin.z)/512);
+                        float grade=Mathf.Clamp((sideLevel-y)*data.size.y,-.18f,.18f)*Mathf.Clamp01(1-d/width);
+                        float delta=profile+gutter+grade;
+                        if(Mathf.Abs(delta)>Mathf.Abs(crown))crown=delta;
                     }
                     // Keep every existing building contact surface and entrance apron unchanged.
-                    if(crown>0)
+                    if(Mathf.Abs(crown)>.00001f)
                     {
                         float settlement=0,contact=1;
                         foreach(var b in localPlots)
@@ -173,7 +178,8 @@ public static class CovenantSettlementTerrain
             var size=data.size;
             data.heightmapResolution=resolution; data.size=size; data.SetHeights(0,0,values);
             terrain.GetComponent<TerrainCollider>().terrainData=data;
-            terrain.heightmapPixelError=2; terrain.Flush(); EditorUtility.SetDirty(data);
+            terrain.heightmapPixelError=1;
+            terrain.basemapDistance=1500;terrain.drawInstanced=true; terrain.Flush(); EditorUtility.SetDirty(data);
         }
         Physics.SyncTransforms();
         AssetDatabase.SaveAssets();
