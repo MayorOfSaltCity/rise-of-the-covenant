@@ -78,6 +78,7 @@ public static class CovenantWorldAssembly
         Bridges();
         BuildContourWorks();
         Paint(terrains);
+        CovenantSettlementTerrain.Apply(world,.5f,roads.Select(r=>new CovenantSettlementTerrain.Street(r.a,r.b,r.half)),true);
         CovenantSettlementDressing.GenerateForests(scene);
         Atmosphere(scene);
 
@@ -1110,14 +1111,15 @@ public static class CovenantWorldAssembly
         foreach(var terrain in world.Find("Terrain").GetComponentsInChildren<Terrain>(true))
         {
             int x=Mathf.RoundToInt(terrain.transform.position.x/TileSize),z=Mathf.RoundToInt(terrain.transform.position.z/TileSize);
-            if(x<0||x>=TilesX||z<0||z>=TilesZ||terrains[x,z]!=null||terrain.terrainData.heightmapResolution!=TileRes||
+            if(x<0||x>=TilesX||z<0||z>=TilesZ||terrains[x,z]!=null||(terrain.terrainData.heightmapResolution!=257&&terrain.terrainData.heightmapResolution!=1025&&terrain.terrainData.heightmapResolution!=2049)||
                 (terrain.terrainData.size-new Vector3(TileSize,MaxHeight,TileSize)).sqrMagnitude>.01f)
                 throw new InvalidOperationException("Unexpected terrain layout: "+terrain.name);
             if(terrain.terrainData.alphamapResolution!=AlphaRes||
                 !terrain.terrainData.terrainLayers.Select(l=>l.name).SequenceEqual(new[]{"grass","sand","rock","ash","soil","dirt","paving"}))
                 throw new InvalidOperationException("Unexpected terrain paint layout: "+terrain.name);
-            terrains[x,z]=terrain;var h=terrain.terrainData.GetHeights(0,0,TileRes,TileRes);
-            for(int j=0;j<TileRes;j++)for(int i=0;i<TileRes;i++)oldHeight[x*256+i,z*256+j]=h[j,i]*MaxHeight;
+            terrains[x,z]=terrain;int resolution=terrain.terrainData.heightmapResolution;
+            var h=terrain.terrainData.GetHeights(0,0,resolution,resolution);int stride=(resolution-1)/256;
+            for(int j=0;j<TileRes;j++)for(int i=0;i<TileRes;i++)oldHeight[x*256+i,z*256+j]=h[j*stride,i*stride]*MaxHeight;
         }
         if(terrains.Cast<Terrain>().Any(t=>t==null))throw new InvalidOperationException("Missing terrain tiles");
         // Preserve the actual existing water surface and small channel/bank corridor, not the
@@ -1206,9 +1208,11 @@ public static class CovenantWorldAssembly
             {
                 var terrain=terrains[x,z];var data=terrain.terrainData;var samples=new float[TileRes,TileRes];
                 for(int j=0;j<TileRes;j++)for(int i=0;i<TileRes;i++)samples[j,i]=height[x*256+i,z*256+j]/MaxHeight;
+                data.heightmapResolution=TileRes;data.size=new Vector3(TileSize,MaxHeight,TileSize);
                 data.SetHeights(0,0,samples);terrain.Flush();EditorUtility.SetDirty(data);
             }
             Paint(terrains);
+            CovenantSettlementTerrain.Apply(world,.5f,roads.Select(r=>new CovenantSettlementTerrain.Street(r.a,r.b,r.half)),true);
             // The dressing pass can regenerate these props later; resnap the existing ones so
             // that they do not hover at the old platform elevation.
             foreach(var town in towns)
