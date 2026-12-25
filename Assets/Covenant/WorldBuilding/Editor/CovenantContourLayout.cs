@@ -207,9 +207,9 @@ internal sealed class CovenantContourLayout
         int count=Mathf.Max(1,Mathf.CeilToInt(Mathf.Abs(rise)/MaxRiser));
         // Reserve a real upper landing and start on the finished street elevation.
         float landing=Mathf.Max(.35f,width*.25f);
-        if(length<=landing)return false;
-        var finish=b;
-        b=Vector2.Lerp(a,b,(length-landing)/length);length-=landing;
+        if(length<=landing*2)return false;
+        var begin=a;var finish=b;var direction=(b-a).normalized;
+        a+=direction*landing;b-=direction*landing;length-=2*landing;
         if(length/count<MinTread||length<.1f)return false;
         var side=Vector2.Perpendicular((b-a).normalized)*width*.5f;
         var centres=new Vector2[count+1];var levels=new float[count+1];
@@ -219,7 +219,7 @@ internal sealed class CovenantContourLayout
         }
         for(int i=0;i<count;i++)
         {
-            var p=centres[i];var q=centres[i+1];float y=levels[i];
+            var p=centres[i];var q=centres[i+1];float y=Mathf.Max(levels[i],levels[i+1]);
             // Reject a flight that would be swallowed by an intervening bump or require an oversized embankment.
             foreach(var t in new[]{0f,.5f,1f})
             {
@@ -241,9 +241,11 @@ internal sealed class CovenantContourLayout
             float gr=Mathf.Min(y,ground(r)-.08f),gr2=Mathf.Min(y,ground(r2)-.08f);
             mesh.Quad(V(l2,gl2),V(l2,y),V(l,y),V(l,gl));
             mesh.Quad(V(r,gr),V(r,y),V(r2,y),V(r2,gr2));
-            float next=levels[i+1];
-            mesh.Quad(V(r2,y),V(r2,next),V(l2,next),V(l2,y));
+            float other=Mathf.Min(levels[i],levels[i+1]);
+            if(rise>=0)mesh.Quad(V(l,other),V(l,y),V(r,y),V(r,other));
+            else mesh.Quad(V(r2,other),V(r2,y),V(l2,y),V(l2,other));
         }
+        mesh.Quad(V(begin+side,from),V(a+side,from),V(a-side,from),V(begin-side,from));
         mesh.Quad(V(b+side,to),V(finish+side,to),V(finish-side,to),V(b-side,to));
         return true;
     }
