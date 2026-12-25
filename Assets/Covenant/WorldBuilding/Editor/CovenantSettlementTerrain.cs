@@ -1,0 +1,173 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+/// <summary>Rebuildable settlement elevation on the existing 24 Terrain objects, with no overlay collider.</summary>
+public static class CovenantSettlementTerrain
+{
+    const string Folder = "Assets/World/SettlementContours";
+    const string ScenePath = "Assets/Scenes/GameWorld.unity";
+    const float Margin = 24;
+    internal struct Street
+    {
+        internal Vector2 a, b;
+        internal float half;
+        internal Street(Vector2 a, Vector2 b, float half) { this.a=a; this.b=b; this.half=half; }
+    }
+
+    [MenuItem("Covenant/World/Generate Settlement Terrain (0.5 m)")]
+    public static void Generate() => GenerateScene(.5f);
+    [MenuItem("Covenant/World/Generate Settlement Terrain (0.25 m)")]
+    public static void GenerateFine() => GenerateScene(.25f);
+
+    static void GenerateScene(float spacing)
+    {
+        CovenantPrefabLibraryAudit.RequireIdle();
+        if(!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var scene=EditorSceneManager.OpenScene(ScenePath,OpenSceneMode.Single);
+        var root=scene.GetRootGameObjects().Single(g=>g.name=="Trivium World").transform;
+        Apply(root,spacing,null,false);
+        Physics.SyncTransforms();
+        EditorSceneManager.MarkSceneDirty(scene);
+        if(!EditorSceneManager.SaveScene(scene)) throw new IOException("Unable to save settlement terrain");
+        AssetDatabase.SaveAssets();
+    }
+
+    static string Key(Terrain terrain) => Mathf.RoundToInt(terrain.transform.position.x/512)+"_"+Mathf.RoundToInt(terrain.transform.position.z/512);
+    static float Sample(float[,] h,float x,float z)
+    {
+        int w=h.GetLength(1), d=h.GetLength(0);
+        float gx=Mathf.Clamp01(x)*(w-1),gz=Mathf.Clamp01(z)*(d-1);
+        int ix=Mathf.Min((int)gx,w-2),iz=Mathf.Min((int)gz,d-2);
+        return Mathf.Lerp(Mathf.Lerp(h[iz,ix],h[iz,ix+1],gx-ix),
+            Mathf.Lerp(h[iz+1,ix],h[iz+1,ix+1],gx-ix),gz-iz);
+    }
+
+    // Called after regional heights and street routing are established. Baselines are refreshed
+    // only by the assembly/refit, never from a previously refined surface during a standalone rebuild.
+    internal static void Apply(Transform root,float spacing,IEnumerable<Street> streets,bool refreshBaseline)
+    {
+        if(spacing!=.5f && spacing!=.25f) throw new ArgumentOutOfRangeException(nameof(spacing));
+        Directory.CreateDirectory(Folder); AssetDatabase.Refresh();
+        var terrains=root.Find("Terrain").GetComponentsInChildren<Terrain>(true).OrderBy(Key).ToArray();
+        if(terrains.Length!=24) throw new InvalidOperationException("Expected 24 regional terrain tiles");
+        var plots=new List<Bounds>();
+        foreach(Transform civ in root)
+        {
+            if(!civ.name.StartsWith("C0",StringComparison.Ordinal)) continue;
+            foreach(Transform town in civ)
+            foreach(Transform child in town)
+            {
+                var filters=child.GetComponentsInChildren<MeshFilter>(true);
+                bool found=false; Bounds bounds=default;
+                foreach(var filter in filters)
+                {
+                    if(filter.sharedMesh==null) continue;
+                    string path=AssetDatabase.GetAssetPath(filter.sharedMesh);
+                    if(!path.StartsWith("Assets/World/Generated/Buildings/",StringComparison.Ordinal)) continue;
+                    var local=filter.sharedMesh.bounds;
+                    for(int c=0;c<8;c++)
+                    {
+                        var p=filter.transform.TransformPoint(local.center+Vector3.Scale(local.extents,
+                            new Vector3((c&1)==0?-1:1,(c&2)==0?-1:1,(c&4)==0?-1:1)));
+                        if(!found){bounds=new Bounds(p,Vector3.zero);found=true;}else bounds.Encapsulate(p);
+                    }
+                }
+                if(found) plots.Add(bounds);
+            }
+        }
+        if(plots.Count<100) throw new InvalidOperationException("Settlement building inventory is incomplete");
+        var routes=(streets??Enumerable.Empty<Street>()).ToArray();
+        // Preflight all terrain/collider and baseline identities before any elevation write.
+        foreach(var terrain in terrains)
+        {
+            var data=terrain.terrainData; var collider=terrain.GetComponent<TerrainCollider>();
+            if(data==null || collider==null || collider.terrainData!=data ||
+                (data.size-new Vector3(512,180,512)).sqrMagnitude>.01f ||
+                string.IsNullOrEmpty(AssetDatabase.GetAssetPath(data)))
+                throw new InvalidOperationException("Unexpected terrain or collider: "+terrain.name);
+        }
+        string backup="Logs/SettlementContours/"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmssfff");
+        Directory.CreateDirectory(backup);
+        File.Copy(ScenePath,backup+"/GameWorld.unity",true);
+        foreach(var terrain in terrains)
+            File.Copy(AssetDatabase.GetAssetPath(terrain.terrainData),backup+"/"+Key(terrain)+".asset",true);
+        foreach(var terrain in terrains)
+        {
+            var data=terrain.terrainData; var origin=terrain.transform.position;
+            string baselinePath=Folder+"/regional_"+Key(terrain)+".asset";
+            var baseline=AssetDatabase.LoadAssetAtPath<TerrainData>(baselinePath);
+            if(baseline==null)
+            {
+                baseline=UnityEngine.Object.Instantiate(data);
+                AssetDatabase.CreateAsset(baseline,baselinePath);
+            }
+            else if(refreshBaseline) EditorUtility.CopySerialized(data,baseline);
+            EditorUtility.SetDirty(baseline);
+            var tile=new Rect(origin.x,origin.z,512,512);
+            var localPlots=plots.Where(b=>tile.Overlaps(new Rect(b.min.x-Margin,b.min.z-Margin,b.size.x+2*Margin,b.size.z+2*Margin))).ToArray();
+            if(localPlots.Length==0) continue;
+            int resolution=Mathf.RoundToInt(512/spacing)+1;
+            var source=baseline.GetHeights(0,0,baseline.heightmapResolution,baseline.heightmapResolution);
+            var values=new float[resolution,resolution];
+            // Bin street segments to avoid scanning the complete world road network per sample.
+            var bins=new Dictionary<Vector2Int,List<Street>>();
+            foreach(var road in routes)
+            {
+                float reach=road.half+1;
+                int x0=Mathf.Max(0,Mathf.FloorToInt((Mathf.Min(road.a.x,road.b.x)-reach-origin.x)/16));
+                int x1=Mathf.Min(31,Mathf.FloorToInt((Mathf.Max(road.a.x,road.b.x)+reach-origin.x)/16));
+                int z0=Mathf.Max(0,Mathf.FloorToInt((Mathf.Min(road.a.y,road.b.y)-reach-origin.z)/16));
+                int z1=Mathf.Min(31,Mathf.FloorToInt((Mathf.Max(road.a.y,road.b.y)+reach-origin.z)/16));
+                for(int z=z0;z<=z1;z++)for(int x=x0;x<=x1;x++)
+                {
+                    var key=new Vector2Int(x,z);
+                    if(!bins.TryGetValue(key,out var list))bins[key]=list=new List<Street>();
+                    list.Add(road);
+                }
+            }
+            for(int z=0;z<resolution;z++)for(int x=0;x<resolution;x++)
+            {
+                float u=x/(float)(resolution-1),v=z/(float)(resolution-1);
+                float y=Sample(source,u,v);
+                var p=new Vector2(origin.x+x*spacing,origin.z+z*spacing);
+                // Exact original border elevations keep mixed-resolution tile boundaries continuous.
+                float border=Mathf.Min(x*spacing,z*spacing,(resolution-1-x)*spacing,(resolution-1-z)*spacing);
+                if(border>0 && bins.TryGetValue(new Vector2Int(Mathf.Min(31,(int)(x*spacing/16)),Mathf.Min(31,(int)(z*spacing/16))),out var near))
+                {
+                    float crown=0;
+                    foreach(var road in near)
+                    {
+                        var ab=road.b-road.a;
+                        float t=Mathf.Clamp01(Vector2.Dot(p-road.a,ab)/Mathf.Max(.001f,ab.sqrMagnitude));
+                        float d=Vector2.Distance(p,road.a+t*ab);
+                        crown=Mathf.Max(crown,.04f*Mathf.Pow(Mathf.Clamp01(1-d/Mathf.Max(.5f,road.half)),2));
+                    }
+                    // Keep every existing building contact surface and entrance apron unchanged.
+                    if(crown>0 && !localPlots.Any(b=>p.x>=b.min.x-2 && p.x<=b.max.x+2 && p.y>=b.min.z-2 && p.y<=b.max.z+2))
+                    {
+                        float settlement=0;
+                        foreach(var b in localPlots)
+                        {
+                            float dx=Mathf.Max(b.min.x-p.x,0,p.x-b.max.x),dz=Mathf.Max(b.min.z-p.y,0,p.y-b.max.z);
+                            settlement=Mathf.Max(settlement,1-Mathf.SmoothStep(0,1,Mathf.Sqrt(dx*dx+dz*dz)/Margin));
+                        }
+                        y+=crown*settlement*Mathf.SmoothStep(0,1,border/4)/data.size.y;
+                    }
+                }
+                values[z,x]=y;
+            }
+            var size=data.size;
+            data.heightmapResolution=resolution; data.size=size; data.SetHeights(0,0,values);
+            terrain.GetComponent<TerrainCollider>().terrainData=data;
+            terrain.heightmapPixelError=2; terrain.Flush(); EditorUtility.SetDirty(data);
+        }
+        Physics.SyncTransforms();
+        AssetDatabase.SaveAssets();
+        Debug.Log("Settlement TerrainData rebuilt at "+spacing+" m; regional baselines: "+Folder+"; backup: "+backup);
+    }
+}
