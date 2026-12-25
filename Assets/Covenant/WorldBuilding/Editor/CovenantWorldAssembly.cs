@@ -422,7 +422,7 @@ public static class CovenantWorldAssembly
         var p=P(obj.transform.position.x,obj.transform.position.z);
         float yaw=obj.transform.eulerAngles.y;
         if(key!="GateArch"&&key!="Ship"&&key!="Pier"&&key!="WaterMill")blockers.Add((obj.transform,key,bounds));
-        if(HasFoundation(key))contours.Foundation(support,p,yaw,bounds,obj.transform.position.y);
+        if(key!="Field"&&key!="Ship"&&key!="Pier"&&key!="WaterMill")CovenantStructureGeometry.Support(obj.transform,Ground,support);
         if(WalkTo(key))entrances.Add((obj.transform,key,bounds));
     }
     static GameObject Put(string key, Vector2 at, float yaw, float reserve, string label = null, float lift = 0)
@@ -1231,7 +1231,7 @@ public static class CovenantWorldAssembly
                 data.heightmapResolution=TileRes;data.size=new Vector3(TileSize,MaxHeight,TileSize);
                 data.SetHeights(0,0,samples);terrain.Flush();EditorUtility.SetDirty(data);
             }
-            CovenantSettlementTerrain.Apply(world,.5f,roads.Select(r=>new CovenantSettlementTerrain.Street(r.a,r.b,r.half,r.paint)),true);
+            CovenantSettlementTerrain.Apply(world,CovenantSettlementTerrain.RequestedSpacing,roads.Select(r=>new CovenantSettlementTerrain.Street(r.a,r.b,r.half,r.paint)),true);
             finishedTerrain=terrains.Cast<Terrain>().ToArray();
             support=new CovenantContourLayout.Geometry();steps=new CovenantContourLayout.Geometry();
             entrances.Clear();blockers.Clear();indexedBlockerCount=-1;
