@@ -68,6 +68,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         if(Industry?.Fabric==null)return;
         Debug.Log("Hearthspire capital: "+Industry.Fabric.Count+" registered, "+Industry.Fabric.Healthy+" healthy, "+Industry.Fabric.Pending+" full reconstruction orders.");
         Debug.Log(Industry.Report(Industry.Fabric.Town));
+        Debug.Log(Industry.SurvivalReport(Industry.Fabric.Town));
     }
 
     GovernmentSimulation.Snapshot initialGovernment;
@@ -99,6 +100,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         var world=GameObject.Find("Trivium World");
         var places=world==null?Array.Empty<string>():world.transform.Cast<Transform>().Where(t=>t.name.StartsWith("C0",StringComparison.Ordinal))
             .SelectMany(t=>t.Cast<Transform>().Select(site=>t.name+"/"+site.name)).ToArray();
+        Roster.RegisterResidenceSites(places);
         FreeWill=new FreeWillController(Roster);
         Government=new GovernmentSimulation(Roster,affinity:RememberedAffinity,settlements:places);
         initialGovernment=Government.Capture();
@@ -106,6 +108,11 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         Construction.Completed+=RememberConstruction;
         Industry=new SettlementIndustry(Roster,FreeWill,Construction,navigation,world!=null?world.transform:null,members);
         Construction.IndustryBusy=Industry.BusyThisHour;
+        Industry.Relocated+=OnRelocated;
+        Industry.FoodTheft+=ReportFoodTheft;
+        Industry.FoodShared+=RememberFoodAid;
+        FreeWill.SurvivalInTransit=Industry.IsMigrating;
+        Industry.Affinity=RememberedAffinity;
         foreach(var member in members)
         {
             if(!member.TryGetComponent<NpcIdentity>(out var identity))identity=member.gameObject.AddComponent<NpcIdentity>();
@@ -287,14 +294,35 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         host.World.Memory.Add(new Memory(Guid.NewGuid(),sheet.StableId,sheet.StableId,sheet.Settlement??"",DateTimeOffset.UnixEpoch.AddSeconds(clock.WorldSeconds),text));
     }
 
+    void OnRelocated(string id,Vector3 destination)
+    {
+        var member=members.FirstOrDefault(m=>m.StableId==id);if(member==null||!residency.TryGetValue(id,out var entry))return;
+        Deactivate(member);entry.State.Position=entry.State.Destination=destination;entry.State.NextTarget=0;
+        member.transform.position=destination;ReflectAssignments();
+        host.World.Memory.Add(new Memory(Guid.NewGuid(),id,id,member.Sheet.Settlement,DateTimeOffset.UnixEpoch.AddSeconds(clock.WorldSeconds),"Relocated in search of sustenance to "+member.Sheet.Settlement));
+    }
+    void RememberFoodAid(string donor,string receiver,Covenant.Industry.Good good)
+    {
+        var sheet=Roster.SheetOf(receiver);if(sheet==null)return;
+        var memory=Guid.NewGuid();host.World.Memory.Add(new Memory(memory,donor,receiver,sheet.Settlement,DateTimeOffset.UnixEpoch.AddSeconds(clock.WorldSeconds),"Received a portion of "+good+" from "+donor));
+        host.World.Describe(receiver,new MemoryFact(memory,FactKind.Aid,donor,receiver,.2f));
+        FreeWill.Influence(receiver,.05f,-.025f);
+    }
+    void ReportFoodTheft(string id,string settlement,string good,long at)
+    {
+        var thief=members.FirstOrDefault(m=>m.StableId==id);if(thief==null||!thief.IsPresented)return;
+        var actor=thief.GetComponent<Combatant>();
+        var witness=members.FirstOrDefault(m=>m!=thief&&m.IsPresented&&!Roster.IsDead(m.StableId)&&m.Sheet.Settlement==settlement&&LineOfSight(m,actor,actor));
+        if(witness!=null)Government.SubmitReport("food-theft:"+id+":"+at,settlement,CivicIncidentKind.Theft,id,good,witness.StableId);
+    }
     void ReflectAssignments()
     {
         if(reflectedRevision==Roster.Revision&&reflectedGovernment==Government.Revision)return;
         foreach(var member in members)
         {
             var id=member.Sheet.StableId;
-            member.GetComponent<NpcIdentity>().SetOccupation(Roster.OccupationOf(id).ToString());
-            member.GetComponent<PopulationLife>().RefreshDuty();
+            var identity=member.GetComponent<NpcIdentity>();identity.SetOccupation(Roster.OccupationOf(id).ToString());identity.SetHomeSettlement(member.Sheet.Settlement);
+            var life=member.GetComponent<PopulationLife>();life.RefreshResidence();life.RefreshDuty();
         }
         reflectedRevision=Roster.Revision;reflectedGovernment=Government.Revision;
     }
@@ -462,7 +490,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         if(state.Will!=null)FreeWill.Validate(state.Will);
         Conversations.Validate(state.Conversations);Government.Validate(state.Government??initialGovernment);
         Construction.Validate(state.Construction);
-        Industry.Validate(state.Industry);
+        Industry.Validate(state.Industry,id=>Roster.SettlementInSnapshot(state.Roster,id));
         if(ownsHost){if(string.IsNullOrEmpty(state.Mind))throw new ArgumentException("Missing population mind");WorldMind.Load(state.Mind);}
         if(state.Residents!=null)
         {

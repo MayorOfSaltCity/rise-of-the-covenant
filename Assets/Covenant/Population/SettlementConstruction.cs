@@ -349,7 +349,7 @@ public sealed class SettlementConstruction
         foreach(var p in state.Projects)
         {
             if(p==null||p.Settlement==null||!settlements.ContainsKey(p.Settlement)||!seen.Add(p.Settlement)||
-                roster.SheetOf(p.Sponsor)?.Settlement!=p.Settlement||p.Style!=Style(p.Settlement)||
+                roster.SheetOf(p.Sponsor)==null||p.Style!=Style(p.Settlement)||
                 p.StartedHour<0||p.StartedHour>state.LastHour||p.Progress==null||
                 !Finite(p.Position.x)||!Finite(p.Position.y)||!Finite(p.Position.z)||!Finite(p.Yaw))
                 throw new ArgumentException("Invalid construction project");
