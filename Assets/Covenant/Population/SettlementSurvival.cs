@@ -46,6 +46,22 @@ public sealed partial class SettlementIndustry
         // Explicit one-time starting purses; no recurring gold injections and no food spawned in pockets.
         foreach(var s in roster.Sheets)survival.Add(s.StableId,new SurvivalAccount{Id=s.StableId,Gold=s.InitialOccupation==PopulationOccupation.Merchant?12:8});
     }
+    bool ProvisionCarrier(string id,string town,int duration)
+    {
+        // A freight worker must have provisions for the round trip before committing the cargo.
+        // Workday breaks are covered by the conservative duration multiplier, without inventing resources.
+        if(!survival.TryGetValue(id,out var a)||!towns.TryGetValue(town,out var t))return false;
+        int neededFood=Mathf.Clamp(Mathf.CeilToInt(duration*4f/60f),1,PersonalCapacity);
+        int neededWater=Mathf.Clamp(Mathf.CeilToInt(duration*4f/45f),1,PersonalCapacity);
+        int food=Math.Max(0,neededFood-a.Food),water=Math.Max(0,neededWater-a.Water);
+        if(t.Store.Get(Good.Food)+t.Store.Get(Good.Fish)<food||t.Store.Get(Good.Water)<water)return false;
+        int bread=Math.Min(food,t.Store.Get(Good.Food));
+        if(!t.Store.Take(Good.Food,bread)&&bread>0)return false;
+        int fish=food-bread;
+        if(!t.Store.Take(Good.Fish,fish)&&fish>0){if(bread>0)t.Store.Add(Good.Food,bread);return false;}
+        if(!t.Store.Take(Good.Water,water)&&water>0){if(bread>0)t.Store.Add(Good.Food,bread);if(fish>0)t.Store.Add(Good.Fish,fish);return false;}
+        a.Food+=food;a.Water+=water;return true;
+    }
     public int FoodPrice(string town,Good good)
     {
         int stock=QuantityAt(town,good);
@@ -229,9 +245,10 @@ public sealed partial class SettlementIndustry
     bool TryPlanMigration(SurvivalAccount a,Town town)
     {
         if(a.UnmetHours<24||!RetryAllowed(a,SurvivalAction.Relocate,Good.Food)||IsCarrier(a.Id)||!roads.TryGetValue(town.Id,out var neighbours))return false;
+        var condition=Condition(a.Id);bool thirst=condition!=null&&condition.Thirst>=condition.Hunger;
+        int Supply(Town t)=>thirst?t.Store.Get(Good.Water):t.Store.Get(Good.Food)+t.Store.Get(Good.Fish);
         var destination=neighbours.Where(n=>roster.CanRelocate(a.Id,n)&&towns.ContainsKey(n)&&
-            towns[n].Store.Get(Good.Food)+towns[n].Store.Get(Good.Fish)>0&&towns[n].Store.Get(Good.Water)>0&&
-            (towns[n].Store.Get(Good.Food)+towns[n].Store.Get(Good.Fish))>town.Store.Get(Good.Food)+town.Store.Get(Good.Fish))
+            towns[n].Store.Get(Good.Food)+towns[n].Store.Get(Good.Fish)>0&&towns[n].Store.Get(Good.Water)>0&&Supply(towns[n])>Supply(town))
             .OrderBy(n=>DurationOrMax(town.Id,n)).ThenBy(n=>n,StringComparer.Ordinal).FirstOrDefault();
         if(destination==null)return false;
         if(!Plan(a,SurvivalAction.Relocate,Good.Food,destination:destination))return false;

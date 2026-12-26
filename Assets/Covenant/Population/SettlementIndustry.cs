@@ -263,6 +263,7 @@ public sealed partial class SettlementIndustry
         int amount=Math.Min(Cargo.CarryCapacity,count);
         if(!towns[from].Store.Take(good,amount))return false;
         int duration=Duration(route);
+        if(!ProvisionCarrier(worker.StableId,from,duration)){towns[from].Store.Add(good,amount);return false;}
         cargo.Add(new Cargo{Id="cargo:"+(++nextCargo),Origin=from,Destination=to,Carrier=worker.StableId,
             Good=good,Amount=amount,HoursRemaining=duration,TotalHours=duration,Route=route,
             Departed=false});
@@ -366,7 +367,7 @@ public sealed partial class SettlementIndustry
         }
         foreach(var town in towns.Values)
         {
-            int population=roster.Sheets.Count(s=>s.Settlement==town.Id&&!roster.IsDead(s.StableId));
+            int population=roster.Sheets.Count(s=>s.Settlement==town.Id&&!roster.IsDead(s.StableId)&&!IsMigrating(s.StableId));
             requests[(town.Id,Good.Food)]=Math.Min(800,population*2);
             if(stations.ContainsKey(town.Id+":fishing"))requests[(town.Id,Good.Fish)]=Math.Min(200,population);
             requests[(town.Id,Good.Water)]=Math.Min(800,population*2);
