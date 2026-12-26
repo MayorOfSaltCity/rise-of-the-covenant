@@ -7,7 +7,7 @@ using UnityEngine;
 
 /// <summary>Connects the existing routine, autonomy and character motor to streamed UMA inhabitants.
 /// The roster owns employment; animations follow task and race, never clothing.</summary>
-public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcActivityTick
+public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcActivityTick, IConsumableSource
 {
     PopulationMember member;
     FreeWillController freeWill;
@@ -62,6 +62,24 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
                 return new RoutineSlot{Activity=NpcActivity.Travel,Destination=playerContactAnchor};
             playerContact=null;playerContactAnchor=null;
         }
+        if(p.Action==FreeWillController.Intent.Survival&&industry!=null)
+        {
+            var activity=industry.SurvivalActivity(member.StableId);
+            if(activity==SettlementIndustry.SurvivalAction.Eat||activity==SettlementIndustry.SurvivalAction.Drink)
+                return new RoutineSlot{Activity=activity==SettlementIndustry.SurvivalAction.Eat?NpcActivity.Eat:NpcActivity.Drink};
+            if(industry.TrySurvivalTarget(member.StableId,out var desiredSurvival))
+            {
+                var destination=points.Find("Survival");
+                if(destination==null||(survivalTarget-desiredSurvival).sqrMagnitude>1)
+                {
+                    if(Time.time>=nextSurvivalRoute){nextSurvivalRoute=Time.time+2;survivalTarget=desiredSurvival;
+                        if(navigation.TryReachable(transform.position,desiredSurvival,out var reachable))destination=Anchor("Survival",reachable);else destination=null;}
+                    else destination=null;
+                }
+                return new RoutineSlot{Activity=NpcActivity.Travel,Destination=destination};
+            }
+            return new RoutineSlot{Activity=NpcActivity.Idle};
+        }
         switch(p.Action)
         {
             case FreeWillController.Intent.Break:return new RoutineSlot{Activity=NpcActivity.Rest,Destination=points.Find("Public")};
@@ -113,7 +131,10 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
 
     PopulationNavigation navigation;
     PopulationClock clock;
-    Vector3 home;
+    Vector3 home,authoredHome;
+    string currentResidence;
+    Vector3 survivalTarget;
+    float nextSurvivalRoute;
     PopulationOccupation role;
     string landmark;
     PopulationRoster roster;
@@ -144,12 +165,20 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     public void Initialize(PopulationMember person, PopulationNavigation nav, PopulationClock time,
         PopulationRoster jobs,PopulationAnimationLibrary clips,GovernmentSimulation governing=null)
     {
-        member=person;navigation=nav;clock=time;roster=jobs;library=clips;government=governing;home=transform.position;
+        member=person;navigation=nav;clock=time;roster=jobs;library=clips;government=governing;home=authoredHome=transform.position;currentResidence=person.Sheet.Settlement;
         unchecked{seed=17;foreach(char ch in member.Sheet.StableId)seed=seed*31+ch;}
         landmark=person.Sheet.HomeLandmark;
         RefreshDuty();
     }
 
+    public void RefreshResidence()
+    {
+        if(member==null||member.Sheet.Settlement==currentResidence)return;
+        currentResidence=member.Sheet.Settlement;
+        home=currentResidence==member.Sheet.AuthoredSettlement?authoredHome:industry?.ResidencePoint(currentResidence)??transform.position;
+        landmark=currentResidence==member.Sheet.AuthoredSettlement?member.Sheet.HomeLandmark:null;orderRevision=-1;
+        if(motion!=null)motion.enabled=false;animation.Dispose();configured=false;retry=0;nextSurvivalRoute=0;
+    }
     public void RefreshDuty()
     {
         if(roster==null||member==null)return;
@@ -160,7 +189,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         if(ReferenceEquals(duty,next)&&role==nextRole&&orderRevision==nextOrderRevision)return;
         duty=next;role=nextRole;orderRevision=nextOrderRevision;
         order=serving?government?.OrderFor(member.Sheet.Settlement)??MilitaryStandingOrder.RoutinePatrol:MilitaryStandingOrder.RoutinePatrol;
-        landmark=duty?.Landmark??member.Sheet.HomeLandmark;
+        landmark=duty?.Landmark??(member.Sheet.Settlement==member.Sheet.AuthoredSettlement?member.Sheet.HomeLandmark:null);
         if(motion!=null)motion.enabled=false;
         animation.Dispose();configured=false;retry=0;current=NpcActivity.Idle;
     }
@@ -173,6 +202,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     public Vector3 AbstractDestination(float hour,out bool resting)
     {
         var intent=freeWill?.Get(member.Sheet.StableId)?.Action??FreeWillController.Intent.Duty;
+        if(intent==FreeWillController.Intent.Survival){resting=false;return industry!=null&&industry.TrySurvivalTarget(member.StableId,out var survival)?survival:transform.position;}
         var settlement=Settlement();
         bool guard=PopulationOccupationProfiles.For(role).Patrol;
         resting=intent==FreeWillController.Intent.ReturnHome||intent==FreeWillController.Intent.Break||(!guard&&(hour<6||hour>=21));
@@ -443,6 +473,11 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
 
     public void Tick(NpcActivity value)
     {
+        if(value==NpcActivity.Eat||value==NpcActivity.Drink)
+        {
+            if(actions.State.Body==BodyAction.None&&CanConsume(actions))actions.Consume(this,value==NpcActivity.Drink,2);
+            return;
+        }
         if(value!=NpcActivity.Work && value!=NpcActivity.Guard && value!=NpcActivity.Socialise)return;
         if(value==NpcActivity.Work&&(constructionWorking||industryWorking))
         {
@@ -487,8 +522,12 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
             {slot.Destination.position=next;break;}
         }
     }
+    public bool CanConsume(CharacterActions actor)=>actor==actions&&industry!=null&&industry.CanConsumePersonal(member.StableId);
+    public bool TryConsume(CharacterActions actor,out Nutrition nutrition)
+    {nutrition=default;return actor==actions&&industry!=null&&industry.ConsumePersonal(member.StableId,out nutrition);}
     public void End(NpcActivity value)
     {
+        if(value==NpcActivity.Eat||value==NpcActivity.Drink)actions.CancelConsumption();
         if(value==NpcActivity.Sleep || value==NpcActivity.Rest)actions.Cancel();
         current=NpcActivity.Travel;
     }

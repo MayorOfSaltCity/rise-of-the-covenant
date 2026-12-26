@@ -24,14 +24,16 @@ public sealed class PopulationRoster
             Occupation=sheet.InitialOccupation; Automatic=!sheet.StoryProtected&&!PopulationMilitaryPolicy.IsService(Occupation); Occupant=sheet.StableId;
         }
     }
+    [Serializable] public sealed class Residence { public string Character, Settlement; }
     [Serializable] public sealed class JobState { public string Job, Occupant; }
     [Serializable] public sealed class CareerEvent { public string Character, Job, Occupation, Reason; }
     [Serializable] public sealed class Qualification { public string Character; public PopulationOccupation Occupation; }
     [Serializable] public sealed class Snapshot
     {
-        public JobState[] Jobs; public string[] Dead; public CareerEvent[] History; public Qualification[] Qualifications;
+        public JobState[] Jobs; public string[] Dead; public CareerEvent[] History; public Qualification[] Qualifications; public Residence[] Residences;
     }
 
+    readonly HashSet<string> residenceSites=new HashSet<string>(StringComparer.Ordinal);
     readonly Dictionary<string,PopulationCharacterSheet> sheets=new Dictionary<string,PopulationCharacterSheet>(StringComparer.Ordinal);
     readonly Dictionary<string,Vacancy> jobs=new Dictionary<string,Vacancy>(StringComparer.Ordinal);
     readonly Dictionary<string,Vacancy> assigned=new Dictionary<string,Vacancy>(StringComparer.Ordinal);
@@ -61,12 +63,20 @@ public sealed class PopulationRoster
     {
         foreach(var sheet in source)
         {
-            sheets.Add(sheet.StableId,sheet);
+            sheets.Add(sheet.StableId,sheet); if(!string.IsNullOrEmpty(sheet.AuthoredSettlement))residenceSites.Add(sheet.AuthoredSettlement);
             if(sheet.InitialOccupation==PopulationOccupation.None) continue;
             var job=new Vacancy(sheet); jobs.Add(job.Id,job); assigned.Add(sheet.StableId,job);
             Record(sheet.StableId,job,"initial");
         }
     }
+    public void RegisterResidenceSites(IEnumerable<string> settlements){foreach(var site in settlements)if(!string.IsNullOrEmpty(site))residenceSites.Add(site);}
+    public bool CanRelocate(string id,string destination)=>sheets.TryGetValue(id,out var s)&&!IsDead(id)&&!s.StoryProtected&&!IsServing(id)&&OccupationOf(id)!=PopulationOccupation.Bandit&&JobOf(id)?.Controlled!=true&&residenceSites.Contains(destination)&&s.Settlement!=destination;
+    public bool Relocate(string id,string destination)
+    {
+        if(!CanRelocate(id,destination))return false;
+        Release(id);sheets[id].Settlement=destination;Revision++;return true;
+    }
+    public string SettlementInSnapshot(Snapshot snapshot,string id)=>snapshot?.Residences?.FirstOrDefault(x=>x.Character==id)?.Settlement??SheetOf(id)?.AuthoredSettlement;
     static CareerEvent Copy(CareerEvent e)=>new CareerEvent {Character=e.Character,Job=e.Job,Occupation=e.Occupation,Reason=e.Reason};
     void Append(CareerEvent entry){history.Add(entry);CareerChanged?.Invoke(Copy(entry));}
     void Record(string id,Vacancy job,string reason)=>Append(new CareerEvent
@@ -153,6 +163,7 @@ public sealed class PopulationRoster
 
     public Snapshot Capture()=>new Snapshot {Jobs=Jobs.Select(j=>new JobState{Job=j.Id,Occupant=j.Occupant??""}).ToArray(),
         Dead=dead.OrderBy(x=>x,StringComparer.Ordinal).ToArray(),History=history.Select(Copy).ToArray(),
+        Residences=Sheets.Where(s=>s.Settlement!=s.AuthoredSettlement).Select(s=>new Residence{Character=s.StableId,Settlement=s.Settlement}).ToArray(),
         Qualifications=earned.OrderBy(p=>p.Key,StringComparer.Ordinal).SelectMany(p=>p.Value.OrderBy(x=>x).Select(x=>new Qualification{Character=p.Key,Occupation=x})).ToArray()};
 
     public void Validate(Snapshot snapshot)
@@ -166,6 +177,8 @@ public sealed class PopulationRoster
         foreach(var q in snapshot.Qualifications)
             if(q==null||q.Character==null||!sheets.ContainsKey(q.Character)||q.Occupation==PopulationOccupation.None||q.Occupation==PopulationOccupation.Bandit||
                !Enum.IsDefined(typeof(PopulationOccupation),q.Occupation)||!qualifications.Add((q.Character,q.Occupation)))throw new ArgumentException("Invalid qualification");
+        var moved=new HashSet<string>(StringComparer.Ordinal);
+        foreach(var r in snapshot.Residences??Array.Empty<Residence>())if(r==null||r.Character==null||!sheets.TryGetValue(r.Character,out var resident)||resident.StoryProtected||r.Settlement==null||!residenceSites.Contains(r.Settlement)||!moved.Add(r.Character))throw new ArgumentException("Invalid resident relocation");
         var seenJobs=new HashSet<string>(StringComparer.Ordinal);
         var seenPeople=new HashSet<string>(StringComparer.Ordinal);
         foreach(var entry in snapshot.Jobs)
@@ -174,7 +187,7 @@ public sealed class PopulationRoster
                 throw new ArgumentException("Unknown or duplicate job");
             if(string.IsNullOrEmpty(entry.Occupant))continue;
             if(!sheets.TryGetValue(entry.Occupant,out var person)||lost.Contains(entry.Occupant)
-                ||!seenPeople.Add(entry.Occupant)||person.Settlement!=job.Settlement||!(person.CanTake(job.Occupation)||qualifications.Contains((entry.Occupant,job.Occupation))))
+                ||!seenPeople.Add(entry.Occupant)||SettlementInSnapshot(snapshot,person.StableId)!=job.Settlement||!(person.CanTake(job.Occupation)||qualifications.Contains((entry.Occupant,job.Occupation))))
                 throw new ArgumentException("Invalid job occupant");
         }
         if(jobs.Values.Any(j=>!j.Supplemental&&!seenJobs.Contains(j.Id)))throw new ArgumentException("Missing original roster job");
@@ -189,6 +202,8 @@ public sealed class PopulationRoster
     public void Restore(Snapshot snapshot)
     {
         Validate(snapshot);
+        foreach(var sheet in sheets.Values)sheet.Settlement=sheet.AuthoredSettlement;
+        foreach(var r in snapshot.Residences??Array.Empty<Residence>())sheets[r.Character].Settlement=r.Settlement;
         dead.Clear(); foreach(var id in snapshot.Dead)dead.Add(id);
         earned.Clear();foreach(var q in snapshot.Qualifications){if(!earned.TryGetValue(q.Character,out var skills))earned[q.Character]=skills=new HashSet<PopulationOccupation>();skills.Add(q.Occupation);}
         assigned.Clear();foreach(var job in jobs.Values)job.Occupant=null;

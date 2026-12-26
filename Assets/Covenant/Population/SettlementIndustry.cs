@@ -7,7 +7,7 @@ using UnityEngine;
 
 /// <summary>Settlement-owned industry, independent of camera visibility and player progress.
     /// Links are copied from the authored trade roads, not generated from geographic proximity.</summary>
-public sealed class SettlementIndustry
+public sealed partial class SettlementIndustry
 {
     [Serializable] public sealed class Town
     {
@@ -21,7 +21,7 @@ public sealed class SettlementIndustry
         public long Hour=-1,NextCargo;
         public Town[] Towns=Array.Empty<Town>();public Facility[] Facilities=Array.Empty<Facility>();
         public HearthspireFabric.State Fabric;
-        public Cargo[] Cargo=Array.Empty<Cargo>();public Experience[] Skills=Array.Empty<Experience>();
+        public Cargo[] Cargo=Array.Empty<Cargo>();public Experience[] Skills=Array.Empty<Experience>();public SurvivalAccount[] Survival;
     }
     sealed class Station
     {
@@ -146,6 +146,7 @@ public sealed class SettlementIndustry
             int residents=roster.Sheets.Count(s=>s.Settlement==id&&!roster.IsDead(s.StableId));
             int reserve=Math.Min(800,residents*2);if(reserve>0){town.Store.Add(Good.Food,reserve);town.Store.Add(Good.Water,reserve);}
         }
+        ResetSurvival();
         foreach(var station in stations.Values)
             facilities.Add(station.Id,new Facility{Id=station.Id,Town=station.Town,Deposit=station.Deposit,
                 InitialDeposit=station.Deposit,Allowed=(RecipeId[])station.Recipes.Clone()});
@@ -157,7 +158,7 @@ public sealed class SettlementIndustry
         role==PopulationOccupation.Repairer||role==PopulationOccupation.Farmer||role==PopulationOccupation.Engineer;
     bool Available(string id)=>Duty(id)&&!used.Contains(id)&&!IsCarrier(id)&&!construction.CanWork(id);
     public bool IsCarrier(string id)=>cargo.Any(c=>c.Carrier==id);
-    public bool IsAway(string id)=>cargo.Any(c=>c.Carrier==id&&c.Departed);
+    public bool IsAway(string id)=>cargo.Any(c=>c.Carrier==id&&c.Departed)||IsMigrating(id);
     public bool TryGetDeparture(string id,out Vector3 point)
     {
         point=default;var trip=cargo.FirstOrDefault(c=>c.Carrier==id&&!c.Departed);
@@ -171,7 +172,7 @@ public sealed class SettlementIndustry
         if(rs.Length>0){var b=rs[0].bounds;foreach(var r in rs)b.Encapsulate(r.bounds);radius=Mathf.Clamp(Mathf.Max(b.extents.x,b.extents.z)+2,4,18);}
         point=anchor.position+dir.normalized*radius;return true;
     }
-    public bool BusyThisHour(string id)=>used.Contains(id)||IsCarrier(id);
+    public bool BusyThisHour(string id)=>used.Contains(id)||IsCarrier(id)||SurvivalActivity(id)!=SurvivalAction.None;
     public bool TryGetWorksite(string id,out Vector3 point,out Vector3 target)
     {
         point=target=default;
@@ -329,6 +330,7 @@ public sealed class SettlementIndustry
         hour=target;
         Daily(hour/24);
         used.Clear();requests.Clear();goals.Clear();
+        AdvanceSurvival();
         if(!WorkHour(hour)){assignments.Clear();return;}
         foreach(var shipment in cargo.ToArray())
         {
@@ -344,6 +346,7 @@ public sealed class SettlementIndustry
                 continue;
             }
             bool returning=shipment.Returning;
+            if(working)PayWork(shipment.Carrier,shipment.Origin);
             if(shipment.Advance(working,towns[shipment.Destination].Store))cargo.Remove(shipment);
             else if(!returning&&shipment.Returning)Debug.Log("Industry cargo received: "+shipment.Destination+" "+shipment.Good);
             used.Add(shipment.Carrier); // no same-hour double work even on arrival
@@ -396,7 +399,7 @@ public sealed class SettlementIndustry
             {
                 var station=new Station{Id="capital",Town=Fabric.Town,Anchor=project};
                 assignments[worker.StableId]=station;used.Add(worker.StableId);
-                if(AtStation(worker.StableId,station))Fabric.Work();
+                if(AtStation(worker.StableId,station)){Fabric.Work();PayWork(worker.StableId,Fabric.Town);}
             }
         }
         foreach(var facility in facilities.Values.OrderByDescending(f=>f.Condition<60).ThenByDescending(f=>f.Active).ThenBy(f=>f.Id,StringComparer.Ordinal))
@@ -411,7 +414,7 @@ public sealed class SettlementIndustry
             if(worker==null)continue;
             string id=worker.StableId;assignments[id]=station;used.Add(id);
             if(!AtStation(id,station))continue;
-            if(repair){facility.Repair(store);continue;}
+            if(repair){if(facility.Repair(store))PayWork(id,station.Town);continue;}
             if(!facility.Active)
             {
                 if(!goals.TryGetValue(facility.Id,out var recipe)||!facility.Start(recipe,store))continue;
@@ -424,7 +427,7 @@ public sealed class SettlementIndustry
                 effort=condition.Conscious?1:0;
             int before=facility.Labor;
             bool finished=facility.Work(store,effort);
-            if(finished||facility.Labor>before)experience.Hours=Math.Min(100000,experience.Hours+1);
+            if(finished||facility.Labor>before){experience.Hours=Math.Min(100000,experience.Hours+1);PayWork(id,station.Town);}
             if(finished){UpdateTrees(facility);Debug.Log("Industry output: "+facility.Town+" "+Recipes.Get(facility.Order).Output);}
         }
         Deliver();
@@ -444,21 +447,7 @@ public sealed class SettlementIndustry
             if(town.LastRationDay>=day)continue;
             if(town.LastRationDay<0){town.LastRationDay=day;continue;}
             town.LastRationDay=day;
-            var residents=roster.Sheets.Where(s=>s.Settlement==town.Id&&!roster.IsDead(s.StableId)).ToArray();
-            int n=residents.Length;
-            int food=Math.Min(n,town.Store.Get(Good.Food)),fish=Math.Min(n-food,town.Store.Get(Good.Fish)),water=Math.Min(n,town.Store.Get(Good.Water));
-            if(food>0)town.Store.Take(Good.Food,food);if(fish>0)town.Store.Take(Good.Fish,fish);if(water>0)town.Store.Take(Good.Water,water);
-            town.FoodShortfall+=n-food-fish;town.WaterShortfall+=n-water;
-            // Rotate the ration queue across days, so a shortage affects every household fairly.
-            for(int i=0;i<n;i++)
-            {
-                var resident=residents[(int)((day+i)%n)];
-                var physical=bodies[resident.StableId].GetComponent<Covenant.Characters.Actions.CharacterActions>()?.Condition;
-                if(physical==null)continue;
-                bool fed=i<food+fish,hydrated=i<water;
-                physical.Nourish(fed?40:0,hydrated?60:0);
-                physical.Advance(1,fed?0:12,hydrated?0:20,0,0);
-            }
+            RecordDailyShortages(town,day);
             // Slag is deposited in a tracked waste heap, not allowed to permanently clog all warehouses.
             int waste=town.Store.Get(Good.Slag);if(waste>0&&town.Store.Take(Good.Slag,waste))town.SlagDisposed+=waste;
         }
@@ -497,8 +486,8 @@ public sealed class SettlementIndustry
     public int QuantityAt(string town,Good good)=>towns.TryGetValue(town,out var t)?t.Store.Get(good):0;
     public Snapshot Capture()=>new Snapshot{Hour=hour,NextCargo=nextCargo,Fabric=Fabric?.Capture(),Towns=towns.Values.OrderBy(t=>t.Id,StringComparer.Ordinal).ToArray(),
         Facilities=facilities.Values.OrderBy(f=>f.Id,StringComparer.Ordinal).ToArray(),Cargo=cargo.ToArray(),
-        Skills=skills.Values.OrderBy(x=>x.Resident,StringComparer.Ordinal).ThenBy(x=>x.Recipe).ToArray()};
-    public void Validate(Snapshot snapshot)
+        Skills=skills.Values.OrderBy(x=>x.Resident,StringComparer.Ordinal).ThenBy(x=>x.Recipe).ToArray(),Survival=CaptureSurvival()};
+    public void Validate(Snapshot snapshot,Func<string,string> residence=null)
     {
         if(snapshot==null)return;
         if(snapshot.Hour< -1||snapshot.NextCargo<0||snapshot.Towns==null||snapshot.Facilities==null||snapshot.Cargo==null||
@@ -508,7 +497,7 @@ public sealed class SettlementIndustry
         {
             if(town==null||town.Id==null||!sites.ContainsKey(town.Id)||!seen.Add(town.Id)||town.Store==null)throw new ArgumentException("Invalid industry town");
             town.Store.Validate();
-            if(town.FoodShortfall<0||town.WaterShortfall<0||town.SlagDisposed<0||town.LastRationDay< -1)throw new ArgumentException("Invalid ration ledger");
+            if(town.MarketGold<0||town.FoodShortfall<0||town.WaterShortfall<0||town.SlagDisposed<0||town.LastRationDay< -1)throw new ArgumentException("Invalid ration ledger");
         }
         seen.Clear();
         foreach(var facility in snapshot.Facilities)
@@ -531,11 +520,12 @@ public sealed class SettlementIndustry
         {
             if(shipment==null)throw new ArgumentException("Invalid cargo");
             shipment.Validate();
-            if(!seen.Add(shipment.Id)||!carriers.Add(shipment.Carrier)||roster.SheetOf(shipment.Carrier)?.Settlement!=shipment.Origin||
+            if(!seen.Add(shipment.Id)||!carriers.Add(shipment.Carrier)||(residence==null?roster.SheetOf(shipment.Carrier)?.Settlement:residence(shipment.Carrier))!=shipment.Origin||
                 !sites.ContainsKey(shipment.Origin)||!sites.ContainsKey(shipment.Destination))throw new ArgumentException("Invalid shipment identity");
             for(int i=1;i<shipment.Route.Length;i++)
                 if(!roads.TryGetValue(shipment.Route[i-1],out var links)||!links.Contains(shipment.Route[i]))throw new ArgumentException("Invalid trade road");
         }
+        ValidateSurvival(snapshot.Survival,residence,carriers);
     }
     public void Restore(Snapshot snapshot)
     {
@@ -552,6 +542,7 @@ public sealed class SettlementIndustry
             }
             Fabric?.Restore(snapshot.Fabric);
             cargo.AddRange(snapshot.Cargo);
+            RestoreSurvival(snapshot.Survival);
             foreach(var skill in snapshot.Skills??Array.Empty<Experience>())skills.Add((skill.Resident,skill.Recipe),skill);
         }
         foreach(var f in facilities.Values)UpdateTrees(f);
