@@ -1,6 +1,11 @@
 ﻿Trivium: The Inheritance of Fire
 Book I — Rise of the Covenant | Overarching Plot
 The overarching plot unites all 48 questlines around humanity's struggle over who has the right to inherit the world.
+
+Foundational canon — Trivium and the ancient world
+Trivium is not the name of the ancient world or its land. In the fictional chronology, Trivium is the band that emerges from this same land millennia after Iren's era. Their music recounts the history of the world; the musical foundation of Rise of the Covenant is therefore retrospective, rooted in the histories that these future musicians sing about. The game takes place in the history being sung, not in the band's own era.
+The land's ancient name remains to be established. Until it is chosen, refer to it in lore as the ancient world or by its established regional and civilizational names. The Unity scene root `Trivium World` is a legacy technical identifier, not a canonical geographical name. Preserve the existing history, civilizations and chronology; naming the land is a separate canon decision.
+
 Five civilizations believe they are protecting something sacred. Their motivations are individually understandable, but collectively incompatible. The First Empire collapsed under these contradictions, and the surviving civilizations are unknowingly recreating the conditions that destroyed it. Iren enters the story at the moment those contradictions are becoming impossible to contain.
 The plot
 For generations, the five civilizations have maintained an uneasy peace through trade, religious agreements and territorial concessions.
