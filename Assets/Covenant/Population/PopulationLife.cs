@@ -16,6 +16,36 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     public void SetFreeWill(FreeWillController controller){freeWill=controller;}
     SettlementConstruction construction;
     SettlementIndustry industry;
+    PopulationHousing housing;
+    public void SetHousing(PopulationHousing director){housing=director;}
+    bool TryHomePoint(BuildingInterior.Activity activity,out Vector3 point)
+    {
+        point=default;
+        return housing!=null&&housing.TryHome(member.StableId,out var residence,out int bed)&&
+            residence.TryPoint(activity,member.StableId,out point,activity==BuildingInterior.Activity.Sleep?bed:-1);
+    }
+    bool TryWorkPoint(Transform anchor,out Vector3 point)
+    {
+        point=default;
+        var interior=BuildingInterior.On(anchor);
+        return interior!=null&&interior.TryPoint(BuildingInterior.Activity.Work,member.StableId,out point);
+    }
+    // Used when presentation streams out or a save captures an indoor resident.
+    public bool AtBuildingPoint()
+    {
+        bool Near(Vector3 point)=>Vector3.Distance(transform.position,point)<=1.4f;
+        if(TryHomePoint(BuildingInterior.Activity.Sleep,out var bed)&&Near(bed))return true;
+        if(TryHomePoint(BuildingInterior.Activity.Eat,out var meal)&&Near(meal))return true;
+        if(industry!=null)
+        {
+            if(industry.UsesBuildingWorkPoint(member.StableId)&&industry.TryGetWorksite(member.StableId,out var work,out _)&&Near(work))return true;
+            if(industry.TryTaproomPoint(member.StableId,out var tavern)&&Near(tavern))return true;
+            if(industry.SurvivalUsesBuildingPoint(member.StableId)&&industry.TrySurvivalTarget(member.StableId,out var shop)&&Near(shop))return true;
+        }
+        return TryWorkPoint(workingLandmark,out var station)&&Near(station);
+    }
+    bool Evening=>clock!=null&&clock.Hour>=18&&clock.Hour<21;
+    Transform SocialPoint()=>points.Find(Evening?"Evening":"Public")??points.Find("Public");
     bool industryWorking;
     public bool IndustryWorking=>industryWorking;
     public void SetIndustry(SettlementIndustry director){industry=director;}
@@ -43,7 +73,12 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     double shelterUntil;
     public bool SeekShelter(Transform shelter,double until)
     {
-        if(shelter==null||points==null||navigation==null||!Point(shelter,7,6,out var destination))return false;
+        if(shelter==null||points==null||navigation==null)return false;
+        var interior=BuildingInterior.On(shelter);
+        Vector3 destination;
+        if(interior==null||!interior.TryPoint(BuildingInterior.Activity.Shelter,member.StableId,out var shelterPoint)||
+            !navigation.TryReachableInterior(transform.position,shelterPoint,out destination))
+            if(!Point(shelter,7,6,out destination))return false;
         shelterAnchor=Anchor("EmergencyShelter",destination);shelterUntil=until;return true;
     }
     public bool AtShelter=>shelterAnchor!=null&&(transform.position-shelterAnchor.position).sqrMagnitude<9;
@@ -66,24 +101,42 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         {
             var activity=industry.SurvivalActivity(member.StableId);
             if(activity==SettlementIndustry.SurvivalAction.Eat||activity==SettlementIndustry.SurvivalAction.Drink)
-                return new RoutineSlot{Activity=activity==SettlementIndustry.SurvivalAction.Eat?NpcActivity.Eat:NpcActivity.Drink};
+            {
+                // Eat/drink at a reachable nearby home table when practical; survival must
+                // never wait for a distant house or an inaccessible interior.
+                Transform meal=null;
+                if(TryHomePoint(BuildingInterior.Activity.Eat,out var dining)&&
+                    Vector3.Distance(transform.position,dining)<=8&&
+                    navigation.TryReachableInterior(transform.position,dining,out var mealPoint))
+                    meal=Anchor("HomeMeal",mealPoint);
+                return new RoutineSlot{Activity=activity==SettlementIndustry.SurvivalAction.Eat?NpcActivity.Eat:NpcActivity.Drink,Destination=meal};
+            }
             if(industry.TrySurvivalTarget(member.StableId,out var desiredSurvival))
             {
                 var destination=points.Find("Survival");
-                if(destination==null||(survivalTarget-desiredSurvival).sqrMagnitude>1)
+                if(destination==null||!survivalRouteValid||survivalRouteRevision!=navigation.Revision||
+                    (survivalTarget-desiredSurvival).sqrMagnitude>1)
                 {
-                    if(Time.time>=nextSurvivalRoute){nextSurvivalRoute=Time.time+2;survivalTarget=desiredSurvival;
-                        if(navigation.TryReachable(transform.position,desiredSurvival,out var reachable))destination=Anchor("Survival",reachable);else destination=null;}
-                    else destination=null;
+                    destination=null;
+                    if(Time.time>=nextSurvivalRoute)
+                    {
+                        nextSurvivalRoute=Time.time+2;survivalTarget=desiredSurvival;
+                        survivalRouteRevision=navigation.Revision;
+                        survivalRouteValid=industry.SurvivalUsesBuildingPoint(member.StableId)?
+                            navigation.TryReachableInterior(transform.position,desiredSurvival,out var reachable):
+                            navigation.TryReachable(transform.position,desiredSurvival,out reachable);
+                        if(survivalRouteValid)destination=Anchor("Survival",reachable);
+                    }
                 }
                 return new RoutineSlot{Activity=NpcActivity.Travel,Destination=destination};
             }
             return new RoutineSlot{Activity=NpcActivity.Idle};
         }
+        survivalRouteValid=false;
         switch(p.Action)
         {
             case FreeWillController.Intent.Break:return new RoutineSlot{Activity=NpcActivity.Rest,Destination=points.Find("Public")};
-            case FreeWillController.Intent.Socialise:return new RoutineSlot{Activity=NpcActivity.Socialise,Destination=points.Find("Public")};
+            case FreeWillController.Intent.Socialise:return new RoutineSlot{Activity=NpcActivity.Socialise,Destination=SocialPoint()};
             case FreeWillController.Intent.ReturnHome:return new RoutineSlot{Activity=NpcActivity.Rest,Destination=points.Find("Home")};
         }
         string id=member.Sheet.StableId;
@@ -121,7 +174,9 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         {
             if(Time.time<constructionRetry)return slot;
             constructionRetry=Time.time+2;
-            if(!navigation.TryReachable(transform.position,desired,out var reachable))return slot;
+            bool interior=industrial&&industry.UsesBuildingWorkPoint(id);
+            if(!(interior?navigation.TryReachableInterior(transform.position,desired,out var reachable):
+                navigation.TryReachable(transform.position,desired,out reachable)))return slot;
             point=Anchor(industrial?"Industry":"Construction",reachable);constructionRevision=navigation.Revision;constructionTarget=desired;
         }
         constructionWorking=!industrial;industryWorking=industrial;
@@ -135,6 +190,8 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     string currentResidence;
     Vector3 survivalTarget;
     float nextSurvivalRoute;
+    bool survivalRouteValid;
+    int survivalRouteRevision=-1;
     PopulationOccupation role;
     string landmark;
     PopulationRoster roster;
@@ -177,7 +234,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         currentResidence=member.Sheet.Settlement;
         home=currentResidence==member.Sheet.AuthoredSettlement?authoredHome:industry?.ResidencePoint(currentResidence)??transform.position;
         landmark=currentResidence==member.Sheet.AuthoredSettlement?member.Sheet.HomeLandmark:null;orderRevision=-1;
-        if(motion!=null)motion.enabled=false;animation.Dispose();configured=false;retry=0;nextSurvivalRoute=0;
+        if(motion!=null)motion.enabled=false;animation.Dispose();configured=false;retry=0;nextSurvivalRoute=0;survivalRouteValid=false;
     }
     public void RefreshDuty()
     {
@@ -199,20 +256,33 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     public void ResumePresentation(){configured=false;retry=0;previousPosition=transform.position;lastPositionTime=Time.time;}
     // The abstract resident follows the same authored home / work / public destinations. Physical
     // pathfinding begins only when the body is materialised; no offscreen NavMesh is allocated.
-    public Vector3 AbstractDestination(float hour,out bool resting)
+    public Vector3 AbstractDestination(float hour,out bool resting)=>AbstractDestination(hour,out resting,out _);
+    public Vector3 AbstractDestination(float hour,out bool resting,out bool interior)
     {
+        interior=false;
         var intent=freeWill?.Get(member.Sheet.StableId)?.Action??FreeWillController.Intent.Duty;
-        if(intent==FreeWillController.Intent.Survival){resting=false;return industry!=null&&industry.TrySurvivalTarget(member.StableId,out var survival)?survival:transform.position;}
+        if(intent==FreeWillController.Intent.Survival)
+        {
+            resting=false;
+            if(industry!=null&&industry.TrySurvivalTarget(member.StableId,out var survival))
+            {interior=industry.SurvivalUsesBuildingPoint(member.StableId);return survival;}
+            return transform.position;
+        }
         var settlement=Settlement();
         bool guard=PopulationOccupationProfiles.For(role).Patrol;
         resting=intent==FreeWillController.Intent.ReturnHome||intent==FreeWillController.Intent.Break||(!guard&&(hour<6||hour>=21));
-        if(resting&&intent!=FreeWillController.Intent.Break)return home;
+        if(resting&&intent!=FreeWillController.Intent.Break)
+        {if(TryHomePoint(BuildingInterior.Activity.Sleep,out var bed)){interior=true;return bed;}return home;}
         if(intent==FreeWillController.Intent.Fight)return transform.position; // existing offscreen fight ledger owns the encounter
         if(industry!=null&&industry.TryGetDeparture(member.StableId,out var exit))return exit;
-        if(intent==FreeWillController.Intent.Duty&&industry!=null&&industry.TryGetWorksite(member.StableId,out var worksite,out _))return worksite;
+        if(intent==FreeWillController.Intent.Duty&&industry!=null&&industry.TryGetWorksite(member.StableId,out var worksite,out _))
+        {interior=industry.UsesBuildingWorkPoint(member.StableId);return worksite;}
         if(intent==FreeWillController.Intent.Duty&&construction!=null&&construction.TryGetWorksite(member.StableId,out var buildsite,out _))return buildsite;
         bool social=intent==FreeWillController.Intent.Socialise||intent==FreeWillController.Intent.Break||(!guard&&(hour<7||hour>=10&&hour<11||hour>=13&&hour<14||hour>=18&&hour<21));
+        if(social&&hour>=18&&hour<21&&industry!=null&&industry.TryTaproomPoint(member.StableId,out var taproom))
+        {interior=true;return taproom;}
         Transform anchor=social?Landmark(settlement,"market","well","square","hall","gate"):Work(settlement);
+        if(!social&&TryWorkPoint(anchor,out var station)){interior=true;return station;}
         if(anchor==null)return home;
         Vector3 direction=home-anchor.position;direction.y=0;
         if(direction.sqrMagnitude<.01f)direction=Vector3.forward;
@@ -279,7 +349,8 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
             return first==((Mathf.FloorToInt(Time.time/6)&1)==0)?PopulationMotionTask.Speak:PopulationMotionTask.Listen;
         }
         if(current==NpcActivity.Work&&constructionWorking)return PopulationMotionTask.GroundRepair;
-        if(current==NpcActivity.Work&&industryWorking)return industry?.IsGatheringWork(member.StableId)==true?PopulationMotionTask.None:role==PopulationOccupation.Miner?PopulationMotionTask.Mining:PopulationMotionTask.GroundRepair;
+        if(current==NpcActivity.Work&&industryWorking)return industry?.UsesBuildingWorkPoint(member.StableId)==true||industry?.IsGatheringWork(member.StableId)==true?
+            PopulationMotionTask.None:role==PopulationOccupation.Miner?PopulationMotionTask.Mining:PopulationMotionTask.GroundRepair;
         if(current!=NpcActivity.Work||duty==null||workingLandmark==null)return PopulationMotionTask.None;
         return PopulationOccupationProfiles.For(role).At(workingLandmark.name);
     }
@@ -373,14 +444,21 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         workingLandmark=null;
         var publicAnchor=Landmark(settlement,"market","well","square","hall","gate");
         Vector3 work;
-        if(workAnchor!=null&&Point(workAnchor,1,9,out work))workingLandmark=workAnchor;
+        if(workAnchor!=null&&((TryWorkPoint(workAnchor,out var insideWork)&&navigation.TryReachableInterior(transform.position,insideWork,out work))||
+            Point(workAnchor,1,9,out work)))workingLandmark=workAnchor;
         else if(!Point(null,1,9,out work))return;
         if(!Point(publicAnchor,2,15,out var social) && !Point(null,2,15,out social))social=work;
-        if(!navigation.TryReachable(transform.position,home,out var rest))rest=work;
+        Vector3 rest;
+        if(!(TryHomePoint(BuildingInterior.Activity.Sleep,out var bed)&&navigation.TryReachableInterior(transform.position,bed,out rest))&&
+            !navigation.TryReachable(transform.position,home,out rest))rest=work;
+        Vector3 evening=social;
+        if(industry!=null&&industry.TryTaproomPoint(member.StableId,out var taproom)&&
+            navigation.TryReachableInterior(transform.position,taproom,out var dinner))evening=dinner;
         if(points==null){points=new GameObject(name+" routine anchors").transform;points.SetParent(navigation.transform,false);}
         workBase=work;socialBase=social;
         var workPoint=Anchor("Work",work);
         var socialPoint=Anchor("Public",social);
+        var eveningPoint=Anchor("Evening",evening);
         var restPoint=Anchor("Home",rest);
         bool guard=PopulationOccupationProfiles.For(role).Patrol;
         var workActivity=duty==null?NpcActivity.Idle:NpcActivity.Work;
@@ -390,7 +468,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
             Slot(9,NpcActivity.Guard,socialPoint),Slot(12,NpcActivity.Guard,workPoint),Slot(15,NpcActivity.Guard,socialPoint),Slot(19,NpcActivity.Guard,workPoint),Slot(22,NpcActivity.Guard,socialPoint)}
             :new[]{Slot(0,NpcActivity.Sleep,restPoint),Slot(6,NpcActivity.Travel,socialPoint),Slot(7,workActivity,workPoint),
             Slot(10,NpcActivity.Socialise,socialPoint),Slot(11,workActivity,workPoint),Slot(13,NpcActivity.Rest,socialPoint),
-            Slot(14,workActivity,workPoint),Slot(18,NpcActivity.Socialise,socialPoint),Slot(21,NpcActivity.Sleep,restPoint)};
+            Slot(14,workActivity,workPoint),Slot(18,NpcActivity.Socialise,eveningPoint),Slot(21,NpcActivity.Sleep,restPoint)};
         // Orders are operational: a checkpoint holds an anchor, reinforcement patrols alternate
         // between public and work areas, and relief/stand-down restores rest and social duties.
         if(guard&&role!=PopulationOccupation.Bandit)
@@ -492,6 +570,8 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         }
         // Stationary workers stay at the chosen task point instead of abandoning their tools every few seconds.
         if(value==NpcActivity.Work)return;
+        if(value==NpcActivity.Socialise&&Evening&&industry!=null&&industry.TryTaproomPoint(member.StableId,out var taproom)&&
+            Vector3.Distance(transform.position,taproom)<2)return;
         if(value==NpcActivity.Guard&&ObservePersonOfInterest())return;
         if(value==NpcActivity.Guard&&(order==MilitaryStandingOrder.HoldCheckpoints||order==MilitaryStandingOrder.ProtectAssembly))
         {

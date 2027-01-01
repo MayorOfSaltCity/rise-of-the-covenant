@@ -25,7 +25,8 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         public float Health,Stamina,Hunger,Thirst,Fatigue,Injury;
         public CombatOutcome Outcome;
         public double LastWorld,NextTarget;
-        public bool Resting;
+        public bool Resting,InteriorDestination;
+        public bool AtInterior=>InteriorDestination&&(Position-Destination).sqrMagnitude<.15f*.15f;
     }
     sealed class Residency
     {
@@ -52,6 +53,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
     public ConversationMind Conversations {get;}=new ConversationMind();
     public FreeWillController FreeWill { get; private set; }
     public PopulationRoster Roster { get; private set; }
+    public PopulationHousing Housing { get; private set; }
     public GovernmentSimulation Government { get; private set; }
     public SettlementConstruction Construction { get; private set; }
     public SettlementIndustry Industry { get; private set; }
@@ -75,7 +77,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
     int reflectedGovernment=-1;
     public string SaveKey=>"world:population-roster";
     public string DefaultPayload=>initialPayload;
-    [Serializable] sealed class State { public PopulationRoster.Snapshot Roster; public string Mind; public ConversationMind.Snapshot Conversations; public GovernmentSimulation.Snapshot Government; public FreeWillController.Snapshot Will; public SettlementConstruction.State Construction; public SettlementIndustry.Snapshot Industry; public ResidentState[] Residents; }
+    [Serializable] sealed class State { public PopulationRoster.Snapshot Roster; public string Mind; public ConversationMind.Snapshot Conversations; public GovernmentSimulation.Snapshot Government; public FreeWillController.Snapshot Will; public SettlementConstruction.State Construction; public SettlementIndustry.Snapshot Industry; public ResidentState[] Residents; public PopulationHousing.Residence[] Housing; }
 
     void Awake()
     {
@@ -101,6 +103,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         var places=world==null?Array.Empty<string>():world.transform.Cast<Transform>().Where(t=>t.name.StartsWith("C0",StringComparison.Ordinal))
             .SelectMany(t=>t.Cast<Transform>().Select(site=>t.name+"/"+site.name)).ToArray();
         Roster.RegisterResidenceSites(places);
+        Housing=new PopulationHousing(Roster,world!=null?world.transform:null,members);
         FreeWill=new FreeWillController(Roster);
         Government=new GovernmentSimulation(Roster,affinity:RememberedAffinity,settlements:places);
         initialGovernment=Government.Capture();
@@ -132,6 +135,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             life.SetFreeWill(FreeWill);
             life.SetConstruction(Construction);
             life.SetIndustry(Industry);
+            life.SetHousing(Housing);
             member.InitializePresentation();
             residency.Add(member.StableId,new Residency{State=new ResidentState
                 {Id=member.StableId,Position=member.transform.position,Destination=member.transform.position,
@@ -298,7 +302,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
     void OnRelocated(string id,Vector3 destination)
     {
         var member=members.FirstOrDefault(m=>m.StableId==id);if(member==null||!residency.TryGetValue(id,out var entry))return;
-        Deactivate(member);entry.State.Position=entry.State.Destination=destination;entry.State.NextTarget=0;
+        Deactivate(member);entry.State.Position=entry.State.Destination=destination;entry.State.NextTarget=0;entry.State.InteriorDestination=false;
         member.transform.position=destination;ReflectAssignments();
         host.World.Memory.Add(new Memory(Guid.NewGuid(),id,id,member.Sheet.Settlement,DateTimeOffset.UnixEpoch.AddSeconds(clock.WorldSeconds),"Relocated in search of sustenance to "+member.Sheet.Settlement));
     }
@@ -331,7 +335,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
     void Deactivate(PopulationMember member)
     {
         if(member.IsPresented&&residency.TryGetValue(member.StableId,out var entry))
-        {entry.State.Position=member.transform.position;entry.State.Rotation=member.transform.rotation;}
+        {CapturePresentedLocation(member,entry.State);entry.State.NextTarget=0;}
         if(host!=null)host.Unregister(member.GetComponent<NpcIdentity>());
         if(member.Presentation!=PopulationMember.MeshState.MemoryOnly)member.EvictPresentation();
         else if(member.gameObject.activeSelf)member.gameObject.SetActive(false);
@@ -356,7 +360,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             if(elapsed<=0)continue;
             if(now>=state.NextTarget)
             {
-                state.Destination=member.GetComponent<PopulationLife>().AbstractDestination(clock.Hour,out state.Resting);
+                state.Destination=member.GetComponent<PopulationLife>().AbstractDestination(clock.Hour,out state.Resting,out state.InteriorDestination);
                 state.NextTarget=now+300;
             }
             bool moving=false;
@@ -370,6 +374,8 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
                     if(delta.sqrMagnitude>.01f)state.Rotation=Quaternion.LookRotation(delta);
                     moving=true;
                 }
+                if(state.InteriorDestination&&(state.Position-target).sqrMagnitude<=.15f*.15f)
+                {state.Position=state.Destination;moving=false;}
                 // Inactive transforms are identity anchors, not animated meshes. Existing worksite and
                 // cargo logic can read this logical location without allocating a physical body.
                 member.transform.SetPositionAndRotation(state.Position,state.Rotation);
@@ -441,7 +447,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             {
                 // Rendering has no dependency on the asynchronous camera-local NavMesh.
                 // Use a valid walkable projection where available; otherwise keep the logical ground point.
-                Vector3 point=navigation.PresentationPosition(entry.State.Position);
+                Vector3 point=navigation.PresentationPosition(entry.State.Position,entry.State.AtInterior);
                 member.transform.SetPositionAndRotation(point,entry.State.Rotation);
                 entry.State.Position=point;
                 host.Register(member.GetComponent<NpcIdentity>(),Array.Empty<Relationship>());
@@ -455,7 +461,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             if(built>=buildsPerTick||retained>=totalCap)break;
             var member=x.member;var entry=residency[member.StableId];
             if(!wanted.Contains(member.StableId)||member.Presentation!=PopulationMember.MeshState.MemoryOnly)continue;
-            Vector3 point=navigation.PresentationPosition(entry.State.Position);
+            Vector3 point=navigation.PresentationPosition(entry.State.Position,entry.State.AtInterior);
             member.transform.SetPositionAndRotation(point,entry.State.Rotation);
             entry.PreparedAt=t;entry.LastDemand=t;member.PreparePresentation();built++;retained++;
             if(wantedVisible.Contains(member.StableId))
@@ -469,12 +475,19 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         }
     }
 
+    void CapturePresentedLocation(PopulationMember member,ResidentState state)
+    {
+        state.Position=member.transform.position;state.Rotation=member.transform.rotation;
+        state.InteriorDestination=member.GetComponent<PopulationLife>()?.AtBuildingPoint()==true;
+        if(state.InteriorDestination)state.Destination=state.Position;
+    }
+
     ResidentState[] CaptureResidents()
     {
         foreach(var member in members)
         {
             var st=residency[member.StableId].State;
-            if(member.IsPresented){st.Position=member.transform.position;st.Rotation=member.transform.rotation;}
+            if(member.IsPresented)CapturePresentedLocation(member,st);
             var actor=member.GetComponent<Combatant>();var c=actor.Actions.Condition;
             st.Health=c.Health;st.Stamina=c.Stamina;st.Hunger=c.Hunger;st.Thirst=c.Thirst;st.Fatigue=c.Fatigue;
             st.Outcome=actor.Outcome;st.Injury=actor.Injury;
@@ -482,7 +495,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         return residency.Values.Select(x=>x.State).OrderBy(x=>x.Id,StringComparer.Ordinal).ToArray();
     }
 
-    public string Capture(){ObserveDeaths();return JsonUtility.ToJson(new State{Conversations=Conversations.Capture(),Roster=Roster.Capture(),Government=Government.Capture(),Will=FreeWill.Capture(),Construction=Construction.Capture(),Industry=Industry.Capture(),Mind=ownsHost?host.World.Save():null,Residents=CaptureResidents()});}
+    public string Capture(){ObserveDeaths();return JsonUtility.ToJson(new State{Conversations=Conversations.Capture(),Roster=Roster.Capture(),Government=Government.Capture(),Will=FreeWill.Capture(),Construction=Construction.Capture(),Industry=Industry.Capture(),Mind=ownsHost?host.World.Save():null,Residents=CaptureResidents(),Housing=Housing.Capture()});}
     public void Validate(string payload)
     {
         var state=JsonUtility.FromJson<State>(payload);
@@ -505,7 +518,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
     {
         Validate(payload);
         var state=JsonUtility.FromJson<State>(payload);
-        Roster.Restore(state.Roster);Conversations.Restore(state.Conversations);
+        Roster.Restore(state.Roster);Housing.Restore(state.Housing);Conversations.Restore(state.Conversations);
         FreeWill.Restore(state.Will??new FreeWillController(Roster).Capture());
         Government.Restore(state.Government??initialGovernment);clock.ResumeReviewAt(Government.Hour);
         Construction.Restore(state.Construction);

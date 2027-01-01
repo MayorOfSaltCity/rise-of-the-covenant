@@ -123,6 +123,17 @@ public sealed partial class SettlementIndustry
         a.Action=action;a.Good=good;a.Target=target;a.Destination=destination;a.PlanHour=hour;
         used.Add(a.Id);return true;
     }
+    bool TryShopCustomer(string id,out Vector3 point)
+    {
+        point=default;
+        if(!survival.TryGetValue(id,out var a)||a.Action!=SurvivalAction.Buy)return false;
+        var sheet=roster.SheetOf(id);
+        if(sheet==null||string.IsNullOrEmpty(sheet.Settlement))return false;
+        var interior=BuildingInterior.On(SupplyAnchor(sheet.Settlement,true));
+        return interior!=null&&interior.TryPoint(BuildingInterior.Activity.Customer,id,out point);
+    }
+    public bool SurvivalUsesBuildingPoint(string id)=>TryShopCustomer(id,out _);
+
     public bool TrySurvivalTarget(string id,out Vector3 point)
     {
         point=default;
@@ -131,7 +142,9 @@ public sealed partial class SettlementIndustry
         Transform anchor=null;
         switch(a.Action)
         {
-            case SurvivalAction.Buy: anchor=SupplyAnchor(town,true);break;
+            case SurvivalAction.Buy:
+                if(TryShopCustomer(id,out point))return true;
+                anchor=SupplyAnchor(town,true);break;
             case SurvivalAction.AskCharity:
             case SurvivalAction.Steal: anchor=SupplyAnchor(town,false);break;
             case SurvivalAction.Share:
@@ -152,6 +165,7 @@ public sealed partial class SettlementIndustry
     }
     bool Reached(SurvivalAccount a)
     {
+        if(TryShopCustomer(a.Id,out var customer))return Vector3.Distance(bodies[a.Id].transform.position,customer)<=1.6f;
         return TrySurvivalTarget(a.Id,out var position)&&HorizontalDistance(bodies[a.Id].transform.position,position)<=4&&Mathf.Abs(bodies[a.Id].transform.position.y-position.y)<5;
     }
     bool NeedFood(PhysicalCondition c)=>c.Hunger>=30;

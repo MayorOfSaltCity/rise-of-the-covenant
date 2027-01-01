@@ -134,7 +134,8 @@ public sealed partial class SettlementIndustry
             taprooms.Add(town,taproom);
             Add(town,"mead",taproom,0,new[]{RecipeId.BrewMead},new[]{PopulationOccupation.Merchant,PopulationOccupation.Farmer,PopulationOccupation.None});
         }
-        Add(town,"kitchen",bench??fields??well,0,new[]{RecipeId.Bake},farmers.Concat(artisans).Distinct().ToArray());
+        var kitchen=BuildingInterior.On(taproom)?.Kind==BuildingInterior.Use.Inn?taproom:bench??fields??well;
+        Add(town,"kitchen",kitchen,0,new[]{RecipeId.Bake},farmers.Concat(artisans).Distinct().ToArray());
         // Every actual city forge has independent production capacity.
         foreach(Transform item in site)
             if(item!=forge&&item.name.StartsWith("ForgeStall",StringComparison.Ordinal))
@@ -187,6 +188,18 @@ public sealed partial class SettlementIndustry
         point=anchor.position+dir.normalized*radius;return true;
     }
     public bool BusyThisHour(string id)=>used.Contains(id)||IsCarrier(id)||IsHunting(id)||SurvivalActivity(id)!=SurvivalAction.None;
+    bool TryBuildingWorkPoint(string id,Station station,out Vector3 point)
+    {
+        point=default;
+        // Tree cutting and other resource nodes are exterior jobs, not shop counters.
+        if(station==null||station.Trees.Length>0)return false;
+        var interior=BuildingInterior.On(Anchor(station));
+        if(interior==null)return false;
+        int slot=interior.Kind==BuildingInterior.Use.Inn?
+            (station.Id.EndsWith(":mead",StringComparison.Ordinal)?0:station.Id.EndsWith(":kitchen",StringComparison.Ordinal)?1:-1):-1;
+        return interior.TryPoint(BuildingInterior.Activity.Work,id,out point,slot);
+    }
+    public bool UsesBuildingWorkPoint(string id)=>assignments.TryGetValue(id,out var station)&&TryBuildingWorkPoint(id,station,out _);
     public bool TryGetWorksite(string id,out Vector3 point,out Vector3 target)
     {
         point=target=default;
@@ -194,6 +207,7 @@ public sealed partial class SettlementIndustry
         if(!assignments.TryGetValue(id,out var station)||!Duty(id)||IsCarrier(id))return false;
         var anchor=Anchor(station);if(anchor==null)return false;
         target=anchor.position;
+        if(TryBuildingWorkPoint(id,station,out point))return true;
         Vector3 direction=bodies[id].transform.position-target;direction.y=0;
         if(direction.sqrMagnitude<.01f)direction=Vector3.forward;
         var rs=anchor.GetComponentsInChildren<Renderer>();
@@ -220,6 +234,13 @@ public sealed partial class SettlementIndustry
     bool AtStation(string id,Station station)
     {
         var body=bodies[id];
+        if(TryBuildingWorkPoint(id,station,out var workplace))
+        {
+            if(Vector3.Distance(body.transform.position,workplace)>1.6f)return false;
+            if(!body.IsPresented)return true;
+            var worker=body.GetComponent<PopulationLife>();
+            return worker!=null&&worker.Activity=="Work"&&worker.IndustryWorking;
+        }
         if(!body.IsPresented)
         {
             // Gathering and brewing require arrival even in abstract simulation.

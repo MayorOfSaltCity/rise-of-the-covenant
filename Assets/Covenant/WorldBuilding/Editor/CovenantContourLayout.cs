@@ -18,7 +18,7 @@ internal sealed class CovenantContourLayout
     {
         var length = Vector2.Distance(a,b);
         if (length < .001f) return dry(a) && (open == null || open(a));
-        int count = Mathf.Max(1, Mathf.CeilToInt(length / 1.5f));
+        int count = Mathf.Max(1, Mathf.CeilToInt(length / .25f));
         float previous = ground(a);
         for (int i=0; i<=count; i++)
         {
@@ -125,15 +125,18 @@ internal sealed class CovenantContourLayout
     { float a=yaw*Mathf.Deg2Rad;return new Vector2(p.x*Mathf.Cos(a)+p.y*Mathf.Sin(a),-p.x*Mathf.Sin(a)+p.y*Mathf.Cos(a)); }
     internal static Vector2 Half(Bounds b)=>new Vector2(Mathf.Max(.5f,b.extents.x),Mathf.Max(.5f,b.extents.z));
     internal static Vector2 Centre(Bounds b)=>new Vector2(b.center.x,b.center.z);
-    internal bool Footprint(Vector2 at,float yaw,Bounds bounds,out float low,out float high)
+    internal bool Footprint(Vector2 at,float yaw,Bounds bounds,out float low,out float high) =>
+        Footprint(at,yaw,bounds,out low,out high,out _);
+
+    internal bool Footprint(Vector2 at,float yaw,Bounds bounds,out float low,out float high,out Vector2 rejected)
     {
-        low=float.PositiveInfinity;high=float.NegativeInfinity;
+        low=float.PositiveInfinity;high=float.NegativeInfinity;rejected=default;
         var half=Half(bounds);var local=Centre(bounds);
-        int nx=Mathf.Max(2,Mathf.CeilToInt(half.x*2/2)),nz=Mathf.Max(2,Mathf.CeilToInt(half.y*2/2));
+        int nx=Mathf.Max(2,Mathf.CeilToInt(half.x*2/.5f)),nz=Mathf.Max(2,Mathf.CeilToInt(half.y*2/.5f));
         for(int iz=0;iz<=nz;iz++)for(int ix=0;ix<=nx;ix++)
         {
             var p=at+Rotate(local+new Vector2(Mathf.Lerp(-half.x,half.x,ix/(float)nx),Mathf.Lerp(-half.y,half.y,iz/(float)nz)),yaw);
-            if(!dry(p))return false;
+            if(!dry(p)){rejected=p;return false;}
             float y=ground(p);low=Mathf.Min(low,y);high=Mathf.Max(high,y);
         }
         return true;
@@ -205,6 +208,11 @@ internal sealed class CovenantContourLayout
     {
         float length=Vector2.Distance(a,b),rise=to-from;
         int count=Mathf.Max(1,Mathf.CeilToInt(Mathf.Abs(rise)/MaxRiser));
+        // Reserve a real upper landing and start on the finished street elevation.
+        float landing=Mathf.Max(.35f,width*.25f);
+        if(length<=landing*2)return false;
+        var begin=a;var finish=b;var direction=(b-a).normalized;
+        a+=direction*landing;b-=direction*landing;length-=2*landing;
         if(length/count<MinTread||length<.1f)return false;
         var side=Vector2.Perpendicular((b-a).normalized)*width*.5f;
         var centres=new Vector2[count+1];var levels=new float[count+1];
@@ -212,10 +220,10 @@ internal sealed class CovenantContourLayout
         {
             centres[i]=Vector2.Lerp(a,b,i/(float)count);levels[i]=Mathf.Lerp(from,to,i/(float)count);
         }
-        for(int i=0;i<count;i++)
+        // Each tread uses the upper elevation of its interval so the uphill edge is
+        // not buried in a rising slope. Check exactly that surface and both landings.
+        bool Supported(Vector2 p,Vector2 q,float y)
         {
-            var p=centres[i];var q=centres[i+1];float y=Mathf.Max(levels[i],levels[i+1]);
-            // Reject a flight that would be swallowed by an intervening bump or require an oversized embankment.
             foreach(var t in new[]{0f,.5f,1f})
             {
                 var sample=Vector2.Lerp(p,q,t);
@@ -225,7 +233,11 @@ internal sealed class CovenantContourLayout
                     if(natural>y+.06f||y-natural>1.30f)return false;
                 }
             }
+            return true;
         }
+        if(!Supported(begin,a,from)||!Supported(b,finish,to))return false;
+        for(int i=0;i<count;i++)
+            if(!Supported(centres[i],centres[i+1],Mathf.Max(levels[i],levels[i+1])))return false;
         for(int i=0;i<count;i++)
         {
             var p=centres[i];var q=centres[i+1];float y=Mathf.Max(levels[i],levels[i+1]);
@@ -236,10 +248,20 @@ internal sealed class CovenantContourLayout
             float gr=Mathf.Min(y,ground(r)-.08f),gr2=Mathf.Min(y,ground(r2)-.08f);
             mesh.Quad(V(l2,gl2),V(l2,y),V(l,y),V(l,gl));
             mesh.Quad(V(r,gr),V(r,y),V(r2,y),V(r2,gr2));
-            float other=Mathf.Min(levels[i],levels[i+1]);
-            if(rise>=0)mesh.Quad(V(l,other),V(l,y),V(r,y),V(r,other));
-            else mesh.Quad(V(r2,other),V(r2,y),V(l2,y),V(l2,other));
+            float fromLevel=levels[i],toLevel=levels[i+1];
+            if(toLevel>fromLevel)mesh.Quad(V(l,fromLevel),V(l,toLevel),V(r,toLevel),V(r,fromLevel));
+            else if(toLevel<fromLevel)mesh.Quad(V(r2,toLevel),V(r2,fromLevel),V(l2,fromLevel),V(l2,toLevel));
         }
+        void Landing(Vector2 p,Vector2 q,float y)
+        {
+            var l=p+side;var r=p-side;var l2=q+side;var r2=q-side;
+            mesh.Quad(V(l,y),V(l2,y),V(r2,y),V(r,y));
+            float Base(Vector2 point)=>Mathf.Min(y,ground(point)-.08f);
+            mesh.Quad(V(l2,Base(l2)),V(l2,y),V(l,y),V(l,Base(l)));
+            mesh.Quad(V(r,Base(r)),V(r,y),V(r2,y),V(r2,Base(r2)));
+        }
+        Landing(begin,a,from);
+        Landing(b,finish,to);
         return true;
     }
 
