@@ -360,7 +360,7 @@ namespace Covenant.Weathering
                         case "paving": s.paving += weight; break;
                         case "soil": case "dirt": s.soil += weight; break;
                         case "sand": s.sand += weight; break;
-                        case "grass": s.grass += weight; break;
+                        case "grass": case "forest_grass": s.grass += weight; break;
                         case "ash": s.ash += weight; break;
                     }
                 }
