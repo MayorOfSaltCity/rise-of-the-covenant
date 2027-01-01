@@ -10,12 +10,13 @@ namespace Covenant.Weathering
     public sealed class CityFabricWind : MonoBehaviour
     {
         static int activeSolvers;
+        static readonly int WindId=Shader.PropertyToID("_CovenantWind"),FabricWindId=Shader.PropertyToID("_FabricWind"),FabricTimeId=Shader.PropertyToID("_FabricTime");
         Cloth cloth;
         SkinnedMeshRenderer skin;
         ClimateDirector climate;
         MaterialPropertyBlock propertyBlock;
         bool counted;
-        float next,phase,seed,nextVisual;
+        float next,phase,seed,nextVisual,nextClimateLookup;
         Vector3 localNormal=Vector3.up;
         Vector3 worldWind;
         void Awake()
@@ -29,6 +30,7 @@ namespace Covenant.Weathering
                 if(sum.sqrMagnitude>.01f)localNormal=sum.normalized;
             }
             seed=transform.position.x*.03f+transform.position.z*.047f;
+            next=Time.unscaledTime+Mathf.Repeat(seed,.18f);
             cloth.enabled=false;
         }
         void Update()
@@ -42,15 +44,16 @@ namespace Covenant.Weathering
                 var tier=MobilePerformance.RenderTier;
                 int budget=tier==PerformanceTier.Low?2:tier==PerformanceTier.Balanced?4:6;
                 float radius=tier==PerformanceTier.Low?12:tier==PerformanceTier.Balanced?20:28;
-                float distance=cam!=null?Vector3.Distance(cam.transform.position,transform.position):float.PositiveInfinity;
-                bool near=skin!=null&&skin.isVisible&&distance<(counted?radius+5:radius)&&
+                float distance=cam!=null?(cam.transform.position-transform.position).sqrMagnitude:float.PositiveInfinity;
+                float limit=counted?radius+5:radius;
+                bool near=skin!=null&&skin.isVisible&&distance<limit*limit&&
                     (counted?activeSolvers<=budget:activeSolvers<budget);
                 if(near!=counted)
                 {
                     counted=near;activeSolvers=Mathf.Max(0,activeSolvers+(near?1:-1));cloth.enabled=near;
                 }
-                if(climate==null)climate=FindFirstObjectByType<ClimateDirector>();
-                var w=Shader.GetGlobalVector("_CovenantWind");
+                if(climate==null&&Time.unscaledTime>=nextClimateLookup){nextClimateLookup=Time.unscaledTime+2;climate=FindFirstObjectByType<ClimateDirector>();}
+                var w=Shader.GetGlobalVector(WindId);
                 worldWind=new Vector3(w.x,0,w.y);
                 if(climate!=null)
                 {
@@ -65,6 +68,8 @@ namespace Covenant.Weathering
             nextVisual=Time.unscaledTime+1f/15f;
 
             float speed=Mathf.Min(worldWind.magnitude,20);
+            if(counted)
+            {
             Vector3 normal=transform.TransformDirection(localNormal).normalized;
             float pulse=Mathf.Sin(phase*2.0f+seed)+.45f*Mathf.Sin(phase*3.7f+seed*1.3f);
             // Horizontal wind over fabric generates alternating pressure normal to the surface.
@@ -73,8 +78,6 @@ namespace Covenant.Weathering
             Vector3 air=Vector3.ClampMagnitude(worldWind+eddy,22);
             float normalFlow=Vector3.Dot(air,normal);
             Vector3 pressure=normal*(normalFlow*Mathf.Abs(normalFlow)*.46f)+air*.9f;
-            if(counted)
-            {
                 cloth.externalAcceleration=Vector3.ClampMagnitude(pressure,22);
                 cloth.randomAcceleration=Vector3.one*Mathf.Min(2.4f,speed*.21f);
             }
@@ -84,8 +87,8 @@ namespace Covenant.Weathering
             if(propertyBlock==null)propertyBlock=new MaterialPropertyBlock();
             skin.GetPropertyBlock(propertyBlock);
             Vector3 tangent=transform.InverseTransformDirection(worldWind.normalized);
-            propertyBlock.SetVector("_FabricWind",new Vector4(tangent.x,tangent.y,tangent.z,Mathf.Clamp01(speed/5)*(counted ? .30f : 1)));
-            propertyBlock.SetFloat("_FabricTime",phase+seed);
+            propertyBlock.SetVector(FabricWindId,new Vector4(tangent.x,tangent.y,tangent.z,Mathf.Clamp01(speed/5)*(counted ? .30f : 1)));
+            propertyBlock.SetFloat(FabricTimeId,phase+seed);
             skin.SetPropertyBlock(propertyBlock);
         }
         void OnDisable()
