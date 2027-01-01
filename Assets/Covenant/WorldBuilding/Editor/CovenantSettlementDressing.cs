@@ -301,7 +301,11 @@ public static class CovenantSettlementDressing
             var oldRenderer=root.GetComponent<MeshRenderer>();if(oldRenderer!=null)UnityEngine.Object.DestroyImmediate(oldRenderer);
             var oldFilter=root.GetComponent<MeshFilter>();if(oldFilter!=null)UnityEngine.Object.DestroyImmediate(oldFilter);
             foreach(var group in groups)UnityEngine.Object.DestroyImmediate(group);
-            var lodGroup=root.GetComponent<LODGroup>()??root.AddComponent<LODGroup>();
+            // Unity's destroyed/missing component sentinel must be checked with Unity's null operator.
+            // C# ?? can retain an editor fake-null object instead of adding the component.
+            var lodGroup=root.GetComponent<LODGroup>();
+            if(lodGroup==null)lodGroup=root.AddComponent<LODGroup>();
+            Require(lodGroup!=null,"Unable to add terrain tree LODGroup: "+source.name);
             lodGroup.fadeMode=LODFadeMode.None;
             lodGroup.SetLODs(lods);
             lodGroup.RecalculateBounds();
