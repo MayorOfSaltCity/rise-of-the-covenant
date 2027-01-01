@@ -13,6 +13,37 @@ public sealed class PopulationHousing
     readonly Dictionary<string,Vector3> origins;
     readonly Dictionary<string,(BuildingInterior home,int bed)> assigned=new(StringComparer.Ordinal);
     int revision=-1;
+    [Serializable] public sealed class Residence
+    {public string Resident,Settlement,Building;public int Sibling,Bed;}
+
+    public Residence[] Capture()
+    {
+        if(revision!=roster.Revision)Refresh();
+        return assigned.OrderBy(p=>p.Key,StringComparer.Ordinal).Select(p=>new Residence
+        {
+            Resident=p.Key,Settlement=roster.SheetOf(p.Key).Settlement,
+            Building=p.Value.home.name,Sibling=p.Value.home.transform.GetSiblingIndex(),Bed=p.Value.bed
+        }).ToArray();
+    }
+
+    public void Restore(Residence[] saved)
+    {
+        assigned.Clear();revision=-1;
+        if(world!=null&&saved!=null)
+        foreach(var r in saved)
+        {
+            if(r==null||string.IsNullOrEmpty(r.Resident)||string.IsNullOrEmpty(r.Settlement)||assigned.ContainsKey(r.Resident))continue;
+            var sheet=roster.SheetOf(r.Resident);
+            if(sheet==null||roster.IsDead(r.Resident)||sheet.Settlement!=r.Settlement)continue;
+            var site=world.Find(r.Settlement);
+            if(site==null||r.Sibling<0||r.Sibling>=site.childCount)continue;
+            var building=BuildingInterior.On(site.GetChild(r.Sibling));
+            if(building==null||building.name!=r.Building||building.Kind!=BuildingInterior.Use.Residence||
+                r.Bed<0||r.Bed>=building.BedCount||assigned.Values.Contains((building,r.Bed)))continue;
+            assigned.Add(r.Resident,(building,r.Bed));
+        }
+        Refresh();
+    }
 
     public PopulationHousing(PopulationRoster roster,Transform world,IEnumerable<PopulationMember> members)
     {
@@ -37,7 +68,7 @@ public sealed class PopulationHousing
             var sheet=roster.SheetOf(pair.Key);
             var building=pair.Value.home;
             if(sheet==null||roster.IsDead(pair.Key)||building==null||world==null||
-                world.Find(sheet.Settlement??"")!=building.transform.parent)
+                string.IsNullOrEmpty(sheet.Settlement)||world.Find(sheet.Settlement)!=building.transform.parent)
                 assigned.Remove(pair.Key);
         }
         if(world==null)return;
