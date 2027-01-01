@@ -14,7 +14,7 @@ public sealed partial class SettlementIndustry
     [Serializable] public sealed class SurvivalAccount
     {
         public string Id,Target,Destination;
-        public long Gold,LastFoodDay=-1,LastWaterDay=-1,LastReliefFoodDay=-1,LastReliefWaterDay=-1,LastWageDay=-1;
+        public long Gold,LastFoodDay=-1,LastWaterDay=-1,LastReliefFoodDay=-1,LastReliefWaterDay=-1,LastWageDay=-1,LastMeadDay=-1;
         public int Food,Water,HungerHours,ThirstHours,UnmetHours,TravelHours;
         public long PlanHour,RetryAfter;
         public SurvivalAction FailedAction;
@@ -370,7 +370,7 @@ public sealed partial class SettlementIndustry
         foreach(var a in saved)
         {
             if(a==null||a.Id==null||!survival.ContainsKey(a.Id)||!ids.Add(a.Id)||a.Gold<0||a.Food<0||a.Food>PersonalCapacity||a.Water<0||a.Water>PersonalCapacity||
-                a.HungerHours<0||a.ThirstHours<0||a.UnmetHours<0||a.PlanHour<0||a.RetryAfter<0||!Enum.IsDefined(typeof(SurvivalAction),a.FailedAction)||a.LastFoodDay< -1||a.LastWaterDay< -1||a.LastWageDay< -1||
+                a.HungerHours<0||a.ThirstHours<0||a.UnmetHours<0||a.PlanHour<0||a.RetryAfter<0||!Enum.IsDefined(typeof(SurvivalAction),a.FailedAction)||a.LastFoodDay< -1||a.LastWaterDay< -1||a.LastWageDay< -1||a.LastMeadDay< -1||
                 a.LastReliefFoodDay< -1||a.LastReliefWaterDay< -1||!Enum.IsDefined(typeof(SurvivalAction),a.Action)||
                 (a.Action!=SurvivalAction.None&&a.Good!=Good.Food&&a.Good!=Good.Fish&&a.Good!=Good.Water))throw new ArgumentException("Invalid survival account");
             if(a.Action==SurvivalAction.Relocate)

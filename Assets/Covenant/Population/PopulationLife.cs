@@ -86,8 +86,8 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
             case FreeWillController.Intent.Socialise:return new RoutineSlot{Activity=NpcActivity.Socialise,Destination=points.Find("Public")};
             case FreeWillController.Intent.ReturnHome:return new RoutineSlot{Activity=NpcActivity.Rest,Destination=points.Find("Home")};
         }
-        if(p.Action!=FreeWillController.Intent.Duty||slot?.Activity!=NpcActivity.Work)return slot;
         string id=member.Sheet.StableId;
+        if(p.Action!=FreeWillController.Intent.Duty||(slot?.Activity!=NpcActivity.Work&&industry?.HasAssignedWork(id)!=true))return slot;
         if(industry!=null&&industry.IsCarrier(id))
         {
             Transform dispatch=null;
@@ -279,7 +279,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
             return first==((Mathf.FloorToInt(Time.time/6)&1)==0)?PopulationMotionTask.Speak:PopulationMotionTask.Listen;
         }
         if(current==NpcActivity.Work&&constructionWorking)return PopulationMotionTask.GroundRepair;
-        if(current==NpcActivity.Work&&industryWorking)return role==PopulationOccupation.Miner?PopulationMotionTask.Mining:PopulationMotionTask.GroundRepair;
+        if(current==NpcActivity.Work&&industryWorking)return industry?.IsGatheringWork(member.StableId)==true?PopulationMotionTask.None:role==PopulationOccupation.Miner?PopulationMotionTask.Mining:PopulationMotionTask.GroundRepair;
         if(current!=NpcActivity.Work||duty==null||workingLandmark==null)return PopulationMotionTask.None;
         return PopulationOccupationProfiles.For(role).At(workingLandmark.name);
     }

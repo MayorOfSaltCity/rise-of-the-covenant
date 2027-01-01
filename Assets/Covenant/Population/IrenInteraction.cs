@@ -54,7 +54,7 @@ public sealed class IrenInteraction : MonoBehaviour
             foreach(Good good in Enum.GetValues(typeof(Good)))if(good!=Good.Count)
             {
                 var item=ScriptableObject.CreateInstance<ItemDefinition>();item.Id="industry."+good;item.DisplayName=good.ToString();
-                item.MaxStack=20;item.Weight=1;item.BaseValue=5;item.Kind=ItemKind.Material;if(good==Good.Food||good==Good.Fish||good==Good.Water){item.Kind=ItemKind.Consumable;item.Food=good==Good.Water?0:40;item.Water=good==Good.Water?60:0;}definitions.Add(item);
+                item.MaxStack=20;item.Weight=1;item.BaseValue=5;item.Kind=ItemKind.Material;if(good==Good.Food||good==Good.Fish||good==Good.Water){item.Kind=ItemKind.Consumable;item.Food=good==Good.Water?0:40;item.Water=good==Good.Water?60:0;}else if(good==Good.Mead){item.Kind=ItemKind.Consumable;item.Food=0;item.Water=10;item.BaseValue=8;}definitions.Add(item);
             }
             catalogue.Configure(definitions.ToArray());owner.ConfigureRuntime("CH001",catalogue);owner.Inventory.Credit(25);
         }
@@ -87,7 +87,10 @@ public sealed class IrenInteraction : MonoBehaviour
                 .OrderBy(n=>(n.transform.position-transform.position).sqrMagnitude).FirstOrDefault();
         }
         // The NPC's social controller requests a specific encounter. Nearest-resident scanning is only for manual actions.
-        if(Input.GetKeyDown(KeyCode.E))Open("Talk");
+        if(Input.GetKeyDown(KeyCode.E))
+        {
+            if(!CollectWildlife())Open("Talk");
+        }
         if(Input.GetKeyDown(KeyCode.T))Open("Trade");
         if(Input.GetKeyDown(KeyCode.F))Attack();
     }
@@ -218,15 +221,26 @@ public sealed class IrenInteraction : MonoBehaviour
         if(npc!=null)streamer.Conversations.CompleteTrade(FindFirstObjectByType<NpcWorldHost>()?.World,npc.Id,"CH001",npc.HomeSettlement,Now,good.ToString(),price,buy);
         status=buy?"Purchased":"Sold";
     }
+    bool CollectWildlife()
+    {
+        var wildlife=streamer?.Industry?.Wildlife;
+        if(wildlife==null||!wildlife.HasCarcass(transform))return false;
+        int portions=wildlife.CollectMeat(transform,owner?.Inventory);
+        status=portions>0?"Collected "+portions+" food portions.":"Cannot carry more food.";
+        return true;
+    }
     void Attack()
     {
-        if(!Reach(target)){status="No reachable opponent.";return;}
-        var enemy=target.GetComponent<Combatant>();if(enemy==null||!enemy.Active){status="Target cannot fight.";return;}
+        var animal=streamer?.Industry?.Wildlife?.NearbyTarget(transform,2.5f);
+        var resident=Reach(target)?target.GetComponent<Combatant>():null;
+        var enemy=animal!=null&&(resident==null||
+            Vector3.Distance(transform.position,animal.transform.position)<Vector3.Distance(transform.position,resident.transform.position))?animal:resident;
+        if(enemy==null||!enemy.Active){status="No reachable opponent.";return;}
         if(attacks.Busy)return;
-        var direction=target.transform.position-transform.position;direction.y=0;
+        var direction=enemy.transform.position-transform.position;direction.y=0;
         if(direction.sqrMagnitude>.001f)transform.rotation=Quaternion.LookRotation(direction);
         attacks.ConfigurePopulation(actor,enemy);
-        status=attacks.Begin(fist)?"Attacking "+target.DisplayName:"Cannot attack now.";
+        status=attacks.Begin(fist)?"Attacking "+(enemy==animal?enemy.name:target.DisplayName):"Cannot attack now.";
     }
     void Close()
     {
@@ -245,8 +259,13 @@ public sealed class IrenInteraction : MonoBehaviour
         if(!PanelOpen)
         {
             GUILayout.BeginArea(new Rect(Screen.width*.34f,Screen.height-115,Screen.width*.32f,110),GUI.skin.box);
-            GUILayout.Label(target!=null?target.DisplayName:"Approach a resident");
+            var wildlife=streamer?.Industry?.Wildlife;
+            var animal=wildlife?.NearbyTarget(transform,2.5f);
+            bool corpse=wildlife?.HasCarcass(transform)==true;
+            GUILayout.Label(target!=null?target.DisplayName:animal!=null?animal.name:corpse?"Animal carcass":"Approach a resident or animal");
             if(target!=null){GUILayout.BeginHorizontal();if(GUILayout.Button("Talk [E]"))Open("Talk");if(GUILayout.Button("Trade [T]"))Open("Trade");if(GUILayout.Button("Attack [F]"))Attack();GUILayout.EndHorizontal();}
+            if(target==null&&animal!=null&&GUILayout.Button("Hunt [F]"))Attack();
+            if(corpse&&GUILayout.Button("Collect meat [E]"))CollectWildlife();
             GUILayout.Label(status);GUILayout.EndArea();return;
         }
         GUILayout.BeginArea(new Rect(Screen.width*.2f,Screen.height*.15f,Screen.width*.6f,Screen.height*.7f),GUI.skin.box);
