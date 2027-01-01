@@ -269,16 +269,17 @@ public sealed class WildlifeSimulation : IDisposable
     View BuildView(Animal animal)
     {
         var root=new GameObject(animal.Kind+" "+animal.Id);
-        root.transform.SetParent(parent,false);
+        // Keep runtime animal colliders out of the authored world/NavMesh source hierarchy.
+        if(parent!=null&&(world==null||!parent.IsChildOf(world)))root.transform.SetParent(parent,false);
         root.transform.position=animal.Position;
         var geometry=new GameObject("Grey block geometry").transform;
         geometry.SetParent(root.transform,false);
         bool chicken=animal.Kind==Species.Chicken;
-        float s=animal.Kind==Species.Cow?1.35f:animal.Kind==Species.Sheep?.85f:animal.Kind==Species.Wolf?.75f:.42f;
-        float bodyY=chicken?.65f:.83f;
-        Block(geometry,"Body",new Vector3(0,bodyY,0)*s,new Vector3(animal.Kind==Species.Wolf?.44f:.66f,.65f,chicken?.75f:1.25f)*s);
+        float s=animal.Kind==Species.Cow ? 1.35f : animal.Kind==Species.Sheep ? .85f : animal.Kind==Species.Wolf ? .75f : .42f;
+        float bodyY=chicken ? .65f : .83f;
+        Block(geometry,"Body",new Vector3(0,bodyY,0)*s,new Vector3(animal.Kind==Species.Wolf ? .44f : .66f,.65f,chicken ? .75f : 1.25f)*s);
         Block(geometry,"Head",new Vector3(0,bodyY+.18f,.67f)*s,new Vector3(.42f,.48f,.43f)*s);
-        Block(geometry,chicken?"Beak":"Muzzle",new Vector3(0,bodyY+.1f,.95f)*s,new Vector3(.23f,.22f,animal.Kind==Species.Wolf?.52f:.24f)*s);
+        Block(geometry,chicken?"Beak":"Muzzle",new Vector3(0,bodyY+.1f,.95f)*s,new Vector3(.23f,.22f,animal.Kind==Species.Wolf ? .52f : .24f)*s);
         foreach(float x in new[]{-.25f,.25f})
         {
             Block(geometry,"Front leg",new Vector3(x,.25f,.42f)*s,new Vector3(.16f,.5f,.16f)*s);
