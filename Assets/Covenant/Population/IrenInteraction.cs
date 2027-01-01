@@ -160,7 +160,7 @@ public sealed class IrenInteraction : MonoBehaviour
         if(!choicesOnly&&!opening&&!retry)mind.RecordDialogueTurn(host.World,id,npc.Id,"CH001",npc.HomeSettlement,Now,"CH001",message);
         var token=new CancellationTokenSource();pending=token;hasRetry=false;
         using var deadline=CancellationTokenSource.CreateLinkedTokenSource(token.Token);
-        deadline.CancelAfter(TimeSpan.FromSeconds(45)); // real I/O deadline, never advances the world clock
+        deadline.CancelAfter(TimeSpan.FromSeconds(45)); // rolling inactivity deadline, never advances the world clock
         status="";
         try
         {
@@ -173,7 +173,8 @@ public sealed class IrenInteraction : MonoBehaviour
             // Deliberately keep inference phases out of the player's dialogue.
             var settings=PopulationDialogueSettings.Read();
             mind.Reinforce(npc.Id,"CH001",host.World);
-            var model=new LocalLanguageModel(http,settings.endpoint,settings.model);
+            deadline.CancelAfter(TimeSpan.FromSeconds(45));
+            var model=new LocalLanguageModel(http,settings.endpoint,settings.model,()=>deadline.CancelAfter(TimeSpan.FromSeconds(45)));
             if(choicesOnly)
             {
                 var generated=await PlayerResponseChoices.OpeningAsync(model,"Iren",npc.DisplayName,npc.HomeSettlement,npc.Occupation,deadline.Token);
