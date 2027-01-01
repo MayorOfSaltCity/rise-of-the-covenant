@@ -40,6 +40,7 @@ Shader "Covenant/Terrain Surface"
   #pragma multi_compile_local __ _ALPHATEST_ON
   #pragma instancing_options assumeuniformscaling nomatrices nolightprobe nolightmap forwardadd
   #define TERRAIN_STANDARD_SHADER
+  #define TERRAIN_SURFACE_OUTPUT SurfaceOutputStandard
   #define TERRAIN_INSTANCED_PERPIXEL_NORMAL
   #include "TerrainSplatmapCommon.cginc"
   #include "CovenantTerrainSurfaceWeather.cginc"
@@ -57,11 +58,6 @@ Shader "Covenant/Terrain Surface"
    o.Alpha=weight;
    o.Smoothness=mixed.a;
    o.Metallic=dot(control,half4(_Metallic0,_Metallic1,_Metallic2,_Metallic3));
-   // World position and geometric slope are reconstructed from terrain UV and derivatives.
-   float2 uv=IN.tc.xy;
-   float3 local=float3(uv.x/_TerrainHeightmapRecipSize.z,0,uv.y/_TerrainHeightmapRecipSize.w);
-   // Native terrain heightmap sampling is supplied by the terrain vertex path;
-   // weather coordinates are supplied by a subsequent shared vertex integration.
   }
   ENDCG
  }
