@@ -73,19 +73,65 @@ public static class CovenantSettlementTerrain
     {
         Covenant.Streaming.TerrainSeams.Disconnect(terrains);
         foreach(var terrain in terrains)
-            if(terrain!=null)EditorUtility.SetDirty(terrain);
+            if(terrain!=null)
+            {
+                EditorUtility.SetDirty(terrain);
+                if(PrefabUtility.IsPartOfPrefabInstance(terrain))
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(terrain);
+            }
     }
 
     [MenuItem("Covenant/World/Disable Terrain Neighbors")]
     public static void DisableTerrainNeighbors()
     {
-        var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
-        var terrains=scene.GetRootGameObjects().SelectMany(root=>root.GetComponentsInChildren<Terrain>(true)).ToArray();
-        if(terrains.Length==0){Debug.LogWarning("No terrain tiles in the active scene.");return;}
+        var terrains=LoadedTerrains();
+        if(terrains.Length==0){Debug.LogWarning("No terrain tiles in loaded scenes.");return;}
         Undo.RecordObjects(terrains,"Disable Terrain Neighbors");
         DisconnectNeighbors(terrains);
-        EditorSceneManager.MarkSceneDirty(scene);
-        Debug.Log("Disabled terrain neighboring and Auto Connect on "+terrains.Length+" tiles. Save the scene to retain the settings.");
+        foreach(var scene in terrains.Select(t=>t.gameObject.scene).Distinct())
+            EditorSceneManager.MarkSceneDirty(scene);
+        Selection.objects=Array.Empty<UnityEngine.Object>();
+        Debug.Log("Isolated "+terrains.Length+" terrain tiles across loaded scenes. Auto Connect disabled; unique grouping IDs assigned. Save the modified scenes.");
+        ReportTerrainNeighbors();
+    }
+
+    static Terrain[] LoadedTerrains()
+    {
+        var all=new List<Terrain>();
+        for(int i=0;i<UnityEngine.SceneManagement.SceneManager.sceneCount;i++)
+        {
+            var scene=UnityEngine.SceneManagement.SceneManager.GetSceneAt(i);
+            if(!scene.isLoaded)continue;
+            foreach(var root in scene.GetRootGameObjects())all.AddRange(root.GetComponentsInChildren<Terrain>(true));
+        }
+        return all.Distinct().ToArray();
+    }
+
+    [MenuItem("Covenant/World/Report Terrain Neighbors")]
+    public static void ReportTerrainNeighbors()
+    {
+        var terrains=LoadedTerrains();
+        var lines=new List<string>();
+        foreach(var t in terrains)
+        {
+            var p=t.transform.position;
+            var d=t.terrainData;
+            string Name(Terrain n)=>n==null?"none":n.name;
+            lines.Add($"{t.gameObject.scene.name}/{t.name} at {p}: active={t.isActiveAndEnabled}, resolution={d?.heightmapResolution}, group={t.groupingID}, auto={t.allowAutoConnect}, left={Name(t.leftNeighbor)}, top={Name(t.topNeighbor)}, right={Name(t.rightNeighbor)}, bottom={Name(t.bottomNeighbor)}");
+        }
+        // Overlapping active terrains can cause ambiguous tile discovery in Unity's tools.
+        for(int i=0;i<terrains.Length;i++)for(int j=i+1;j<terrains.Length;j++)
+        {
+            var a=terrains[i];var b=terrains[j];
+            if(!a.isActiveAndEnabled||!b.isActiveAndEnabled||a.terrainData==null||b.terrainData==null)continue;
+            var p=a.transform.position;var q=b.transform.position;
+            var s=a.terrainData.size;var z=b.terrainData.size;
+            float overlapX=Mathf.Min(p.x+s.x,q.x+z.x)-Mathf.Max(p.x,q.x);
+            float overlapZ=Mathf.Min(p.z+s.z,q.z+z.z)-Mathf.Max(p.z,q.z);
+            if(overlapX>.01f&&overlapZ>.01f)
+                lines.Add($"OVERLAP: {a.gameObject.scene.name}/{a.name} and {b.gameObject.scene.name}/{b.name} ({overlapX:F2} x {overlapZ:F2} m)");
+        }
+        Debug.Log("Terrain neighbor report: "+terrains.Length+" tiles\n"+string.Join("\n",lines));
     }
 
     // Called after regional heights and street routing are established. Baselines are refreshed
