@@ -352,7 +352,6 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     NpcAutonomy autonomy;
     int revision = -1, seed;
     float retry, speed, lastPositionTime;
-    float lastAnimationTime,nextAnimationTime;
     Vector3 previousPosition;
     NpcActivity current = NpcActivity.Idle;
     bool configured, warned;
@@ -462,13 +461,8 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         }
         var velocity=motion!=null&&motion.enabled?motion.Velocity:Vector3.zero;velocity.y=0;
         speed=Mathf.Lerp(speed,velocity.magnitude,1-Mathf.Exp(-Time.deltaTime*9));
-        if(animated&&Time.time>=nextAnimationTime)
-        {
-            float delta=lastAnimationTime>0?Mathf.Min(.25f,Time.time-lastAnimationTime):Time.deltaTime;
-            lastAnimationTime=Time.time;
-            nextAnimationTime=Time.time+(member.VisualLod>0&&!ConversationHeld&&!InPlayerGroup?1f/15f:0);
-            animationDriver.Tick(speed,Task(),delta);
-        }
+        // Every presented living NPC must animate every frame, regardless of visual LOD.
+        if(animated)animationDriver.Tick(speed,Task(),Time.deltaTime);
         if(motion!=null&&Time.time-lastPositionTime>5f)
         {
             if(configured&&speed<.03f&&current==NpcActivity.Travel&&(transform.position-previousPosition).sqrMagnitude<.03f)
