@@ -14,6 +14,7 @@ namespace Covenant.Weathering
         const int Radius = 6;
         const float Cell = 6f;
         static readonly int WetnessId = Shader.PropertyToID("_CovenantWetness");
+        static readonly int RainWetnessId = Shader.PropertyToID("_CovenantRainWetness");
         static readonly int SnowId = Shader.PropertyToID("_CovenantSnow");
         static readonly int PuddleId = Shader.PropertyToID("_CovenantPuddles");
         const float WeatherRadius = 112f, WeatherCell = 16f;
@@ -21,7 +22,7 @@ namespace Covenant.Weathering
         Mesh weatherMesh;
         MeshRenderer weatherRenderer;
         int weatherX = int.MinValue, weatherZ = int.MinValue;
-        float snowpack, puddles;
+        float snowpack, puddles, rainWetness;
         readonly Dictionary<Material, Material> weathered = new Dictionary<Material, Material>();
         readonly Dictionary<Renderer, Material[]> originals = new Dictionary<Renderer, Material[]>();
         readonly List<UnityEngine.Object> owned = new List<UnityEngine.Object>();
@@ -235,11 +236,14 @@ namespace Covenant.Weathering
             float melted = Mathf.Min(snowpack, meltRate * dt);
             snowpack = Mathf.Clamp01(snowpack + snow * .045f * dt - melted);
             float drying = Mathf.Lerp(.004f, .016f, Mathf.InverseLerp(0, 30, weather.Temperature));
-            wetness = Mathf.Clamp01(wetness + dt * (rain * .055f - (rain > 0 ? 0 : drying)) + melted * .85f);
-            // Standing water forms more slowly than wet surfaces and drains more slowly too.
-            puddles = Mathf.Clamp01(puddles + dt * (rain * .032f * Mathf.InverseLerp(.25f, .8f, wetness) -
+            // Rain visibly wets ground within seconds. Track rain separately so meltwater and snow retain their existing presentation.
+            rainWetness = Mathf.Clamp01(rainWetness + dt * (rain * .22f - (rain > 0 ? 0 : drying)));
+            wetness = Mathf.Clamp01(wetness + dt * (rain * .22f - (rain > 0 ? 0 : drying)) + melted * .85f);
+            // Standing water follows wet ground, preferentially collecting in flat areas and basins.
+            puddles = Mathf.Clamp01(puddles + dt * (rain * .16f * Mathf.InverseLerp(.12f, .65f, wetness) -
                 (rain > 0 ? 0 : drying * .55f)) + melted * .45f);
             Shader.SetGlobalFloat(WetnessId, wetness);
+            Shader.SetGlobalFloat(RainWetnessId, rainWetness);
             Shader.SetGlobalFloat(SnowId, snowpack);
             Shader.SetGlobalFloat(PuddleId, puddles);
         }
@@ -660,6 +664,7 @@ namespace Covenant.Weathering
         {
             if (weatherRenderer != null) weatherRenderer.enabled = false;
             Shader.SetGlobalFloat(WetnessId, 0);
+            Shader.SetGlobalFloat(RainWetnessId, 0);
             Shader.SetGlobalFloat(SnowId, 0);
             Shader.SetGlobalFloat(PuddleId, 0);
             RestoreFireSurfaces();
@@ -675,6 +680,7 @@ namespace Covenant.Weathering
             foreach(var pair in originals) if(pair.Key!=null) pair.Key.sharedMaterials=pair.Value;
             foreach(var asset in owned) if(asset!=null) Destroy(asset);
             Shader.SetGlobalFloat(WetnessId,0);
+            Shader.SetGlobalFloat(RainWetnessId,0);
             Shader.SetGlobalFloat(SnowId,0);
             Shader.SetGlobalFloat(PuddleId,0);
         }
