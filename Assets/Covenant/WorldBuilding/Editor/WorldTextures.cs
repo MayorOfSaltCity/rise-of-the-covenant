@@ -856,6 +856,7 @@ namespace Covenant.WorldBuilding
             Color grassLight=Hex("6f8245"),grassDark=Hex("4c602e");
             Color sandLight=Hex("cdb783"),sandDark=Hex("ad9663");
             Color dirtLight=Hex("917651"),dirtDark=Hex("6b5437");
+            Color rockLight=Hex("857b6e"),rockDark=Hex("524a43"),ashLight=Hex("514944"),ashDark=Hex("2a2523");
             Color rootDark=Hex("574735"),rootLight=Hex("82694a"),forestDark=Hex("4f4935"),forestLight=Hex("77734c");
 
             (Color,float,float) Grass(float u,float v)
@@ -919,7 +920,7 @@ namespace Covenant.WorldBuilding
                 float outcrop=ReliefNoise(p.x,p.y,5,651),grain=ReliefNoise(p.x,p.y,93,652);
                 float seam=ReliefNoise(p.x,p.y,16,653);
                 float fissure=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.018f,.065f,Mathf.Abs(seam-.47f)));
-                Color c=Color.Lerp(Hex("524a43"),Hex("857b6e"),.25f+.53f*outcrop);
+                Color c=Color.Lerp(rockDark,rockLight,.25f+.53f*outcrop);
                 return (Shade(c,.94f+.12f*grain-.10f*fissure),(grain-.5f)*.002f,
                     (outcrop-.5f)*.031f-fissure*.009f);
             }
@@ -928,7 +929,7 @@ namespace Covenant.WorldBuilding
             {
                 var p=ReliefDomain(u,v,660);
                 float drift=ReliefNoise(p.x,p.y,5,661),soot=ReliefNoise(p.x,p.y,24,662),grain=ReliefNoise(p.x,p.y,112,663);
-                Color c=Color.Lerp(Hex("2a2523"),Hex("514944"),.25f+.52f*drift);
+                Color c=Color.Lerp(ashDark,ashLight,.25f+.52f*drift);
                 return (Shade(c,.92f+.12f*grain+.07f*soot),(grain-.5f)*.001f,(drift-.5f)*.009f);
             }
 
