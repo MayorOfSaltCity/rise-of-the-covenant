@@ -96,10 +96,24 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     Vector3 groupDestination;
     float groupRetry;
     Transform groupAnchor;
-    public bool RequestGroupOrder(Transform leader, CivilianOrder order, bool release=false)
+    // Shared objectives must be supplied by the actual activity/quest system, not inferred from proximity.
+    string sharedActivity,sharedDestination;
+    public void SetSharedObjective(string activity,string destination)
+    {sharedActivity=activity;sharedDestination=destination;}
+    public bool CanJoinGroup(Transform leader,string activity=null,string destination=null,int trust=0)
+    {
+        if(!configured||leader==null||member==null||freeWill?.Get(member.StableId)?.Action==FreeWillController.Intent.Fight)return false;
+        if(ServingWatch)return government!=null&&government.Charters.Any(c=>c.Seat==member.Sheet.Settlement&&government.Holder(c.Id)=="CH001");
+        bool rescue=CivilianDangerZone.Unsafe(transform.position);
+        bool shared=!string.IsNullOrWhiteSpace(activity)&&!string.IsNullOrWhiteSpace(destination)&&string.Equals(sharedActivity,activity,StringComparison.OrdinalIgnoreCase)&&string.Equals(sharedDestination,destination,StringComparison.Ordinal);
+        if(!rescue&&!shared)return false;
+        return freeWill!=null&&freeWill.SharedActivityWillingness(member.StableId,"CH001",rescue?"rescue":activity,trust,rescue?.2f:0f)>=0;
+    }
+    public bool RequestGroupOrder(Transform leader, CivilianOrder order, bool release=false,string activity=null,string destination=null,int trust=0)
     {
         if(release){InPlayerGroup=false;GroupOrder=CivilianOrder.None;groupLeader=null;groupAnchor=null;return true;}
-        if(!configured||ServingWatch||HasShelterRoute||leader==null||freeWill?.Get(member.StableId)?.Action==FreeWillController.Intent.Fight)return false;
+        if(!configured||leader==null||freeWill?.Get(member.StableId)?.Action==FreeWillController.Intent.Fight)return false;
+        if((!InPlayerGroup||ServingWatch)&&!CanJoinGroup(leader,activity,destination,trust))return false;
         InPlayerGroup=true;groupLeader=leader;GroupOrder=order;groupDestination=transform.position;groupAnchor=null;groupRetry=0;
         return true;
     }
