@@ -33,7 +33,7 @@ namespace Covenant.WorldBuilding
             p.Table(w/2-1.65f,floor,1.9f,-1);
             p.Table(w/2-1.65f,floor,-.7f,-1);
             p.Furniture.Box("timber",-w/2+1.5f,floor,1.4f,.65f,1.05f,3.2f);
-            p.Work.Add(P(-w/2+.7f,floor,1.4f));
+            p.Work.Add(P(-w/2+1.5f,floor,3.8f));
             p.Tables.Add(P(-w/2+2.35f,floor,1.4f));
             foreach(float z in new[]{.1f,1.2f,2.3f})
                 p.Barrel(-w/2+.55f,floor,z);
