@@ -35,6 +35,20 @@ namespace Covenant.Quests {
  [SerializeField] MonoBehaviour worldClock;
  double? lastWorldSeconds;
  public QuestViewEntry[] Entries(){var list=new List<QuestViewEntry>();foreach(var s in states.Values){var d=Find(s.Id);var lines=new string[d.Objectives.Length];for(int i=0;i<lines.Length;i++)lines[i]=d.Objectives[i].Target+" "+s.Progress[i]+"/"+d.Objectives[i].Count;list.Add(new QuestViewEntry{Id=s.Id,Giver=d.GiverId,Outcome=s.Outcome,Reason=s.ResolutionReason,Completed=System.Linq.Enumerable.Count(System.Linq.Enumerable.Range(0,lines.Length),i=>s.Progress[i]>=d.Objectives[i].Count),Total=lines.Length,Title=d.Title??d.Id,Status=s.Status,Objectives=lines,Remaining=s.Deadline>0&&(s.Status==QuestStatus.Active||s.Status==QuestStatus.Ready)?Math.Max(0,s.Deadline-clock):-1});}return list.ToArray();}
+ public string SharedObjectiveFor(string resident)
+ {
+  foreach(var s in states.Values)
+  {
+   if(s.Status!=QuestStatus.Active)continue;
+   var d=Find(s.Id);
+   // Only authored quest givers have a confirmed stake; being a talk target is not consent.
+   if(d.GiverId!=resident)continue;
+   for(int i=0;i<d.Objectives.Length;i++)
+    if(s.Progress[i]<d.Objectives[i].Count&&d.Objectives[i].Kind!=ObjectiveKind.Talk)
+     return s.Id+":"+d.Objectives[i].Id;
+  }
+  return null;
+ }
  public bool HasVisitObjective(string location){foreach(var s in states.Values){if(s.Status!=QuestStatus.Active)continue;var d=Find(s.Id);for(int i=0;i<d.Objectives.Length;i++)if(d.Objectives[i].Kind==ObjectiveKind.Visit&&d.Objectives[i].Target==location&&s.Progress[i]<d.Objectives[i].Count)return true;}return false;}
  double clock;
  public static QuestJournal Instance{get;private set;}
