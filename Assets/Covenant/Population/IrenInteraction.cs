@@ -32,6 +32,8 @@ public sealed class IrenInteraction : MonoBehaviour
     CancellationTokenSource invitationToken;
     System.Threading.Tasks.Task<GeneratedDialogue> invitation;
     ConversationSession invitationSession;
+    string invitationPreview="";
+    string liveReply="";
     public bool IsConversingWith(PopulationMember npc)=>PanelOpen&&panel=="Talk"&&partner==npc;
     public bool HasIncoming(PopulationMember npc)=>incoming==npc&&!PanelOpen;
     public bool CanReceiveNpcConversation=>!PanelOpen&&incoming==null&&actions!=null&&actions.Condition.Conscious&&GameLifecycle.Instance!=null&&GameLifecycle.Instance.Modes.AcceptsMovement;
@@ -102,7 +104,7 @@ public sealed class IrenInteraction : MonoBehaviour
     public bool ReserveNpcConversation(PopulationMember npc)
     {
         if(!CanReceiveNpcConversation||npc==null||!npc.isActiveAndEnabled)return false;
-        incoming=npc;invitationToken=new CancellationTokenSource();invitationSession=new ConversationSession();invitation=PrepareInvitation(npc,invitationSession,invitationToken.Token);return true;
+        incoming=npc;invitationPreview="";invitationToken=new CancellationTokenSource();invitationSession=new ConversationSession();invitation=PrepareInvitation(npc,invitationSession,invitationToken.Token);return true;
     }
     public void CancelNpcConversation(PopulationMember npc){if(incoming==npc){incoming=null;invitationToken?.Cancel();invitationToken?.Dispose();invitationToken=null;invitation=null;invitationSession=null;}}
     public bool ReceiveNpcConversation(PopulationMember npc)
@@ -145,7 +147,7 @@ public sealed class IrenInteraction : MonoBehaviour
             deadline.CancelAfter(TimeSpan.FromSeconds(45));
             if(streamer.Social!=null){streamer.Social.PauseForPlayer();await streamer.Social.WaitForPlayerInference(deadline.Token);}
             var settings=PopulationDialogueSettings.Read();
-            var model=new LocalLanguageModel(http,settings.endpoint,settings.model,()=>deadline.CancelAfter(TimeSpan.FromSeconds(45)));
+            var model=new LocalLanguageModel(http,settings.endpoint,settings.model,()=>deadline.CancelAfter(TimeSpan.FromSeconds(45)),text=>{if(!ct.IsCancellationRequested&&text!=null){invitationPreview=text;if(partner==resident&&npcInitiated&&PanelOpen)liveReply=text;}});
             var request=new DialogueRequest(npc.Id,"CH001",npc.Occupation,new EnvironmentContext(npc.HomeSettlement,"","",QuestWorldClock.SimulationTimestamp.ToString("HH:mm"),resident.GetComponent<PopulationLife>()?.Activity??""),npc.Personality,npc.Emotion,host.World.RelationshipsOf(npc.Id),Intent.Greeting,"",Array.Empty<QuestContext>(),new[]{"CH001",npc.HomeSettlement})
             {SpeakerName=npc.DisplayName,SpeakerBiography=npc.Biography,ConversationInitiator=npc.Id,OfferPlayerChoices=true,SurvivalContext=streamer.Industry?.DescribeSurvival(resident.StableId)};
             return await new DialogueEngine(host.World.Memory,model).SpeakAsync(request,preparedSession,deadline.Token);
@@ -154,7 +156,7 @@ public sealed class IrenInteraction : MonoBehaviour
     }
     async void AcceptInvitation(System.Threading.Tasks.Task<GeneratedDialogue> prepared,CancellationTokenSource token,PopulationMember resident,Guid id)
     {
-        pending=token;
+        pending=token;liveReply=invitationPreview;
         try
         {
             var response=await prepared;
@@ -164,7 +166,7 @@ public sealed class IrenInteraction : MonoBehaviour
             if(response.Silence){Close();return;}
             var npc=resident.GetComponent<NpcIdentity>();var host=FindFirstObjectByType<NpcWorldHost>();
             if(npc==null||host==null){Close();return;}
-            reply=response.Text;playerChoices=response.PlayerReplies??Array.Empty<string>();
+            liveReply="";reply=response.Text;playerChoices=response.PlayerReplies??Array.Empty<string>();
             streamer.Conversations.RecordDialogueTurn(host.World,id,npc.Id,"CH001",npc.HomeSettlement,Now,npc.Id,reply);
         }
         finally{if(pending==token)pending=null;token.Dispose();}
@@ -200,7 +202,7 @@ public sealed class IrenInteraction : MonoBehaviour
         // The speaking player was physically present and heard. Store the statement as an utterance,
         // not as a verified world fact, even if inference fails. Retrying must not record it twice.
         if(!choicesOnly&&!opening&&!retry)mind.RecordDialogueTurn(host.World,id,npc.Id,"CH001",npc.HomeSettlement,Now,"CH001",message);
-        var token=new CancellationTokenSource();pending=token;hasRetry=false;
+        var token=new CancellationTokenSource();pending=token;hasRetry=false;liveReply="";
         using var deadline=CancellationTokenSource.CreateLinkedTokenSource(token.Token);
         deadline.CancelAfter(TimeSpan.FromSeconds(45)); // rolling inactivity deadline, never advances the world clock
         status="";
@@ -216,7 +218,7 @@ public sealed class IrenInteraction : MonoBehaviour
             var settings=PopulationDialogueSettings.Read();
             mind.Reinforce(npc.Id,"CH001",host.World);
             deadline.CancelAfter(TimeSpan.FromSeconds(45));
-            var model=new LocalLanguageModel(http,settings.endpoint,settings.model,()=>deadline.CancelAfter(TimeSpan.FromSeconds(45)));
+            var model=new LocalLanguageModel(http,settings.endpoint,settings.model,()=>deadline.CancelAfter(TimeSpan.FromSeconds(45)),text=>{if(!choicesOnly&&!token.IsCancellationRequested&&pending==token&&conversationId==id&&text!=null)liveReply=text;});
             if(choicesOnly)
             {
                 var generated=await PlayerResponseChoices.OpeningAsync(model,"Iren",npc.DisplayName,npc.HomeSettlement,npc.Occupation,deadline.Token);
@@ -318,7 +320,7 @@ public sealed class IrenInteraction : MonoBehaviour
             streamer?.Conversations?.MarkEncounter(partner.StableId,"CH001",Now);
             partner.GetComponent<PopulationLife>()?.EndPlayerConversation(this);
         }
-        pending?.Cancel();pending=null;panel="";partner=null;hasRetry=false;playerChoices=Array.Empty<string>();PlayerInteractionState.PanelOpen=false;
+        pending?.Cancel();pending=null;liveReply="";panel="";partner=null;hasRetry=false;playerChoices=Array.Empty<string>();PlayerInteractionState.PanelOpen=false;
     }
     void CivilianCommands()
     {
@@ -442,7 +444,7 @@ public sealed class IrenInteraction : MonoBehaviour
         GUILayout.Label(partner!=null?partner.DisplayName:"Resident");
         if(panel=="Talk")
         {
-            GUILayout.Label(reply);
+            GUILayout.Label(pending!=null&&!string.IsNullOrEmpty(liveReply)?liveReply:reply);
             CivilianCommands();
             // The four options are actual model-produced lines, ordered by tone.
             if(pending==null&&playerChoices.Length==4)
