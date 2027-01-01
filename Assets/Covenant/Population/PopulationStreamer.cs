@@ -422,7 +422,8 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         foreach(var member in members)
         {
             var entry=residency[member.StableId];
-            if(Roster.IsDead(member.StableId)||Industry.IsAway(member.StableId))
+            bool grouped=member.GetComponent<PopulationLife>()?.InPlayerGroup==true;
+            if(Roster.IsDead(member.StableId)||(Industry.IsAway(member.StableId)&&!grouped))
             {if(member.Presentation!=PopulationMember.MeshState.MemoryOnly)Deactivate(member);continue;}
             Vector3 pos=member.IsPresented?member.transform.position:entry.State.Position;
             var demand=WorldMeshRelevance.Evaluate(view,pos,player,predicted,radius);
@@ -431,7 +432,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             float keepRange=Mathf.Max(radius,200f);
             if((pos-player).sqrMagnitude<=keepRange*keepRange)
                 demand=new WorldMeshRelevance.Demand(true,true,0,demand.Priority);
-            bool pinned=member.IsPresented&&(member.GetComponent<PopulationLife>()?.ConversationHeld==true||Social?.Busy(member.StableId)==true);
+            bool pinned=grouped||member.IsPresented&&(member.GetComponent<PopulationLife>()?.ConversationHeld==true||Social?.Busy(member.StableId)==true);
             if(demand.Prepare||pinned)entry.LastDemand=t;
             candidates.Add((member,demand,pinned));
         }
@@ -581,7 +582,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
                 actor.Actions.Condition.Restore(100,100,0,0,0);
                 actor.RestoreOutcome(CombatOutcome.Active,0);
             }
-            if(Industry.IsAway(member.Sheet.StableId)&&member.gameObject.activeSelf)Deactivate(member);
+            if(Industry.IsAway(member.Sheet.StableId)&&member.gameObject.activeSelf&&member.GetComponent<PopulationLife>()?.InPlayerGroup!=true)Deactivate(member);
         }
         resumeLogicalClock=true;reflectedRevision=-1;reflectedGovernment=-1;successionRevision=-1;ReflectAssignments();
     }
