@@ -135,6 +135,15 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         InPlayerGroup=true;groupLeader=leader;GroupOrder=order;groupDestination=transform.position;groupAnchor=null;groupRetry=0;
         return true;
     }
+    public bool GroupArrived(Vector3 destination,float radius)
+    {
+        if(!InPlayerGroup||groupLeader==null)return false;
+        if((groupLeader.position-destination).sqrMagnitude>radius*radius)return false;
+        foreach(var companion in FindObjectsByType<PopulationLife>(FindObjectsSortMode.None))
+            if(companion.InPlayerGroup&&companion.groupLeader==groupLeader&&companion.groupActivity==groupActivity&&companion.groupObjective==groupObjective&&
+                (companion.transform.position-destination).sqrMagnitude>radius*radius)return false;
+        return (transform.position-destination).sqrMagnitude<=radius*radius;
+    }
     Vector3 FormationPoint()
     {
         var companions=FindObjectsByType<PopulationLife>(FindObjectsSortMode.None)
