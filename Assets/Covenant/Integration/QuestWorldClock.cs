@@ -10,6 +10,15 @@ namespace Covenant.Integration {
 
  public static System.DateTimeOffset SimulationTimestamp { get { var clock=FindFirstObjectByType<QuestWorldClock>(); return System.DateTimeOffset.UnixEpoch.AddSeconds(clock==null?0:clock.WorldSeconds); } }
  public double WorldSeconds=>seconds;public float Hour=>(float)(seconds/3600%24);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+ public float Multiplier=>rate;
+ public const float MaximumDeveloperMultiplier=3600f;
+ public bool TrySetMultiplier(float multiplier){
+  if(float.IsNaN(multiplier)||float.IsInfinity(multiplier)||multiplier<0||multiplier>MaximumDeveloperMultiplier)return false;
+  rate=multiplier;
+  return true;
+ }
+#endif
  public string SaveKey=>"world:clock";
  void OnEnable(){if(service==null)service=WorldSaveService.Instance;service?.Register(this);}
  void OnDisable(){service?.Unregister(this);}

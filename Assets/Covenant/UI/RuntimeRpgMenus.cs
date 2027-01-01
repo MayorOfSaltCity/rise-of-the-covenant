@@ -10,10 +10,37 @@ namespace Covenant.UI {
  GameMenu menu; WorldLoadCoordinator loader; WorldSaveService save;
  string slot="manual",status="",filter="Active",tracked; Vector2 scroll;
  float bootUntil; GUIStyle heading,body; string scene;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+ readonly WorldDeveloperPanel developerPanel=new WorldDeveloperPanel();
+ bool developerOpen, developerResume;
+ void OpenDeveloperPanel(){
+  if(menu.Mode!=GameMode.Pause){
+   if(!GameLifecycle.Instance.Modes.AcceptsMovement||PlayerInteractionState.PanelOpen)return;
+   menu.Pause();
+   if(menu.Mode!=GameMode.Pause)return;
+   developerResume=true;
+  }else developerResume=false;
+  developerPanel.Open();
+  developerOpen=true;
+ }
+ void CloseDeveloperPanel(){
+  developerOpen=false;
+  if(developerResume&&menu.Mode==GameMode.Pause)menu.Resume();
+  developerResume=false;
+ }
+#endif
  [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
  static void Install(){var life=GameLifecycle.Instance;if(life!=null&&life.GetComponent<RuntimeRpgMenus>()==null)life.gameObject.AddComponent<RuntimeRpgMenus>();}
  void Start(){menu=GetComponent<GameMenu>();if(menu==null)menu=gameObject.AddComponent<GameMenu>();loader=GetComponent<WorldLoadCoordinator>();if(loader==null)loader=gameObject.AddComponent<WorldLoadCoordinator>();save=WorldSaveService.Instance;if(save==null)save=new GameObject("World Save Service").AddComponent<WorldSaveService>();scene=SceneManager.GetActiveScene().path;menu.ConfigureNewGameScene(scene);bootUntil=Time.unscaledTime;}
  void Update(){if(menu==null)return;var life=GameLifecycle.Instance;if(life.Modes.Current==GameMode.Boot)return;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+ if(developerOpen&&menu.Mode!=GameMode.Pause){developerOpen=false;developerResume=false;}
+ if(developerOpen){
+  if(Input.GetKeyDown(KeyCode.F8)||Input.GetKeyDown(KeyCode.Escape))CloseDeveloperPanel();
+  return;
+ }
+ if(Input.GetKeyDown(KeyCode.F8)){OpenDeveloperPanel();return;}
+#endif
  if(PlayerInteractionState.PanelOpen)return;
  if(Input.GetKeyDown(KeyCode.Escape)){if(life.Modes.AcceptsMovement)menu.Pause();else if(menu.Mode==GameMode.Pause){if(menu.Page==MenuPage.Pause)menu.Resume();else menu.Back();}}
  if(Input.GetKeyDown(KeyCode.I))Open(MenuPage.Inventory);if(Input.GetKeyDown(KeyCode.J))Open(MenuPage.Journal);}
@@ -21,6 +48,16 @@ namespace Covenant.UI {
  InventoryOwner Player(){foreach(var o in FindObjectsByType<InventoryOwner>(FindObjectsSortMode.None))if(o.CompareTag("Player")||o.GetComponentInParent<Camera>()!=null||o.SaveKey=="inventory:CH001")return o;return null;}
  void Button(string label,Action action){if(GUILayout.Button(label,GUILayout.MinHeight(42)))action();}
  void OnGUI(){if(menu==null)return;var mode=menu.Mode;if(mode==GameMode.Boot)return;var scale=Mathf.Min(Screen.width/960f,Screen.height/540f);if(scale<=0)return;var old=GUI.matrix;GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-960*scale)/2,(Screen.height-540*scale)/2,0),Quaternion.identity,new Vector3(scale,scale,1));
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+ if(developerOpen&&mode==GameMode.Pause){
+  GUILayout.BeginArea(new Rect(20,24,420,492),GUI.skin.box);
+  developerPanel.Draw();
+  Button(developerResume?"Close and resume":"Back",CloseDeveloperPanel);
+  GUILayout.EndArea();
+  GUI.matrix=old;
+  return;
+ }
+#endif
  heading=new GUIStyle(GUI.skin.label){fontSize=26,wordWrap=true};body=new GUIStyle(GUI.skin.label){fontSize=16,wordWrap=true};
  if(GameLifecycle.Instance.Modes.AcceptsMovement){GUILayout.BeginArea(new Rect(12,12,300,110),GUI.skin.box);GUILayout.BeginHorizontal();Button("Pause",menu.Pause);Button("Inventory",()=>Open(MenuPage.Inventory));Button("Quests",()=>Open(MenuPage.Journal));GUILayout.EndHorizontal();var j=QuestJournal.Instance;if(j!=null)foreach(var q in j.Entries())if(q.Id==tracked){GUILayout.Label(q.Title+"  "+q.Completed+"/"+q.Total,body);break;}GUILayout.EndArea();}
  else if(mode==GameMode.Boot||mode==GameMode.Loading||mode==GameMode.MainMenu||mode==GameMode.Pause){if(mode!=GameMode.MainMenu)GUI.Box(new Rect(0,0,960,540),"");GUILayout.BeginArea(mode==GameMode.MainMenu?new Rect(36,60,350,450):new Rect(80,24,800,492),mode==GameMode.MainMenu?GUIStyle.none:GUI.skin.box);GUILayout.Label("RISE OF THE COVENANT",heading);
@@ -29,7 +66,11 @@ namespace Covenant.UI {
  else {GUILayout.Label(menu.Page.ToString(),heading);scroll=GUILayout.BeginScrollView(scroll);
  switch(menu.Page){
  case MenuPage.Main: if(save.Exists("autosave"))Button("Continue",()=>Load("autosave"));Button("New Game",()=>{if(!menu.NewGame())status="Gameplay scene unavailable";});Button("Load Game",()=>menu.Open(MenuPage.Load));Button("Settings",()=>menu.Open(MenuPage.Settings));Button("Exit",menu.Exit);break;
- case MenuPage.Pause:Button("Resume",menu.Resume);Button("Inventory",()=>Open(MenuPage.Inventory));Button("Quest Journal",()=>Open(MenuPage.Journal));Button("Save Game",()=>menu.Open(MenuPage.Save));Button("Load Game",()=>menu.Open(MenuPage.Load));Button("Settings",()=>menu.Open(MenuPage.Settings));Button("Return to Main Menu",menu.MainMenu);break;
+ case MenuPage.Pause:Button("Resume",menu.Resume);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+ Button("Developer panel (F8)",OpenDeveloperPanel);
+#endif
+ Button("Inventory",()=>Open(MenuPage.Inventory));Button("Quest Journal",()=>Open(MenuPage.Journal));Button("Save Game",()=>menu.Open(MenuPage.Save));Button("Load Game",()=>menu.Open(MenuPage.Load));Button("Settings",()=>menu.Open(MenuPage.Settings));Button("Return to Main Menu",menu.MainMenu);break;
  case MenuPage.Inventory:Inventory();break;
  case MenuPage.Journal:Journal();break;
  case MenuPage.Save:slot=GUILayout.TextField(slot);Button("Save",()=>status=save.Save(slot)?"Saved":save.Error);break;
