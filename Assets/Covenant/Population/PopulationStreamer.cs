@@ -26,6 +26,9 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         public CombatOutcome Outcome;
         public double LastWorld,NextTarget;
         public bool Resting,InteriorDestination;
+        public bool InPlayerGroup;
+        public PopulationLife.CivilianOrder GroupOrder;
+        public Vector3 GroupDestination;
         public bool AtInterior=>InteriorDestination&&(Position-Destination).sqrMagnitude<.15f*.15f;
     }
     sealed class Residency
@@ -496,6 +499,10 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             var actor=member.GetComponent<Combatant>();var c=actor.Actions.Condition;
             st.Health=c.Health;st.Stamina=c.Stamina;st.Hunger=c.Hunger;st.Thirst=c.Thirst;st.Fatigue=c.Fatigue;
             st.Outcome=actor.Outcome;st.Injury=actor.Injury;
+            var life=member.GetComponent<PopulationLife>();
+            st.InPlayerGroup=life!=null&&life.InPlayerGroup;
+            st.GroupOrder=life!=null?life.GroupOrder:PopulationLife.CivilianOrder.None;
+            st.GroupDestination=life!=null?life.GroupDestination:Vector3.zero;
         }
         return residency.Values.Select(x=>x.State).OrderBy(x=>x.Id,StringComparer.Ordinal).ToArray();
     }
@@ -514,6 +521,9 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         if(state.Residents!=null)
         {
             if(state.Residents.Length!=residency.Count||state.Residents.Any(x=>x==null||!residency.ContainsKey(x.Id)||
+                !Enum.IsDefined(typeof(PopulationLife.CivilianOrder),x.GroupOrder)||
+                float.IsNaN(x.GroupDestination.x)||float.IsNaN(x.GroupDestination.y)||float.IsNaN(x.GroupDestination.z)||
+                float.IsInfinity(x.GroupDestination.x)||float.IsInfinity(x.GroupDestination.y)||float.IsInfinity(x.GroupDestination.z)||
                 double.IsNaN(x.LastWorld)||double.IsInfinity(x.LastWorld)||float.IsNaN(x.Position.x)||float.IsNaN(x.Position.y)||float.IsNaN(x.Position.z)||
                 float.IsInfinity(x.Position.x)||float.IsInfinity(x.Position.y)||float.IsInfinity(x.Position.z))||
                 state.Residents.Select(x=>x.Id).Distinct().Count()!=residency.Count)throw new ArgumentException("Invalid logical resident state");
@@ -544,6 +554,8 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
                 actor.RestoreOutcome(saved.Outcome,saved.Injury);
             }
             else residency[member.StableId].State.LastWorld=clock.WorldSeconds;
+            var groupState=residency[member.StableId].State;
+            member.GetComponent<PopulationLife>()?.RestoreGroup(playerTransform,!dead&&restoredResidents!=null&&groupState.InPlayerGroup,groupState.GroupOrder,groupState.GroupDestination);
             if(dead)
             {
                 actor.Actions.Condition.Damage(actor.Health);
