@@ -4,8 +4,8 @@ using System.Linq;
 
 namespace Covenant.Industry
 {
-    public enum Good { Logs, RoughStone, Ore, Clay, Charcoal, Timber, Masonry, Iron, RoofCover, Slag, RawMarble, RawSlate, CopperOre, TinOre, GoldOre, Sand, Fiber, Grain, Fish, Water, Marble, Slate, Bronze, Gilt, Glass, Cloth, Brick, Mortar, Food, CeramicTile, Count }
-    public enum RecipeId { Quarry, Mine, FellTree, Saw, Masonry, Charcoal, Smelt, Shingles, Tiles, QuarryMarble, QuarrySlate, Copper, Tin, Gold, Sand, Clay, HarvestFiber, HarvestGrain, Fish, DrawWater, CutMarble, CutSlate, CastBronze, Gilding, Glass, Weave, Brick, Mortar, Bake, FiredTile }
+    public enum Good { Logs, RoughStone, Ore, Clay, Charcoal, Timber, Masonry, Iron, RoofCover, Slag, RawMarble, RawSlate, CopperOre, TinOre, GoldOre, Sand, Fiber, Grain, Fish, Water, Marble, Slate, Bronze, Gilt, Glass, Cloth, Brick, Mortar, Food, CeramicTile, Honey, Mead, Count }
+    public enum RecipeId { Quarry, Mine, FellTree, Saw, Masonry, Charcoal, Smelt, Shingles, Tiles, QuarryMarble, QuarrySlate, Copper, Tin, Gold, Sand, Clay, HarvestFiber, HarvestGrain, Fish, DrawWater, CutMarble, CutSlate, CastBronze, Gilding, Glass, Weave, Brick, Mortar, Bake, FiredTile, HarvestHoney, BrewMead }
     [Serializable] public struct Quantity
     {
         public Good Good; public int Amount;
@@ -37,7 +37,7 @@ namespace Covenant.Industry
         }
         public void Validate()
         {
-            if(Units==null||(Units.Length!=10&&Units.Length!=(int)Good.Count)||Units.Any(n=>n<0||n>Capacity)||Units.Sum()>Capacity)
+            if(Units==null||(Units.Length!=10&&Units.Length!=(int)Good.Honey&&Units.Length!=(int)Good.Count)||Units.Any(n=>n<0||n>Capacity)||Units.Sum()>Capacity)
                 throw new ArgumentException("Invalid industrial stock");
         }
     }
@@ -84,6 +84,8 @@ namespace Covenant.Industry
                 case RecipeId.Brick:return new Recipe(id,Good.Brick,12,3,0,Q(Good.Clay,12),Q(Good.Charcoal,2));
                 case RecipeId.Mortar:return new Recipe(id,Good.Mortar,12,2,0,Q(Good.RoughStone,8),Q(Good.Water,4));
                 case RecipeId.FiredTile:return new Recipe(id,Good.CeramicTile,10,4,0,Q(Good.Clay,8),Q(Good.Charcoal,2));
+                case RecipeId.HarvestHoney:return new Recipe(id,Good.Honey,12,2,12);
+                case RecipeId.BrewMead:return new Recipe(id,Good.Mead,12,12,0,Q(Good.Honey,6),Q(Good.Water,12));
                 case RecipeId.Bake:return new Recipe(id,Good.Food,48,2,0,Q(Good.Grain,24),Q(Good.Charcoal,2),Q(Good.Water,4));
                 default:throw new ArgumentException("Unknown recipe");
             }
