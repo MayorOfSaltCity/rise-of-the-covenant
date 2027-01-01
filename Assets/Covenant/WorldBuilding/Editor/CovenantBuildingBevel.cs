@@ -262,7 +262,7 @@ namespace Covenant.WorldBuilding
             if(!AssetDatabase.IsValidFolder(Buildings))throw new InvalidOperationException("Assemble the world first.");
             if(!AssetDatabase.IsValidFolder(Output))AssetDatabase.CreateFolder(Root,"ArchitectureBevel");
             var paths=AssetDatabase.FindAssets("t:Prefab",new[]{Buildings}).Select(AssetDatabase.GUIDToAssetPath).OrderBy(x=>x).ToArray();
-            int changed=0,solidCount=0,oldTriangles=0,newTriangles=0;
+            int changed=0,solidCount=0,oldTriangles=0,newTriangles=0,finalised=0;
             try
             {
                 for(int i=0;i<paths.Length;i++)
@@ -276,6 +276,10 @@ namespace Covenant.WorldBuilding
                         var filter=prefab.GetComponent<MeshFilter>();var renderer=prefab.GetComponent<MeshRenderer>();
                         var collider=prefab.GetComponent<MeshCollider>();
                         if(filter==null||renderer==null||filter.sharedMesh==null)continue;
+                        // The old six-quad bevel algorithm assumes independent cuboids.
+                        // It cannot bevel a sliced and welded boundary without reopening joints.
+                        if(collider!=null&&collider.sharedMesh!=null&&collider.sharedMesh.name.EndsWith(" finalised",StringComparison.Ordinal))
+                        {finalised++;continue;}
                         var source=filter.sharedMesh;
                         string sourcePath=AssetDatabase.GetAssetPath(source);
                         if(sourcePath.StartsWith(Output+"/",StringComparison.Ordinal))
@@ -320,7 +324,8 @@ namespace Covenant.WorldBuilding
                     filter.sharedMesh=original.sharedMesh;PrefabUtility.RecordPrefabInstancePropertyModifications(filter);
                     EditorSceneManager.MarkSceneDirty(filter.gameObject.scene);repaired++;
                 }
-                if(changed==0)throw new InvalidOperationException("No generated solid buildings were eligible for beveling.");
+                if(changed==0&&finalised==0)throw new InvalidOperationException("No generated solid buildings were eligible for beveling.");
+                if(finalised>0)Debug.Log("Preserved "+finalised+" finalised building meshes; legacy cuboid bevels do not apply to welded shells.");
                 Debug.Log($"COVENANT_BUILDING_BEVELS prefabs={changed} solids={solidCount} renderTriangles={oldTriangles}->{newTriangles} repairedInstances={repaired}. Save scene if instances were repaired.");
             }
             finally{EditorUtility.ClearProgressBar();}
