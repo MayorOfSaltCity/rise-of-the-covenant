@@ -89,7 +89,7 @@ public sealed class IrenInteraction : MonoBehaviour
         // The NPC's social controller requests a specific encounter. Nearest-resident scanning is only for manual actions.
         if(Input.GetKeyDown(KeyCode.E))
         {
-            if(!CollectWildlife())Open("Talk");
+            if(!CollectWildlife()&&!DrawWellWater())Open("Talk");
         }
         if(Input.GetKeyDown(KeyCode.T))Open("Trade");
         if(Input.GetKeyDown(KeyCode.F))Attack();
@@ -270,6 +270,12 @@ public sealed class IrenInteraction : MonoBehaviour
         }
         GUILayout.EndHorizontal();
     }
+    bool DrawWellWater()
+    {
+        if(streamer?.Industry==null||!streamer.Industry.PlayerWellNearby(transform.position))return false;
+        status=streamer.Industry.PlayerDrawWater(transform.position,owner?.Inventory)?"Collected water":"Well depleted or inventory full";
+        return true;
+    }
     Texture2D merchantIcon;
     PopulationMember[] markedMerchants=Array.Empty<PopulationMember>();
     float nextMerchantScan;
@@ -332,6 +338,7 @@ public sealed class IrenInteraction : MonoBehaviour
             if(target!=null){GUILayout.BeginHorizontal();if(GUILayout.Button("Talk [E]"))Open("Talk");if(GUILayout.Button("Trade [T]"))Open("Trade");if(GUILayout.Button("Attack [F]"))Attack();GUILayout.EndHorizontal();}
             if(target==null&&animal!=null&&GUILayout.Button("Hunt [F]"))Attack();
             if(corpse&&GUILayout.Button("Collect meat [E]"))CollectWildlife();
+            if(streamer?.Industry?.PlayerWellNearby(transform.position)==true&&GUILayout.Button("Draw water [E]"))DrawWellWater();
             GUILayout.Label(status);GUILayout.EndArea();return;
         }
         GUILayout.BeginArea(new Rect(Screen.width*.2f,Screen.height*.15f,Screen.width*.6f,Screen.height*.7f),GUI.skin.box);
