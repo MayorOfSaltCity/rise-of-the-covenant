@@ -217,7 +217,8 @@ internal sealed class CovenantContourLayout
         {
             centres[i]=Vector2.Lerp(a,b,i/(float)count);levels[i]=Mathf.Lerp(from,to,i/(float)count);
         }
-        // Validate the tread actually being emitted, not the next (higher) step.
+        // Each tread uses the upper elevation of its interval so the uphill edge is
+        // not buried in a rising slope. Check exactly that surface and both landings.
         bool Supported(Vector2 p,Vector2 q,float y)
         {
             foreach(var t in new[]{0f,.5f,1f})
@@ -233,10 +234,10 @@ internal sealed class CovenantContourLayout
         }
         if(!Supported(begin,a,from)||!Supported(b,finish,to))return false;
         for(int i=0;i<count;i++)
-            if(!Supported(centres[i],centres[i+1],levels[i]))return false;
+            if(!Supported(centres[i],centres[i+1],Mathf.Max(levels[i],levels[i+1])))return false;
         for(int i=0;i<count;i++)
         {
-            var p=centres[i];var q=centres[i+1];float y=levels[i];
+            var p=centres[i];var q=centres[i+1];float y=Mathf.Max(levels[i],levels[i+1]);
             var l=p+side;var r=p-side;var l2=q+side;var r2=q-side;
             // Perpendicular points to the left, so the order below faces upward.
             mesh.Quad(V(l,y),V(l2,y),V(r2,y),V(r,y));
@@ -244,9 +245,9 @@ internal sealed class CovenantContourLayout
             float gr=Mathf.Min(y,ground(r)-.08f),gr2=Mathf.Min(y,ground(r2)-.08f);
             mesh.Quad(V(l2,gl2),V(l2,y),V(l,y),V(l,gl));
             mesh.Quad(V(r,gr),V(r,y),V(r2,y),V(r2,gr2));
-            float next=levels[i+1];
-            if(next>y)mesh.Quad(V(l2,y),V(l2,next),V(r2,next),V(r2,y));
-            else if(next<y)mesh.Quad(V(r2,next),V(r2,y),V(l2,y),V(l2,next));
+            float fromLevel=levels[i],toLevel=levels[i+1];
+            if(toLevel>fromLevel)mesh.Quad(V(l,fromLevel),V(l,toLevel),V(r,toLevel),V(r,fromLevel));
+            else if(toLevel<fromLevel)mesh.Quad(V(r2,toLevel),V(r2,fromLevel),V(l2,fromLevel),V(l2,toLevel));
         }
         void Landing(Vector2 p,Vector2 q,float y)
         {
