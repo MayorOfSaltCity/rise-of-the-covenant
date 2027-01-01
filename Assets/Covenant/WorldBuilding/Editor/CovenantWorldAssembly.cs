@@ -95,6 +95,7 @@ public static class CovenantWorldAssembly
         BuildContourWorks();
         Paint(terrains);
         CovenantSettlementDressing.GenerateForests(scene);
+        CovenantLandscapeRelief.Apply(terrains.Cast<Terrain>().ToArray(),roads.Select(r=>new CovenantSettlementTerrain.Street(r.a,r.b,r.half,r.paint)));
         Atmosphere(scene);
 
         EditorSceneManager.MarkSceneDirty(scene);
@@ -233,7 +234,7 @@ public static class CovenantWorldAssembly
     static Terrain[,] BuildTerrain()
     {
         var terrains = new Terrain[TilesX, TilesZ];
-        var layers = new[] { "grass", "sand", "rock", "ash", "soil", "dirt", "paving" }.Select(WorldTextures.Layer).ToArray();
+        var layers = CovenantLandscapeRelief.BaseLayers.Concat(new[]{CovenantLandscapeRelief.ForestLayer}).Select(WorldTextures.Layer).ToArray();
         var parent = new GameObject("Terrain").transform;
         parent.SetParent(world);
         for (int tz = 0; tz < TilesZ; tz++)
@@ -282,11 +283,11 @@ public static class CovenantWorldAssembly
 
     static void Paint(Terrain[,] terrains)
     {
-        var names = new List<string> { "grass", "sand", "rock", "ash", "soil", "dirt", "paving" };
         for (int tz = 0; tz < TilesZ; tz++)
             for (int tx = 0; tx < TilesX; tx++)
             {
                 var data = terrains[tx, tz].terrainData;
+                var names=data.terrainLayers.Select(l=>l.name).ToList();
                 int alpha=data.heightmapResolution>257?1024:AlphaRes;
                 data.alphamapResolution=alpha;
                 var map = new float[alpha, alpha, names.Count];
@@ -1284,7 +1285,7 @@ public static class CovenantWorldAssembly
                 (terrain.terrainData.size-new Vector3(TileSize,MaxHeight,TileSize)).sqrMagnitude>.01f)
                 throw new InvalidOperationException("Unexpected terrain layout: "+terrain.name);
             if((terrain.terrainData.alphamapResolution!=AlphaRes&&terrain.terrainData.alphamapResolution!=1024&&terrain.terrainData.alphamapResolution!=2048)||
-                !terrain.terrainData.terrainLayers.Select(l=>l.name).SequenceEqual(new[]{"grass","sand","rock","ash","soil","dirt","paving"}))
+                !CovenantLandscapeRelief.ValidLayers(terrain.terrainData.terrainLayers))
                 throw new InvalidOperationException("Unexpected terrain paint layout: "+terrain.name);
             terrains[x,z]=terrain;
             var regional=AssetDatabase.LoadAssetAtPath<TerrainData>($"Assets/World/SettlementContours/regional_{x}_{z}.asset")??terrain.terrainData;
@@ -1439,6 +1440,8 @@ public static class CovenantWorldAssembly
             }
             Physics.SyncTransforms();
             CovenantSettlementDressing.GenerateForests(scene);
+            if(AssetDatabase.LoadAssetAtPath<TerrainLayer>(Root+"/Layers/"+CovenantLandscapeRelief.ForestLayer+".terrainlayer")!=null)
+                CovenantLandscapeRelief.Apply(terrains.Cast<Terrain>().ToArray(),roads.Select(r=>new CovenantSettlementTerrain.Street(r.a,r.b,r.half,r.paint)));
             EditorSceneManager.MarkSceneDirty(scene);
             if(!EditorSceneManager.SaveScene(scene))throw new InvalidOperationException("Unable to save refit scene");
             SaveRegionalNetwork(regionalRoads,regionalFootways);
