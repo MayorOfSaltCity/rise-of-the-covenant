@@ -218,7 +218,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         actor.Resolve(CombatOutcome.Defeated);Deactivate(member);return true;
     }
 
-    int RememberedAffinity(string voter,string candidate)
+    public int RememberedAffinity(string voter,string candidate)
     {
         if(host==null||!host.World.IsRegistered(voter))return 0;
         return Mathf.RoundToInt(host.World.Infer(voter,candidate).Sum(f=>
