@@ -69,6 +69,50 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     public void HoldPlayerConversation(IrenInteraction player){playerContact=player;playerContactAnchor=null;}
     public void EndPlayerConversation(IrenInteraction player)
     {if(playerContact==player){playerContact=null;playerContactAnchor=null;}}
+    public enum CivilianOrder { None, Follow, Wait, Hide, Flee }
+    public bool InPlayerGroup { get; private set; }
+    public CivilianOrder GroupOrder { get; private set; }
+    Transform groupLeader;
+    Vector3 groupDestination;
+    float groupRetry;
+    Transform groupAnchor;
+    public bool RequestGroupOrder(Transform leader, CivilianOrder order, bool release=false)
+    {
+        if(release){InPlayerGroup=false;GroupOrder=CivilianOrder.None;groupLeader=null;groupAnchor=null;return true;}
+        if(!configured||ServingWatch||HasShelterRoute||leader==null||freeWill?.Get(member.StableId)?.Action==FreeWillController.Intent.Fight)return false;
+        InPlayerGroup=true;groupLeader=leader;GroupOrder=order;groupDestination=transform.position;groupAnchor=null;groupRetry=0;
+        return true;
+    }
+    RoutineSlot GroupDuty(RoutineSlot fallback)
+    {
+        if(!InPlayerGroup||groupLeader==null||GroupOrder==CivilianOrder.None)return fallback;
+        if(GroupOrder==CivilianOrder.Wait)return new RoutineSlot{Activity=NpcActivity.Idle};
+        Vector3 desired=groupDestination;
+        if(GroupOrder==CivilianOrder.Follow)
+        {
+            float angle=(seed & 255)*Mathf.PI*2/256f;
+            desired=groupLeader.position+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*2.5f;
+        }
+        if(GroupOrder==CivilianOrder.Hide||GroupOrder==CivilianOrder.Flee)
+        {
+            if(groupAnchor==null&&Time.time>=groupRetry)
+            {
+                groupRetry=Time.time+1;
+                for(int i=0;i<12;i++)
+                {
+                    float a=i*Mathf.PI/6;
+                    Vector3 candidate=transform.position+new Vector3(Mathf.Cos(a),0,Mathf.Sin(a))*(GroupOrder==CivilianOrder.Hide?6:18);
+                    if(GroupOrder==CivilianOrder.Hide&&!Physics.Linecast(groupLeader.position+Vector3.up,candidate+Vector3.up,~0,QueryTriggerInteraction.Ignore))continue;
+                    if(navigation.TryReachable(transform.position,candidate,out var safe)){groupAnchor=Anchor("CivilianGroup",safe);break;}
+                }
+            }
+            if(groupAnchor==null||Vector3.Distance(transform.position,groupAnchor.position)<1.5f)return new RoutineSlot{Activity=NpcActivity.Idle};
+            return new RoutineSlot{Activity=NpcActivity.Travel,Destination=groupAnchor};
+        }
+        if(Vector3.Distance(transform.position,desired)<1.5f)return new RoutineSlot{Activity=NpcActivity.Idle};
+        if(Time.time>=groupRetry){groupRetry=Time.time+.5f;if(navigation.TryReachable(transform.position,desired,out var reachable))groupAnchor=Anchor("CivilianGroup",reachable);else groupAnchor=null;}
+        return new RoutineSlot{Activity=NpcActivity.Travel,Destination=groupAnchor};
+    }
     Transform shelterAnchor;
     double shelterUntil;
     public bool SeekShelter(Transform shelter,double until)
@@ -133,6 +177,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
             return new RoutineSlot{Activity=NpcActivity.Idle};
         }
         survivalRouteValid=false;
+        if(InPlayerGroup&&p.Action!=FreeWillController.Intent.Fight&&GroupOrder!=CivilianOrder.None)return GroupDuty(slot);
         if(ServingWatch&&!Fighting&&separationAnchor!=null&&Time.time<separationUntil)
             return new RoutineSlot{Activity=NpcActivity.Guard,Destination=separationAnchor};
         switch(p.Action)
