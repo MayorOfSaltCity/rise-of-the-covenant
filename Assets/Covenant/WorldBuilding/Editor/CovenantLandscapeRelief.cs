@@ -100,28 +100,41 @@ namespace Covenant.WorldBuilding
         static void Paint(Terrain terrain,TerrainLayer forest,CovenantSettlementTerrain.Street[] roads,List<RootPatch> roots)
         {
             var data=terrain.terrainData;
-            int w=data.alphamapWidth,h=data.alphamapHeight;
-            var old=data.GetAlphamaps(0,0,w,h);
+            int oldW=data.alphamapWidth,oldH=data.alphamapHeight;
+            var old=data.GetAlphamaps(0,0,oldW,oldH);
             var layers=data.terrainLayers;
-            int forestIndex=BaseLayers.Length;
-            float[,,] map=old;
-            if(layers.Length==BaseLayers.Length)
-            {
-                // Appending one layer retains all seven original layer indices and weights.
-                // Capture paint before changing the layer array; Unity may rebuild its splatmaps.
+            int forestIndex=BaseLayers.Length,oldLayerCount=layers.Length;
+            // Older 512m tiles used a 256 control map (two metres per texel).
+            // Resample existing paint before altering terrain layers or resolution, retaining all weights.
+            int resolution=Mathf.Max(1024,data.alphamapResolution);
+            if(data.alphamapResolution!=resolution)data.alphamapResolution=resolution;
+            int w=data.alphamapWidth,h=data.alphamapHeight;
+            if(oldLayerCount==BaseLayers.Length)
                 data.terrainLayers=layers.Concat(new[]{forest}).ToArray();
-                map=new float[h,w,BaseLayers.Length+1];
-                for(int y=0;y<h;y++)for(int x=0;x<w;x++)for(int i=0;i<BaseLayers.Length;i++)map[y,x,i]=old[y,x,i];
-            }
             else if(layers[forestIndex]!=forest)
             {
                 layers[forestIndex]=forest;
                 data.terrainLayers=layers;
             }
+            float[,,] map=old;
+            if(w!=oldW||h!=oldH||oldLayerCount!=BaseLayers.Length+1)
+            {
+                map=new float[h,w,BaseLayers.Length+1];
+                for(int y=0;y<h;y++)for(int x=0;x<w;x++)
+                {
+                    float sx=Mathf.Clamp((x+.5f)*oldW/w-.5f,0,oldW-1);
+                    float sy=Mathf.Clamp((y+.5f)*oldH/h-.5f,0,oldH-1);
+                    int x0=Mathf.FloorToInt(sx),y0=Mathf.FloorToInt(sy);
+                    int x1=Mathf.Min(x0+1,oldW-1),y1=Mathf.Min(y0+1,oldH-1);
+                    for(int i=0;i<oldLayerCount;i++)
+                        map[y,x,i]=Mathf.Lerp(Mathf.Lerp(old[y0,x0,i],old[y0,x1,i],sx-x0),
+                            Mathf.Lerp(old[y1,x0,i],old[y1,x1,i],sx-x0),sy-y0);
+                }
+            }
             var origin=terrain.transform.position;
             var size=data.size;
             float dx=size.x/w,dz=size.z/h;
-            float[,] canopy=new float[h,w],roadCentre=new float[h,w];
+            float[,] canopy=new float[h,w],roadCentre=new float[h,w],roadCoverage=new float[h,w];
 
             // Rasterize real tree positions, including trees just beyond a tile seam.
             foreach(var root in roots)
@@ -160,6 +173,7 @@ namespace Covenant.WorldBuilding
                     if(distance>1)continue;
                     float centre=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.28f,.80f,distance));
                     roadCentre[y,x]=Mathf.Max(roadCentre[y,x],1+centre);
+                    roadCoverage[y,x]=Mathf.Max(roadCoverage[y,x],1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.68f,1f,distance)));
                 }
             }
 
@@ -169,8 +183,8 @@ namespace Covenant.WorldBuilding
                 // Redistribute only the combined original grass/forest weight. Repeated bakes
                 // are idempotent and removing a tree restores the visible grassy surface.
                 float natural=map[y,x,Grass]+map[y,x,forestIndex];
-                float cover=canopy[y,x]*.92f;
-                if(roadCentre[y,x]>0||map[y,x,Paving]>.15f)cover=0;
+                float cover=canopy[y,x]*.92f*(1-roadCoverage[y,x])*
+                    (1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.05f,.22f,map[y,x,Paving])));
                 map[y,x,forestIndex]=natural*cover;
                 map[y,x,Grass]=natural-map[y,x,forestIndex];
 
@@ -180,10 +194,10 @@ namespace Covenant.WorldBuilding
                 if(roadCentre[y,x]>0&&map[y,x,Paving]<.15f)
                 {
                     float total=map[y,x,Sand]+map[y,x,Dirt];
-                    if(total>.25f)
+                    if(total>.0001f)
                     {
                         float central=Mathf.Clamp01(roadCentre[y,x]-1);
-                        map[y,x,Sand]=total*central;
+                        map[y,x,Sand]=Mathf.Lerp(map[y,x,Sand],total*central,roadCoverage[y,x]);
                         map[y,x,Dirt]=total-map[y,x,Sand];
                     }
                 }
