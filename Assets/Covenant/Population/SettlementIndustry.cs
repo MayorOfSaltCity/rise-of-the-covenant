@@ -75,7 +75,8 @@ public sealed partial class SettlementIndustry
         Link("Border court town","Cliff refuge");Link("Border court town","Eastern fishing village");
         Wildlife=new WildlifeSimulation(navigation.transform,world,stations.Values
             .Where(s=>s.Id.EndsWith(":grain",StringComparison.Ordinal))
-            .ToDictionary(s=>s.Town,s=>s.Anchor,StringComparer.Ordinal));
+            .ToDictionary(s=>s.Town,s=>s.Anchor,StringComparer.Ordinal),
+            sites.Keys.ToDictionary(id=>id,id=>Centre(id),StringComparer.Ordinal));
         Reset();
     }
     void Link(string a,string b)
