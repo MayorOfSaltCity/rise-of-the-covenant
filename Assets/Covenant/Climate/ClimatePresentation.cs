@@ -15,6 +15,7 @@ namespace Covenant.Climate
 
         ParticleSystem runtimeRain, runtimeSnow;
         Material precipitationMaterial;
+        Material rainMaterial;
         Texture2D precipitationTexture;
 
         // Older assembled worlds have a climate director but no authored precipitation emitters.
@@ -51,6 +52,7 @@ namespace Covenant.Climate
             if (runtimeRain != null) Destroy(runtimeRain.gameObject);
             if (runtimeSnow != null) Destroy(runtimeSnow.gameObject);
             if (precipitationMaterial != null) Destroy(precipitationMaterial);
+            if (rainMaterial != null) Destroy(rainMaterial);
             if (precipitationTexture != null) Destroy(precipitationTexture);
         }
 
@@ -102,7 +104,7 @@ namespace Covenant.Climate
 
         ParticleSystem CreateEmitter(bool isSnow)
         {
-            if (!EnsureParticleMaterial()) return null;
+            if (isSnow ? !EnsureParticleMaterial() : !EnsureRainMaterial()) return null;
 
             var obj = new GameObject(isSnow ? "Climate snow (runtime)" : "Climate rain (runtime)");
             obj.transform.SetParent(transform, false);
@@ -115,8 +117,20 @@ namespace Covenant.Climate
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.startSpeed = 0;
             main.startLifetime = isSnow ? new ParticleSystem.MinMaxCurve(4f, 6f) : new ParticleSystem.MinMaxCurve(1.1f, 1.5f);
-            main.startSize = isSnow ? new ParticleSystem.MinMaxCurve(.035f, .095f) : new ParticleSystem.MinMaxCurve(.022f, .045f);
-            main.startColor = isSnow ? new Color(.94f, .97f, 1f, .92f) : new Color(.73f, .83f, .95f, .72f);
+            if (isSnow)
+            {
+                main.startSize = new ParticleSystem.MinMaxCurve(.035f, .095f);
+                main.startColor = new Color(.94f, .97f, 1f, .92f);
+            }
+            else
+            {
+                // Fixed, short droplet proportions instead of speed-dependent laser streaks.
+                main.startSize3D = true;
+                main.startSizeX = new ParticleSystem.MinMaxCurve(.045f, .075f);
+                main.startSizeY = new ParticleSystem.MinMaxCurve(.075f, .13f);
+                main.startSizeZ = 1f;
+                main.startColor = new Color(.94f, .98f, 1f, .38f);
+            }
             main.gravityModifier = 0;
             main.maxParticles = isSnow ? 2200 : 2600;
             main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
@@ -142,17 +156,24 @@ namespace Covenant.Climate
             fade.color = gradient;
 
             var renderer = system.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = precipitationMaterial;
+            renderer.sharedMaterial = isSnow || rainMaterial == null ? precipitationMaterial : rainMaterial;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
-            renderer.renderMode = isSnow ? ParticleSystemRenderMode.Billboard : ParticleSystemRenderMode.Stretch;
-            if (!isSnow)
-            {
-                renderer.lengthScale = 4f;
-                renderer.velocityScale = .055f;
-                renderer.cameraVelocityScale = 0;
-            }
+            renderer.renderMode = ParticleSystemRenderMode.Billboard;
             return system;
+        }
+
+        bool EnsureRainMaterial()
+        {
+            if (rainMaterial != null) return true;
+            var shader = Resources.Load<Shader>("CovenantRainDroplet");
+            if (shader == null || !shader.isSupported)
+            {
+                Debug.LogWarning("Covenant rain refraction shader is unavailable; using translucent particle fallback.", this);
+                return EnsureParticleMaterial();
+            }
+            rainMaterial = new Material(shader) { name = "Climate refractive rain (runtime)" };
+            return true;
         }
 
         bool EnsureParticleMaterial()
