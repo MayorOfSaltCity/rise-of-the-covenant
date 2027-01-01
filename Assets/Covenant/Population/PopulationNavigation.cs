@@ -59,8 +59,14 @@ public sealed class PopulationNavigation : MonoBehaviour
     static float HorizontalDistance(Vector3 a, Vector3 b)
     { a.y = b.y = 0; return Vector3.Distance(a,b); }
 
-    public Vector3 PresentationPosition(Vector3 logical)
+    public Vector3 PresentationPosition(Vector3 logical,bool preserveInteriorFloor=false)
     {
+        if(preserveInteriorFloor)
+        {
+            if(Ready&&NavMesh.SamplePosition(logical,out var indoor,.55f,NavMesh.AllAreas)&&
+                Mathf.Abs(indoor.position.y-logical.y)<.4f)return indoor.position;
+            return logical; // saved/abstract indoor floor, never snap a raised home under the floor
+        }
         if(TryMaterialize(logical,out var point))return point;
         // A visual body can exist before a navigation tile has baked. Place it on the
         // existing terrain height rather than withholding every resident.
@@ -90,6 +96,19 @@ public sealed class PopulationNavigation : MonoBehaviour
         if(!NavMesh.SamplePosition(ground,out var hit,4f,NavMesh.AllAreas)||Mathf.Abs(hit.position.y-y)>1.7f)return false;
         point=hit.position;return true;
     }
+    // Authored indoor interaction points are already on the intended floor. The
+    // exterior downward ray would hit the roof, so use a tight same-floor NavMesh sample.
+    public bool TryReachableInterior(Vector3 from,Vector3 desired,out Vector3 destination)
+    {
+        destination=default;
+        if(!Ready||!NavMesh.SamplePosition(from,out var start,1.25f,NavMesh.AllAreas)||
+            !NavMesh.SamplePosition(desired,out var end,.65f,NavMesh.AllAreas)||
+            Mathf.Abs(desired.y-end.position.y)>.45f)return false;
+        var path=new NavMeshPath();
+        if(!NavMesh.CalculatePath(start.position,end.position,NavMesh.AllAreas,path)||path.status!=NavMeshPathStatus.PathComplete)return false;
+        destination=end.position;return true;
+    }
+
     public bool TryReachable(Vector3 from, Vector3 desired, out Vector3 destination)
     {
         destination = default;
