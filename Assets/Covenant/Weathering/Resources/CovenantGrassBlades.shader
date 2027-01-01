@@ -12,6 +12,7 @@ Shader "Covenant/Physical Grass"
   #include "UnityCG.cginc"
   #include "SurfaceBounce.cginc"
   float4 _CovenantWind;
+  float _CovenantWetness, _CovenantSnow;
   fixed4 _Color;
   struct Input {float4 color:COLOR; float3 worldPos;};
   void windVertex(inout appdata_full v)
@@ -25,7 +26,11 @@ Shader "Covenant/Physical Grass"
   void surf(Input i,inout SurfaceOutputStandard o)
   {
    o.Albedo=i.color.rgb*_Color.rgb;
-   o.Metallic=0;o.Smoothness=.11;o.Occlusion=1;o.Alpha=1;
+   float2 cell=floor(i.worldPos.xz*3.5);
+   float seed=frac(sin(dot(cell,float2(127.1,311.7)))*43758.5453);
+   half snow=smoothstep(.025,.25,_CovenantSnow-(1-seed)*.66);
+   o.Albedo=lerp(o.Albedo*(1-saturate(_CovenantWetness)*.22),float3(.79,.85,.90),snow*.92);
+   o.Metallic=0;o.Smoothness=lerp(.11,.38,saturate(_CovenantWetness)*(1-snow));o.Occlusion=1;o.Alpha=1;
    o.Emission=o.Albedo*CovenantSurfaceBounce(i.worldPos);
   }
   ENDCG
