@@ -136,6 +136,7 @@ public static class CovenantSettlementDressing
         AssetDatabase.Refresh();
         string guid=AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(source));
         string path=GroundedTrees+"/"+guid+".prefab";
+        if (UseSourceTreeMeshes(source)) return GroundedSourceTree(source,path);
         var root=new GameObject(source.name+" (terrain)");
         var temporary=new List<Mesh>();
         try
@@ -203,6 +204,161 @@ public static class CovenantSettlementDressing
             UnityEngine.Object.DestroyImmediate(root);
             foreach(var mesh in temporary)if(mesh!=null)UnityEngine.Object.DestroyImmediate(mesh);
         }
+    }
+
+    // These four species have vendor-authored multi-renderer LODs. Keep the original
+    // mesh and material pairs rather than baking all foliage and bark into a single LOD0.
+    static bool UseSourceTreeMeshes(GameObject source)
+    {
+        string path=AssetDatabase.GetAssetPath(source);
+        return TreeSpecies.Skip(1).Any(species=>Enumerable.Range(1,3).Any(variant=>path==TreePath(species,variant)));
+    }
+
+    static GameObject GroundedSourceTree(GameObject source,string path)
+    {
+        bool exists=AssetDatabase.LoadAssetAtPath<GameObject>(path)!=null;
+        var root=exists?PrefabUtility.LoadPrefabContents(path):new GameObject(Path.GetFileNameWithoutExtension(path));
+        try
+        {
+            var model=(GameObject)PrefabUtility.InstantiatePrefab(source,root.transform);
+            Require(model!=null,"Cannot instantiate tree model: "+source.name);
+            PrefabUtility.UnpackPrefabInstance(model,PrefabUnpackMode.Completely,InteractionMode.AutomatedAction);
+            model.transform.localPosition=Vector3.zero;
+            model.transform.localRotation=Quaternion.identity;
+            // The vendor models can contain falling-leaf emitters. Terrain trees need meshes only.
+            foreach(var particle in model.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                var renderer=particle.GetComponent<ParticleSystemRenderer>();
+                if(renderer!=null)UnityEngine.Object.DestroyImmediate(renderer);
+                UnityEngine.Object.DestroyImmediate(particle);
+            }
+            foreach(var collider in model.GetComponentsInChildren<Collider>(true))UnityEngine.Object.DestroyImmediate(collider);
+
+            var validRenderers=model.GetComponentsInChildren<MeshRenderer>(true).Where(renderer=>{
+                var filter=renderer.GetComponent<MeshFilter>();
+                return renderer.enabled&&renderer.gameObject.activeInHierarchy&&filter!=null&&filter.sharedMesh!=null;
+            }).ToArray();
+            Require(validRenderers.Length>0,"No renderable source mesh: "+source.name);
+            foreach(var renderer in validRenderers)
+            {
+                var mesh=renderer.GetComponent<MeshFilter>().sharedMesh;
+                var materials=renderer.sharedMaterials;
+                Require(mesh.vertexCount>0&&materials.Length>=mesh.subMeshCount&&
+                    materials.Take(mesh.subMeshCount).All(m=>m!=null&&m.shader!=null&&m.shader.isSupported),
+                    "Missing source mesh/material: "+source.name+"/"+renderer.name);
+            }
+
+            var groups=model.GetComponentsInChildren<LODGroup>(true).Where(g=>g.GetLODs().Length>0).ToArray();
+            LOD[] lods;
+            if(groups.Length>0)
+            {
+                // Imported tree models normally contain one LODGroup. If geometry is split
+                // into several groups, combine corresponding levels without losing a mesh.
+                var groupLods=groups.Select(g=>g.GetLODs()).ToArray();
+                var grouped=new HashSet<Renderer>(groupLods.SelectMany(g=>g).SelectMany(l=>l.renderers).Where(r=>r!=null));
+                var permanent=validRenderers.Where(r=>!grouped.Contains(r)).Cast<Renderer>().ToArray();
+                int count=groupLods.Max(g=>g.Length);
+                var levels=new List<LOD>();
+                for(int index=0;index<count;index++)
+                {
+                    var selected=groupLods.Select(g=>g[Mathf.Min(index,g.Length-1)]).ToArray();
+                    var renderers=selected.SelectMany(l=>l.renderers).Where(r=>r is MeshRenderer mr&&validRenderers.Contains(mr))
+                        .Concat(permanent).Distinct().ToArray();
+                    if(renderers.Length==0)continue;
+                    float transition=index==count-1?.001f:Mathf.Clamp(selected.Min(l=>l.screenRelativeTransitionHeight),.002f,.99f);
+                    if(levels.Count>0)transition=Mathf.Min(transition,levels[levels.Count-1].screenRelativeTransitionHeight*.9f);
+                    levels.Add(new LOD(transition,renderers));
+                }
+                Require(levels.Count>0,"No source LOD renderers: "+source.name);
+                lods=levels.ToArray();
+            }
+            else
+            {
+                // Some imported variants expose just one mesh level.
+                lods=new[]{new LOD(.001f,validRenderers.Cast<Renderer>().ToArray())};
+            }
+            // Ground the complete model by the lowest vertex bounds of its highest detail level.
+            // A single offset applies to every LOD, so the tree never jumps between levels.
+            float bottom=float.PositiveInfinity;
+            foreach(var renderer in lods[0].renderers)
+            {
+                var filter=renderer.GetComponent<MeshFilter>();
+                var b=filter.sharedMesh.bounds;
+                for(int corner=0;corner<8;corner++)
+                {
+                    var p=b.center+Vector3.Scale(b.extents,new Vector3(
+                        (corner&1)==0?-1:1,(corner&2)==0?-1:1,(corner&4)==0?-1:1));
+                    bottom=Mathf.Min(bottom,root.transform.InverseTransformPoint(filter.transform.TransformPoint(p)).y);
+                }
+            }
+            Require(!float.IsInfinity(bottom)&&!float.IsNaN(bottom),"Invalid tree bounds: "+source.name);
+            model.transform.localPosition-=Vector3.up*bottom;
+            // Retain the existing prefab root and asset GUID; replace only its old generated rendering.
+            foreach(Transform child in root.transform.Cast<Transform>().ToArray())
+                if(child!=model.transform)UnityEngine.Object.DestroyImmediate(child.gameObject);
+            var oldRenderer=root.GetComponent<MeshRenderer>();if(oldRenderer!=null)UnityEngine.Object.DestroyImmediate(oldRenderer);
+            var oldFilter=root.GetComponent<MeshFilter>();if(oldFilter!=null)UnityEngine.Object.DestroyImmediate(oldFilter);
+            foreach(var group in groups)UnityEngine.Object.DestroyImmediate(group);
+            var lodGroup=root.GetComponent<LODGroup>()??root.AddComponent<LODGroup>();
+            lodGroup.fadeMode=LODGroupFadeMode.None;
+            lodGroup.SetLODs(lods);
+            lodGroup.RecalculateBounds();
+            var prefab=PrefabUtility.SaveAsPrefabAsset(root,path);
+            Require(prefab!=null&&prefab.GetComponent<LODGroup>()!=null,"Unable to save source-mesh terrain tree: "+source.name);
+            Debug.Log($"Terrain tree {source.name}: {lods.Length} original mesh LODs, grounded by {-bottom:F2}m");
+            return prefab;
+        }
+        finally
+        {
+            if(exists)PrefabUtility.UnloadPrefabContents(root);
+            else UnityEngine.Object.DestroyImmediate(root);
+        }
+    }
+
+    [MenuItem("Covenant/World/Repair Tree Meshes")]
+    public static void RepairTreeMeshes()
+    {
+        Require(!EditorApplication.isPlayingOrWillChangePlaymode,"Stop Play mode before repairing tree meshes.");
+        var scene=SceneManager.GetActiveScene();
+        Require(scene.path==ScenePath,"Open the existing GameWorld scene first.");
+        var worldRoot=scene.GetRootGameObjects().Single(g=>g.name=="Trivium World");
+        var tiles=worldRoot.GetComponentsInChildren<Terrain>(true);
+        Require(tiles.Length>0,"No existing terrain tiles.");
+        prefabs.Clear();
+        var replacements=new Dictionary<string,GameObject>();
+        foreach(string species in TreeSpecies.Skip(1))
+            for(int variant=1;variant<=3;variant++)
+            {
+                string sourcePath=TreePath(species,variant);
+                var replacement=GroundedTree(Load(sourcePath));
+                replacements[sourcePath]=replacement;
+                replacements[AssetDatabase.GetAssetPath(replacement)]=replacement;
+            }
+        int updated=0;
+        foreach(var tile in tiles)
+        {
+            var data=tile.terrainData;
+            var prototypes=data.treePrototypes;
+            var instances=data.treeInstances;
+            bool changed=false;
+            for(int i=0;i<prototypes.Length;i++)
+            {
+                if(prototypes[i].prefab==null)continue;
+                string existing=AssetDatabase.GetAssetPath(prototypes[i].prefab);
+                if(!replacements.TryGetValue(existing,out var replacement))continue;
+                prototypes[i].prefab=replacement;
+                changed=true;updated++;
+            }
+            if(!changed)continue;
+            data.treePrototypes=prototypes;
+            // Same indices, positions, rotations, sizes, colors and heights. No random replanting.
+            data.SetTreeInstances(instances,false);
+            data.RefreshPrototypes();
+            tile.Flush();
+            EditorUtility.SetDirty(data);
+        }
+        AssetDatabase.SaveAssets();
+        Debug.Log($"COVENANT_TREE_MESHES_REPAIRED: {updated} existing prototype slots, tree placements retained.");
     }
 
     // Terrain instances, not thousands of individual scene objects.
@@ -297,6 +453,7 @@ public static class CovenantSettlementDressing
             var retained=old.Where(q=>q.prototypeIndex>=0&&q.prototypeIndex<previous.Length&&!prototypes.Any(p=>p.prefab==previous[q.prototypeIndex].prefab)&&!TreeSpecies.Any(species=>Enumerable.Range(1,3).Any(variant=>AssetDatabase.GetAssetPath(previous[q.prototypeIndex].prefab)==TreePath(species,variant)))).ToList();
             foreach(var tree in instances){var item=tree;item.prototypeIndex=indices[item.prototypeIndex];retained.Add(item);}
             data.treePrototypes=merged.ToArray();data.SetTreeInstances(retained.ToArray(),true);
+            data.RefreshPrototypes();terrain.Flush();
             terrain.treeDistance=1100;terrain.treeBillboardDistance=180;terrain.treeMaximumFullLODCount=500;
             EditorUtility.SetDirty(data);EditorUtility.SetDirty(terrain);
             total+=instances.Count;
