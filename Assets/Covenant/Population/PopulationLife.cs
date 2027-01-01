@@ -349,7 +349,8 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
             return first==((Mathf.FloorToInt(Time.time/6)&1)==0)?PopulationMotionTask.Speak:PopulationMotionTask.Listen;
         }
         if(current==NpcActivity.Work&&constructionWorking)return PopulationMotionTask.GroundRepair;
-        if(current==NpcActivity.Work&&industryWorking)return industry?.IsGatheringWork(member.StableId)==true?PopulationMotionTask.None:role==PopulationOccupation.Miner?PopulationMotionTask.Mining:PopulationMotionTask.GroundRepair;
+        if(current==NpcActivity.Work&&industryWorking)return industry?.UsesBuildingWorkPoint(member.StableId)==true||industry?.IsGatheringWork(member.StableId)==true?
+            PopulationMotionTask.None:role==PopulationOccupation.Miner?PopulationMotionTask.Mining:PopulationMotionTask.GroundRepair;
         if(current!=NpcActivity.Work||duty==null||workingLandmark==null)return PopulationMotionTask.None;
         return PopulationOccupationProfiles.For(role).At(workingLandmark.name);
     }
