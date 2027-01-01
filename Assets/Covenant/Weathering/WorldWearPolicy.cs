@@ -104,6 +104,7 @@ namespace Covenant.Weathering
             }
             if (normal != null) material.SetTexture("_BumpMap", normal);
             if (mask != null) material.SetTexture("_SurfaceMask", mask);
+            material.SetFloat("_RoofSnow", material.name is "slate" or "blueslate" or "terracotta" or "greentile" or "thatch" ? 1 : 0);
             material.SetFloat("_WallMasonry", IsMasonry(material.name) ? 1 : 0);
             material.SetFloat("_WallPlaster", IsPlaster(material.name) ? 1 : 0);
             material.SetFloat("_WallTimber", IsTimber(material.name) ? 1 : 0);
