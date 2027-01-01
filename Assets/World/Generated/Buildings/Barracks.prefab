@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &1413199473098755626
+--- !u!1 &950920306062570489
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,511 +8,34 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 2776400204154246078}
-  - component: {fileID: 7245824837004015273}
-  - component: {fileID: 164057395219843265}
-  - component: {fileID: 8825038909161980217}
+  - component: {fileID: 6655343349310958858}
   m_Layer: 0
-  m_Name: Hanging banner 2
+  m_Name: City fabric (generated)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &2776400204154246078
+--- !u!4 &6655343349310958858
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1413199473098755626}
+  m_GameObject: {fileID: 950920306062570489}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 5760797773172701123}
-  m_Father: {fileID: 7077803673810891206}
+  - {fileID: 1091224560587258471}
+  - {fileID: 8763189691827493949}
+  - {fileID: 4338768891193432107}
+  - {fileID: 4653285674753447057}
+  m_Father: {fileID: 1889250951908166139}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!137 &7245824837004015273
-SkinnedMeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1413199473098755626}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 3
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: e7f5c3a1691466a4eaedccf00d8e6be0, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  serializedVersion: 2
-  m_Quality: 0
-  m_UpdateWhenOffscreen: 0
-  m_SkinnedMotionVectors: 1
-  m_Mesh: {fileID: 4300000, guid: 49ab228a19f34a842883b77d680edfe2, type: 2}
-  m_Bones:
-  - {fileID: 5760797773172701123}
-  m_BlendShapeWeights: []
-  m_RootBone: {fileID: 5760797773172701123}
-  m_AABB:
-    m_Center: {x: 3, y: 2.8000002, z: 4.72}
-    m_Extent: {x: 1.75, y: 2.35, z: 1.25}
-  m_DirtyAABB: 0
---- !u!183 &164057395219843265
-Cloth:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1413199473098755626}
-  m_Enabled: 0
-  m_StretchingStiffness: 0.85
-  m_BendingStiffness: 0.07
-  m_UseTethers: 1
-  m_UseGravity: 1
-  m_Damping: 0.17
-  m_ExternalAcceleration: {x: 0, y: 0, z: 0}
-  m_RandomAcceleration: {x: 0, y: 0, z: 0}
-  m_WorldVelocityScale: 0
-  m_WorldAccelerationScale: 0
-  m_Friction: 0.5
-  m_CollisionMassScale: 0
-  m_UseContinuousCollision: 0
-  m_UseVirtualParticles: 0
-  m_SolverFrequency: 120
-  m_SleepThreshold: 0.1
-  m_Coefficients:
-  - maxDistance: 0
-    collisionSphereDistance: 0
-  - maxDistance: 0
-    collisionSphereDistance: 0
-  - maxDistance: 0
-    collisionSphereDistance: 0
-  - maxDistance: 0
-    collisionSphereDistance: 0
-  - maxDistance: 0
-    collisionSphereDistance: 0
-  - maxDistance: 0
-    collisionSphereDistance: 0
-  - maxDistance: 0
-    collisionSphereDistance: 0
-  - maxDistance: 0
-    collisionSphereDistance: 0
-  - maxDistance: 0
-    collisionSphereDistance: 0
-  - maxDistance: 0
-    collisionSphereDistance: 0
-  - maxDistance: 0
-    collisionSphereDistance: 0
-  - maxDistance: 0.19531263
-    collisionSphereDistance: 0
-  - maxDistance: 0.19531263
-    collisionSphereDistance: 0
-  - maxDistance: 0.19531263
-    collisionSphereDistance: 0
-  - maxDistance: 0.19531263
-    collisionSphereDistance: 0
-  - maxDistance: 0.19531263
-    collisionSphereDistance: 0
-  - maxDistance: 0.19531263
-    collisionSphereDistance: 0
-  - maxDistance: 0.19531263
-    collisionSphereDistance: 0
-  - maxDistance: 0.19531263
-    collisionSphereDistance: 0
-  - maxDistance: 0.19531263
-    collisionSphereDistance: 0
-  - maxDistance: 0.19531263
-    collisionSphereDistance: 0
-  - maxDistance: 0.19531263
-    collisionSphereDistance: 0
-  - maxDistance: 0.6250003
-    collisionSphereDistance: 0
-  - maxDistance: 0.6250003
-    collisionSphereDistance: 0
-  - maxDistance: 0.6250003
-    collisionSphereDistance: 0
-  - maxDistance: 0.6250003
-    collisionSphereDistance: 0
-  - maxDistance: 0.6250003
-    collisionSphereDistance: 0
-  - maxDistance: 0.6250003
-    collisionSphereDistance: 0
-  - maxDistance: 0.6250003
-    collisionSphereDistance: 0
-  - maxDistance: 0.6250003
-    collisionSphereDistance: 0
-  - maxDistance: 0.6250003
-    collisionSphereDistance: 0
-  - maxDistance: 0.6250003
-    collisionSphereDistance: 0
-  - maxDistance: 0.6250003
-    collisionSphereDistance: 0
-  - maxDistance: 1.0546873
-    collisionSphereDistance: 0
-  - maxDistance: 1.0546873
-    collisionSphereDistance: 0
-  - maxDistance: 1.0546873
-    collisionSphereDistance: 0
-  - maxDistance: 1.0546873
-    collisionSphereDistance: 0
-  - maxDistance: 1.0546873
-    collisionSphereDistance: 0
-  - maxDistance: 1.0546873
-    collisionSphereDistance: 0
-  - maxDistance: 1.0546873
-    collisionSphereDistance: 0
-  - maxDistance: 1.0546873
-    collisionSphereDistance: 0
-  - maxDistance: 1.0546873
-    collisionSphereDistance: 0
-  - maxDistance: 1.0546873
-    collisionSphereDistance: 0
-  - maxDistance: 1.0546873
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  m_CapsuleColliders: []
-  m_SphereColliders: []
-  m_SelfCollisionDistance: 0
-  m_SelfCollisionStiffness: 0.2
-  m_SelfAndInterCollisionIndices: 
-  m_VirtualParticleWeights:
-  - {x: 0.33333334, y: 0.33333334, z: 0.33333334}
-  - {x: 0.6666667, y: 0.16666667, z: 0.16666667}
-  - {x: 0.5, y: 0.5, z: 0}
-  m_VirtualParticleIndices: 
---- !u!114 &8825038909161980217
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1413199473098755626}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 41b45a2eef8a444a8c7f7ab82e3f0c97, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!1 &1570580030000912041
+--- !u!1 &1426297176448558259
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -520,7 +43,7 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 8657615551416076850}
+  - component: {fileID: 2541932313816819323}
   m_Layer: 0
   m_Name: Cloth support anchor
   m_TagString: Untagged
@@ -528,20 +51,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &8657615551416076850
+--- !u!4 &2541932313816819323
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1570580030000912041}
+  m_GameObject: {fileID: 1426297176448558259}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 3738269900842486965}
+  m_Father: {fileID: 4653285674753447057}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2468766709160451722
 GameObject:
@@ -576,7 +99,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 7077803673810891206}
+  - {fileID: 6655343349310958858}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &2047420384636837172
@@ -586,7 +109,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2468766709160451722}
-  m_Mesh: {fileID: 4300000, guid: 47ee7c9dab46c884e8a723de1e103c15, type: 2}
+  m_Mesh: {fileID: 4300000, guid: cf7f3759e16eb2848974e9a793272a05, type: 2}
 --- !u!23 &6414154071679843375
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -679,12 +202,12 @@ LODGroup:
     fadeTransitionWidth: 0
     renderers:
     - renderer: {fileID: 6414154071679843375}
-    - renderer: {fileID: 3074126253995304801}
-    - renderer: {fileID: 1625228570809659259}
-    - renderer: {fileID: 7245824837004015273}
-    - renderer: {fileID: 1106466353681839043}
+    - renderer: {fileID: 4875291348119994443}
+    - renderer: {fileID: 1112776677084243290}
+    - renderer: {fileID: 3635440641767124499}
+    - renderer: {fileID: 1559625103145582131}
   m_Enabled: 1
---- !u!1 &2896545166822728503
+--- !u!1 &3457566891072026126
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -692,511 +215,30 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 3738269900842486965}
-  - component: {fileID: 1625228570809659259}
-  - component: {fileID: 158563548962657698}
-  - component: {fileID: 5984179905137850822}
+  - component: {fileID: 2060210020695476509}
   m_Layer: 0
-  m_Name: Hanging banner 1
+  m_Name: Cloth support anchor
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &3738269900842486965
+--- !u!4 &2060210020695476509
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2896545166822728503}
+  m_GameObject: {fileID: 3457566891072026126}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 8657615551416076850}
-  m_Father: {fileID: 7077803673810891206}
+  m_Children: []
+  m_Father: {fileID: 8763189691827493949}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!137 &1625228570809659259
-SkinnedMeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2896545166822728503}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 3
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: e7f5c3a1691466a4eaedccf00d8e6be0, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  serializedVersion: 2
-  m_Quality: 0
-  m_UpdateWhenOffscreen: 0
-  m_SkinnedMotionVectors: 1
-  m_Mesh: {fileID: 4300000, guid: 59a9f0068b940ad4cb361544f189c9a2, type: 2}
-  m_Bones:
-  - {fileID: 8657615551416076850}
-  m_BlendShapeWeights: []
-  m_RootBone: {fileID: 8657615551416076850}
-  m_AABB:
-    m_Center: {x: -3, y: 2.8000002, z: 4.72}
-    m_Extent: {x: 1.75, y: 2.35, z: 1.25}
-  m_DirtyAABB: 0
---- !u!183 &158563548962657698
-Cloth:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2896545166822728503}
-  m_Enabled: 0
-  m_StretchingStiffness: 0.85
-  m_BendingStiffness: 0.07
-  m_UseTethers: 1
-  m_UseGravity: 1
-  m_Damping: 0.17
-  m_ExternalAcceleration: {x: 0, y: 0, z: 0}
-  m_RandomAcceleration: {x: 0, y: 0, z: 0}
-  m_WorldVelocityScale: 0
-  m_WorldAccelerationScale: 0
-  m_Friction: 0.5
-  m_CollisionMassScale: 0
-  m_UseContinuousCollision: 0
-  m_UseVirtualParticles: 0
-  m_SolverFrequency: 120
-  m_SleepThreshold: 0.1
-  m_Coefficients:
-  - maxDistance: 0
-    collisionSphereDistance: 0
-  - maxDistance: 0
-    collisionSphereDistance: 0
-  - maxDistance: 0
-    collisionSphereDistance: 0
-  - maxDistance: 0
-    collisionSphereDistance: 0
-  - maxDistance: 0
-    collisionSphereDistance: 0
-  - maxDistance: 0
-    collisionSphereDistance: 0
-  - maxDistance: 0
-    collisionSphereDistance: 0
-  - maxDistance: 0
-    collisionSphereDistance: 0
-  - maxDistance: 0
-    collisionSphereDistance: 0
-  - maxDistance: 0
-    collisionSphereDistance: 0
-  - maxDistance: 0
-    collisionSphereDistance: 0
-  - maxDistance: 0.19531263
-    collisionSphereDistance: 0
-  - maxDistance: 0.19531263
-    collisionSphereDistance: 0
-  - maxDistance: 0.19531263
-    collisionSphereDistance: 0
-  - maxDistance: 0.19531263
-    collisionSphereDistance: 0
-  - maxDistance: 0.19531263
-    collisionSphereDistance: 0
-  - maxDistance: 0.19531263
-    collisionSphereDistance: 0
-  - maxDistance: 0.19531263
-    collisionSphereDistance: 0
-  - maxDistance: 0.19531263
-    collisionSphereDistance: 0
-  - maxDistance: 0.19531263
-    collisionSphereDistance: 0
-  - maxDistance: 0.19531263
-    collisionSphereDistance: 0
-  - maxDistance: 0.19531263
-    collisionSphereDistance: 0
-  - maxDistance: 0.6250003
-    collisionSphereDistance: 0
-  - maxDistance: 0.6250003
-    collisionSphereDistance: 0
-  - maxDistance: 0.6250003
-    collisionSphereDistance: 0
-  - maxDistance: 0.6250003
-    collisionSphereDistance: 0
-  - maxDistance: 0.6250003
-    collisionSphereDistance: 0
-  - maxDistance: 0.6250003
-    collisionSphereDistance: 0
-  - maxDistance: 0.6250003
-    collisionSphereDistance: 0
-  - maxDistance: 0.6250003
-    collisionSphereDistance: 0
-  - maxDistance: 0.6250003
-    collisionSphereDistance: 0
-  - maxDistance: 0.6250003
-    collisionSphereDistance: 0
-  - maxDistance: 0.6250003
-    collisionSphereDistance: 0
-  - maxDistance: 1.0546873
-    collisionSphereDistance: 0
-  - maxDistance: 1.0546873
-    collisionSphereDistance: 0
-  - maxDistance: 1.0546873
-    collisionSphereDistance: 0
-  - maxDistance: 1.0546873
-    collisionSphereDistance: 0
-  - maxDistance: 1.0546873
-    collisionSphereDistance: 0
-  - maxDistance: 1.0546873
-    collisionSphereDistance: 0
-  - maxDistance: 1.0546873
-    collisionSphereDistance: 0
-  - maxDistance: 1.0546873
-    collisionSphereDistance: 0
-  - maxDistance: 1.0546873
-    collisionSphereDistance: 0
-  - maxDistance: 1.0546873
-    collisionSphereDistance: 0
-  - maxDistance: 1.0546873
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  - maxDistance: 1.25
-    collisionSphereDistance: 0
-  m_CapsuleColliders: []
-  m_SphereColliders: []
-  m_SelfCollisionDistance: 0
-  m_SelfCollisionStiffness: 0.2
-  m_SelfAndInterCollisionIndices: 
-  m_VirtualParticleWeights:
-  - {x: 0.33333334, y: 0.33333334, z: 0.33333334}
-  - {x: 0.6666667, y: 0.16666667, z: 0.16666667}
-  - {x: 0.5, y: 0.5, z: 0}
-  m_VirtualParticleIndices: 
---- !u!114 &5984179905137850822
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2896545166822728503}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 41b45a2eef8a444a8c7f7ab82e3f0c97, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!1 &4354145199905475980
+--- !u!1 &5175206455027935969
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1204,10 +246,10 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 2936582273394037552}
-  - component: {fileID: 1106466353681839043}
-  - component: {fileID: 7025119355755177497}
-  - component: {fileID: 11928590020933008}
+  - component: {fileID: 4653285674753447057}
+  - component: {fileID: 1559625103145582131}
+  - component: {fileID: 4710327586307278365}
+  - component: {fileID: 1130902330970494414}
   m_Layer: 0
   m_Name: Hanging banner 3
   m_TagString: Untagged
@@ -1215,29 +257,29 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &2936582273394037552
+--- !u!4 &4653285674753447057
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4354145199905475980}
+  m_GameObject: {fileID: 5175206455027935969}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 4635189417245941592}
-  m_Father: {fileID: 7077803673810891206}
+  - {fileID: 2541932313816819323}
+  m_Father: {fileID: 6655343349310958858}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!137 &1106466353681839043
+--- !u!137 &1559625103145582131
 SkinnedMeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4354145199905475980}
+  m_GameObject: {fileID: 5175206455027935969}
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
@@ -1281,20 +323,20 @@ SkinnedMeshRenderer:
   m_SkinnedMotionVectors: 1
   m_Mesh: {fileID: 4300000, guid: 73ade9bad5750264e8929fdd0963d628, type: 2}
   m_Bones:
-  - {fileID: 4635189417245941592}
+  - {fileID: 2541932313816819323}
   m_BlendShapeWeights: []
-  m_RootBone: {fileID: 4635189417245941592}
+  m_RootBone: {fileID: 2541932313816819323}
   m_AABB:
     m_Center: {x: 9, y: 2.8000002, z: 4.72}
     m_Extent: {x: 1.75, y: 2.35, z: 1.25}
   m_DirtyAABB: 0
---- !u!183 &7025119355755177497
+--- !u!183 &4710327586307278365
 Cloth:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4354145199905475980}
+  m_GameObject: {fileID: 5175206455027935969}
   m_Enabled: 0
   m_StretchingStiffness: 0.85
   m_BendingStiffness: 0.07
@@ -1696,19 +738,19 @@ Cloth:
   - {x: 0.6666667, y: 0.16666667, z: 0.16666667}
   - {x: 0.5, y: 0.5, z: 0}
   m_VirtualParticleIndices: 
---- !u!114 &11928590020933008
+--- !u!114 &1130902330970494414
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4354145199905475980}
+  m_GameObject: {fileID: 5175206455027935969}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 41b45a2eef8a444a8c7f7ab82e3f0c97, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!1 &5269558629384023682
+--- !u!1 &6646925537022827904
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1716,30 +758,511 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 5760797773172701123}
+  - component: {fileID: 4338768891193432107}
+  - component: {fileID: 3635440641767124499}
+  - component: {fileID: 1841936499759764646}
+  - component: {fileID: 6966330750704952920}
   m_Layer: 0
-  m_Name: Cloth support anchor
+  m_Name: Hanging banner 2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &5760797773172701123
+--- !u!4 &4338768891193432107
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5269558629384023682}
+  m_GameObject: {fileID: 6646925537022827904}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 2776400204154246078}
+  m_Children:
+  - {fileID: 4247366453113899177}
+  m_Father: {fileID: 6655343349310958858}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &5926756381398334329
+--- !u!137 &3635440641767124499
+SkinnedMeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6646925537022827904}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 3
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: e7f5c3a1691466a4eaedccf00d8e6be0, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  serializedVersion: 2
+  m_Quality: 0
+  m_UpdateWhenOffscreen: 0
+  m_SkinnedMotionVectors: 1
+  m_Mesh: {fileID: 4300000, guid: 49ab228a19f34a842883b77d680edfe2, type: 2}
+  m_Bones:
+  - {fileID: 4247366453113899177}
+  m_BlendShapeWeights: []
+  m_RootBone: {fileID: 4247366453113899177}
+  m_AABB:
+    m_Center: {x: 3, y: 2.8000002, z: 4.72}
+    m_Extent: {x: 1.75, y: 2.35, z: 1.25}
+  m_DirtyAABB: 0
+--- !u!183 &1841936499759764646
+Cloth:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6646925537022827904}
+  m_Enabled: 0
+  m_StretchingStiffness: 0.85
+  m_BendingStiffness: 0.07
+  m_UseTethers: 1
+  m_UseGravity: 1
+  m_Damping: 0.17
+  m_ExternalAcceleration: {x: 0, y: 0, z: 0}
+  m_RandomAcceleration: {x: 0, y: 0, z: 0}
+  m_WorldVelocityScale: 0
+  m_WorldAccelerationScale: 0
+  m_Friction: 0.5
+  m_CollisionMassScale: 0
+  m_UseContinuousCollision: 0
+  m_UseVirtualParticles: 0
+  m_SolverFrequency: 120
+  m_SleepThreshold: 0.1
+  m_Coefficients:
+  - maxDistance: 0
+    collisionSphereDistance: 0
+  - maxDistance: 0
+    collisionSphereDistance: 0
+  - maxDistance: 0
+    collisionSphereDistance: 0
+  - maxDistance: 0
+    collisionSphereDistance: 0
+  - maxDistance: 0
+    collisionSphereDistance: 0
+  - maxDistance: 0
+    collisionSphereDistance: 0
+  - maxDistance: 0
+    collisionSphereDistance: 0
+  - maxDistance: 0
+    collisionSphereDistance: 0
+  - maxDistance: 0
+    collisionSphereDistance: 0
+  - maxDistance: 0
+    collisionSphereDistance: 0
+  - maxDistance: 0
+    collisionSphereDistance: 0
+  - maxDistance: 0.19531263
+    collisionSphereDistance: 0
+  - maxDistance: 0.19531263
+    collisionSphereDistance: 0
+  - maxDistance: 0.19531263
+    collisionSphereDistance: 0
+  - maxDistance: 0.19531263
+    collisionSphereDistance: 0
+  - maxDistance: 0.19531263
+    collisionSphereDistance: 0
+  - maxDistance: 0.19531263
+    collisionSphereDistance: 0
+  - maxDistance: 0.19531263
+    collisionSphereDistance: 0
+  - maxDistance: 0.19531263
+    collisionSphereDistance: 0
+  - maxDistance: 0.19531263
+    collisionSphereDistance: 0
+  - maxDistance: 0.19531263
+    collisionSphereDistance: 0
+  - maxDistance: 0.19531263
+    collisionSphereDistance: 0
+  - maxDistance: 0.6250003
+    collisionSphereDistance: 0
+  - maxDistance: 0.6250003
+    collisionSphereDistance: 0
+  - maxDistance: 0.6250003
+    collisionSphereDistance: 0
+  - maxDistance: 0.6250003
+    collisionSphereDistance: 0
+  - maxDistance: 0.6250003
+    collisionSphereDistance: 0
+  - maxDistance: 0.6250003
+    collisionSphereDistance: 0
+  - maxDistance: 0.6250003
+    collisionSphereDistance: 0
+  - maxDistance: 0.6250003
+    collisionSphereDistance: 0
+  - maxDistance: 0.6250003
+    collisionSphereDistance: 0
+  - maxDistance: 0.6250003
+    collisionSphereDistance: 0
+  - maxDistance: 0.6250003
+    collisionSphereDistance: 0
+  - maxDistance: 1.0546873
+    collisionSphereDistance: 0
+  - maxDistance: 1.0546873
+    collisionSphereDistance: 0
+  - maxDistance: 1.0546873
+    collisionSphereDistance: 0
+  - maxDistance: 1.0546873
+    collisionSphereDistance: 0
+  - maxDistance: 1.0546873
+    collisionSphereDistance: 0
+  - maxDistance: 1.0546873
+    collisionSphereDistance: 0
+  - maxDistance: 1.0546873
+    collisionSphereDistance: 0
+  - maxDistance: 1.0546873
+    collisionSphereDistance: 0
+  - maxDistance: 1.0546873
+    collisionSphereDistance: 0
+  - maxDistance: 1.0546873
+    collisionSphereDistance: 0
+  - maxDistance: 1.0546873
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  m_CapsuleColliders: []
+  m_SphereColliders: []
+  m_SelfCollisionDistance: 0
+  m_SelfCollisionStiffness: 0.2
+  m_SelfAndInterCollisionIndices: 
+  m_VirtualParticleWeights:
+  - {x: 0.33333334, y: 0.33333334, z: 0.33333334}
+  - {x: 0.6666667, y: 0.16666667, z: 0.16666667}
+  - {x: 0.5, y: 0.5, z: 0}
+  m_VirtualParticleIndices: 
+--- !u!114 &6966330750704952920
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6646925537022827904}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 41b45a2eef8a444a8c7f7ab82e3f0c97, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!1 &6816840452402853655
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1747,72 +1270,10 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1204277985393013392}
-  m_Layer: 0
-  m_Name: Cloth support anchor
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1204277985393013392
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5926756381398334329}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 2458745948318859309}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &6545542848906606375
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 4635189417245941592}
-  m_Layer: 0
-  m_Name: Cloth support anchor
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &4635189417245941592
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6545542848906606375}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 2936582273394037552}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &6758110018736273153
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2458745948318859309}
-  - component: {fileID: 3074126253995304801}
-  - component: {fileID: 4544140797913662301}
-  - component: {fileID: 3793562896472011776}
+  - component: {fileID: 1091224560587258471}
+  - component: {fileID: 4875291348119994443}
+  - component: {fileID: 4377621390715602315}
+  - component: {fileID: 1545651417154085691}
   m_Layer: 0
   m_Name: Hanging banner 0
   m_TagString: Untagged
@@ -1820,29 +1281,29 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &2458745948318859309
+--- !u!4 &1091224560587258471
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6758110018736273153}
+  m_GameObject: {fileID: 6816840452402853655}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1204277985393013392}
-  m_Father: {fileID: 7077803673810891206}
+  - {fileID: 8831544493140034365}
+  m_Father: {fileID: 6655343349310958858}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!137 &3074126253995304801
+--- !u!137 &4875291348119994443
 SkinnedMeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6758110018736273153}
+  m_GameObject: {fileID: 6816840452402853655}
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
@@ -1886,20 +1347,20 @@ SkinnedMeshRenderer:
   m_SkinnedMotionVectors: 1
   m_Mesh: {fileID: 4300000, guid: 1b003ae789c112542bc1171c8e9c3a5f, type: 2}
   m_Bones:
-  - {fileID: 1204277985393013392}
+  - {fileID: 8831544493140034365}
   m_BlendShapeWeights: []
-  m_RootBone: {fileID: 1204277985393013392}
+  m_RootBone: {fileID: 8831544493140034365}
   m_AABB:
     m_Center: {x: -9, y: 2.8000002, z: 4.72}
     m_Extent: {x: 1.75, y: 2.35, z: 1.25}
   m_DirtyAABB: 0
---- !u!183 &4544140797913662301
+--- !u!183 &4377621390715602315
 Cloth:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6758110018736273153}
+  m_GameObject: {fileID: 6816840452402853655}
   m_Enabled: 0
   m_StretchingStiffness: 0.85
   m_BendingStiffness: 0.07
@@ -2301,19 +1762,19 @@ Cloth:
   - {x: 0.6666667, y: 0.16666667, z: 0.16666667}
   - {x: 0.5, y: 0.5, z: 0}
   m_VirtualParticleIndices: 
---- !u!114 &3793562896472011776
+--- !u!114 &1545651417154085691
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6758110018736273153}
+  m_GameObject: {fileID: 6816840452402853655}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 41b45a2eef8a444a8c7f7ab82e3f0c97, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!1 &7576876300330488371
+--- !u!1 &7376941331819568998
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2321,30 +1782,569 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 7077803673810891206}
+  - component: {fileID: 8763189691827493949}
+  - component: {fileID: 1112776677084243290}
+  - component: {fileID: 7397911045826486266}
+  - component: {fileID: 8798884416423577646}
   m_Layer: 0
-  m_Name: City fabric (generated)
+  m_Name: Hanging banner 1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &7077803673810891206
+--- !u!4 &8763189691827493949
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7576876300330488371}
+  m_GameObject: {fileID: 7376941331819568998}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 2458745948318859309}
-  - {fileID: 3738269900842486965}
-  - {fileID: 2776400204154246078}
-  - {fileID: 2936582273394037552}
-  m_Father: {fileID: 1889250951908166139}
+  - {fileID: 2060210020695476509}
+  m_Father: {fileID: 6655343349310958858}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!137 &1112776677084243290
+SkinnedMeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7376941331819568998}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 3
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: e7f5c3a1691466a4eaedccf00d8e6be0, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  serializedVersion: 2
+  m_Quality: 0
+  m_UpdateWhenOffscreen: 0
+  m_SkinnedMotionVectors: 1
+  m_Mesh: {fileID: 4300000, guid: 59a9f0068b940ad4cb361544f189c9a2, type: 2}
+  m_Bones:
+  - {fileID: 2060210020695476509}
+  m_BlendShapeWeights: []
+  m_RootBone: {fileID: 2060210020695476509}
+  m_AABB:
+    m_Center: {x: -3, y: 2.8000002, z: 4.72}
+    m_Extent: {x: 1.75, y: 2.35, z: 1.25}
+  m_DirtyAABB: 0
+--- !u!183 &7397911045826486266
+Cloth:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7376941331819568998}
+  m_Enabled: 0
+  m_StretchingStiffness: 0.85
+  m_BendingStiffness: 0.07
+  m_UseTethers: 1
+  m_UseGravity: 1
+  m_Damping: 0.17
+  m_ExternalAcceleration: {x: 0, y: 0, z: 0}
+  m_RandomAcceleration: {x: 0, y: 0, z: 0}
+  m_WorldVelocityScale: 0
+  m_WorldAccelerationScale: 0
+  m_Friction: 0.5
+  m_CollisionMassScale: 0
+  m_UseContinuousCollision: 0
+  m_UseVirtualParticles: 0
+  m_SolverFrequency: 120
+  m_SleepThreshold: 0.1
+  m_Coefficients:
+  - maxDistance: 0
+    collisionSphereDistance: 0
+  - maxDistance: 0
+    collisionSphereDistance: 0
+  - maxDistance: 0
+    collisionSphereDistance: 0
+  - maxDistance: 0
+    collisionSphereDistance: 0
+  - maxDistance: 0
+    collisionSphereDistance: 0
+  - maxDistance: 0
+    collisionSphereDistance: 0
+  - maxDistance: 0
+    collisionSphereDistance: 0
+  - maxDistance: 0
+    collisionSphereDistance: 0
+  - maxDistance: 0
+    collisionSphereDistance: 0
+  - maxDistance: 0
+    collisionSphereDistance: 0
+  - maxDistance: 0
+    collisionSphereDistance: 0
+  - maxDistance: 0.19531263
+    collisionSphereDistance: 0
+  - maxDistance: 0.19531263
+    collisionSphereDistance: 0
+  - maxDistance: 0.19531263
+    collisionSphereDistance: 0
+  - maxDistance: 0.19531263
+    collisionSphereDistance: 0
+  - maxDistance: 0.19531263
+    collisionSphereDistance: 0
+  - maxDistance: 0.19531263
+    collisionSphereDistance: 0
+  - maxDistance: 0.19531263
+    collisionSphereDistance: 0
+  - maxDistance: 0.19531263
+    collisionSphereDistance: 0
+  - maxDistance: 0.19531263
+    collisionSphereDistance: 0
+  - maxDistance: 0.19531263
+    collisionSphereDistance: 0
+  - maxDistance: 0.19531263
+    collisionSphereDistance: 0
+  - maxDistance: 0.6250003
+    collisionSphereDistance: 0
+  - maxDistance: 0.6250003
+    collisionSphereDistance: 0
+  - maxDistance: 0.6250003
+    collisionSphereDistance: 0
+  - maxDistance: 0.6250003
+    collisionSphereDistance: 0
+  - maxDistance: 0.6250003
+    collisionSphereDistance: 0
+  - maxDistance: 0.6250003
+    collisionSphereDistance: 0
+  - maxDistance: 0.6250003
+    collisionSphereDistance: 0
+  - maxDistance: 0.6250003
+    collisionSphereDistance: 0
+  - maxDistance: 0.6250003
+    collisionSphereDistance: 0
+  - maxDistance: 0.6250003
+    collisionSphereDistance: 0
+  - maxDistance: 0.6250003
+    collisionSphereDistance: 0
+  - maxDistance: 1.0546873
+    collisionSphereDistance: 0
+  - maxDistance: 1.0546873
+    collisionSphereDistance: 0
+  - maxDistance: 1.0546873
+    collisionSphereDistance: 0
+  - maxDistance: 1.0546873
+    collisionSphereDistance: 0
+  - maxDistance: 1.0546873
+    collisionSphereDistance: 0
+  - maxDistance: 1.0546873
+    collisionSphereDistance: 0
+  - maxDistance: 1.0546873
+    collisionSphereDistance: 0
+  - maxDistance: 1.0546873
+    collisionSphereDistance: 0
+  - maxDistance: 1.0546873
+    collisionSphereDistance: 0
+  - maxDistance: 1.0546873
+    collisionSphereDistance: 0
+  - maxDistance: 1.0546873
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  - maxDistance: 1.25
+    collisionSphereDistance: 0
+  m_CapsuleColliders: []
+  m_SphereColliders: []
+  m_SelfCollisionDistance: 0
+  m_SelfCollisionStiffness: 0.2
+  m_SelfAndInterCollisionIndices: 
+  m_VirtualParticleWeights:
+  - {x: 0.33333334, y: 0.33333334, z: 0.33333334}
+  - {x: 0.6666667, y: 0.16666667, z: 0.16666667}
+  - {x: 0.5, y: 0.5, z: 0}
+  m_VirtualParticleIndices: 
+--- !u!114 &8798884416423577646
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7376941331819568998}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 41b45a2eef8a444a8c7f7ab82e3f0c97, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!1 &7892573548827242740
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8831544493140034365}
+  m_Layer: 0
+  m_Name: Cloth support anchor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8831544493140034365
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7892573548827242740}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1091224560587258471}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &8085509373462327723
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4247366453113899177}
+  m_Layer: 0
+  m_Name: Cloth support anchor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4247366453113899177
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8085509373462327723}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4338768891193432107}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}

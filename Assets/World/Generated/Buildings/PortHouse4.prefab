@@ -1,37 +1,5 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &3229931118854230
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2882507860310318647}
-  m_Layer: 0
-  m_Name: City fabric (generated)
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &2882507860310318647
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3229931118854230}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 1876319227293733877}
-  m_Father: {fileID: 6402335391213105882}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &795507189427506892
 GameObject:
   m_ObjectHideFlags: 0
@@ -66,8 +34,8 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 2882507860310318647}
   - {fileID: 6841246422499941504}
+  - {fileID: 8870178746840897930}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &6689869821138418320
@@ -77,7 +45,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 795507189427506892}
-  m_Mesh: {fileID: 4300000, guid: f1d307e88c31d6648ab7eb9d0c426feb, type: 2}
+  m_Mesh: {fileID: 4300000, guid: f649033cd529d7045aa43b5102f37f81, type: 2}
 --- !u!23 &9156772990320456799
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -150,7 +118,7 @@ MeshCollider:
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: f1d307e88c31d6648ab7eb9d0c426feb, type: 2}
+  m_Mesh: {fileID: 4300000, guid: 95aa0d2662086334ebeb0ac857647e31, type: 2}
 --- !u!205 &3951072574404796123
 LODGroup:
   m_ObjectHideFlags: 0
@@ -159,7 +127,7 @@ LODGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 795507189427506892}
   serializedVersion: 2
-  m_LocalReferencePoint: {x: 0, y: 1.0500002, z: 0.5}
+  m_LocalReferencePoint: {x: 0, y: 1.0500002, z: 0.90838194}
   m_Size: 10.1
   m_FadeMode: 0
   m_AnimateCrossFading: 0
@@ -170,6 +138,7 @@ LODGroup:
     renderers:
     - renderer: {fileID: 9156772990320456799}
     - renderer: {fileID: 7482909424670020446}
+    - renderer: {fileID: 5155866155540693489}
   m_Enabled: 1
 --- !u!114 &4673420032565474146
 MonoBehaviour:
@@ -305,7 +274,7 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: 4300000, guid: 0cb57bca01a33344591a859e90c4d570, type: 2}
---- !u!1 &3390434842811982977
+--- !u!1 &3026495056551897637
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -313,10 +282,42 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1876319227293733877}
-  - component: {fileID: 2462317804376907351}
-  - component: {fileID: 932880487188094988}
-  - component: {fileID: 3831461524888819424}
+  - component: {fileID: 8870178746840897930}
+  m_Layer: 0
+  m_Name: City fabric (generated)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8870178746840897930
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3026495056551897637}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 7079412805999645236}
+  m_Father: {fileID: 6402335391213105882}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &6605209738205471568
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7079412805999645236}
+  - component: {fileID: 5155866155540693489}
+  - component: {fileID: 959776822836643843}
+  - component: {fileID: 4716121630998179764}
   m_Layer: 0
   m_Name: Tattered awning 0
   m_TagString: Untagged
@@ -324,29 +325,29 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &1876319227293733877
+--- !u!4 &7079412805999645236
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3390434842811982977}
+  m_GameObject: {fileID: 6605209738205471568}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1241246931263220560}
-  m_Father: {fileID: 2882507860310318647}
+  - {fileID: 8451618661596757110}
+  m_Father: {fileID: 8870178746840897930}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!137 &2462317804376907351
+--- !u!137 &5155866155540693489
 SkinnedMeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3390434842811982977}
+  m_GameObject: {fileID: 6605209738205471568}
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
@@ -390,20 +391,20 @@ SkinnedMeshRenderer:
   m_SkinnedMotionVectors: 1
   m_Mesh: {fileID: 4300000, guid: ff10addc08176ff45a81c15f2f31cce6, type: 2}
   m_Bones:
-  - {fileID: 1241246931263220560}
+  - {fileID: 8451618661596757110}
   m_BlendShapeWeights: []
-  m_RootBone: {fileID: 1241246931263220560}
+  m_RootBone: {fileID: 8451618661596757110}
   m_AABB:
     m_Center: {x: -1.5, y: 2.6528332, z: 4.283382}
     m_Extent: {x: 2.35, y: 1.1371667, z: 1.5333819}
   m_DirtyAABB: 0
---- !u!183 &932880487188094988
+--- !u!183 &959776822836643843
 Cloth:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3390434842811982977}
+  m_GameObject: {fileID: 6605209738205471568}
   m_Enabled: 0
   m_StretchingStiffness: 0.85
   m_BendingStiffness: 0.13
@@ -1075,19 +1076,19 @@ Cloth:
   - {x: 0.6666667, y: 0.16666667, z: 0.16666667}
   - {x: 0.5, y: 0.5, z: 0}
   m_VirtualParticleIndices: 
---- !u!114 &3831461524888819424
+--- !u!114 &4716121630998179764
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3390434842811982977}
+  m_GameObject: {fileID: 6605209738205471568}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 41b45a2eef8a444a8c7f7ab82e3f0c97, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!1 &7453831970019079501
+--- !u!1 &7350765510564082266
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1095,7 +1096,7 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1241246931263220560}
+  - component: {fileID: 8451618661596757110}
   m_Layer: 0
   m_Name: Cloth support anchor
   m_TagString: Untagged
@@ -1103,18 +1104,18 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &1241246931263220560
+--- !u!4 &8451618661596757110
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7453831970019079501}
+  m_GameObject: {fileID: 7350765510564082266}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1876319227293733877}
+  m_Father: {fileID: 7079412805999645236}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}

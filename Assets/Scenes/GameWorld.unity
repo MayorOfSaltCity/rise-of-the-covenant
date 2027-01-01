@@ -178655,7 +178655,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   radius: 70
-  maxActive: 30
   buildsPerTick: 2
   animationLibrary: {fileID: 0}
 --- !u!4 &1704329586

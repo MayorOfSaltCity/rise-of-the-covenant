@@ -11,7 +11,8 @@ Material:
   m_Shader: {fileID: 4800000, guid: 8aaf78019ab52051a9b908dc168b386a, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _NORMALMAP
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 1
@@ -59,13 +60,12 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _SurfaceMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _MicroStrength: 0.65
-    - _ReliefDepth: 0
-    - _WallTimber: 1
-    - _WallPlaster: 0
-    - _WallMasonry: 0
     - _BumpScale: 1
     - _Cutoff: 0.5
     - _DetailNormalMapScale: 1
@@ -75,15 +75,22 @@ Material:
     - _GlossyReflections: 1
     - _Grime: 0.9
     - _Metallic: 0
+    - _MicroStrength: 0.65
     - _Mode: 0
     - _Moss: 0.08
     - _OcclusionStrength: 1
     - _Parallax: 0.02
+    - _ReliefDepth: 0
+    - _Roughness: 0.96
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
     - _SrcBlend: 1
     - _UVSec: 0
+    - _UseSurfaceMask: 0
     - _Vines: 0
+    - _WallMasonry: 0
+    - _WallPlaster: 0
+    - _WallTimber: 1
     - _ZWrite: 1
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
