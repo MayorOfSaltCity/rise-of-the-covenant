@@ -141,6 +141,22 @@ public sealed partial class SettlementIndustry
         return actual??PopulationWorkplaces.Find(site,site.position,"marketstall","market stall","market");
     }
 
+    public bool TryTaproomPoint(string id,out Vector3 point)
+    {
+        point=default;
+        var sheet=roster.SheetOf(id);
+        if(sheet==null||string.IsNullOrEmpty(sheet.Settlement)||!taprooms.TryGetValue(sheet.Settlement,out var anchor))return false;
+        var interior=BuildingInterior.On(anchor);
+        return interior!=null&&interior.TryPoint(BuildingInterior.Activity.Customer,id,out point);
+    }
+
+    bool AtTaproom(string id,Transform anchor)
+    {
+        if(TryTaproomPoint(id,out var customer))
+            return Vector3.Distance(bodies[id].transform.position,customer)<=1.6f;
+        return HorizontalDistance(bodies[id].transform.position,Approach(anchor,bodies[id].transform.position))<=5;
+    }
+
     void ServeMead()
     {
         // Optional social consumption, never a substitute for water or food survival supplies.
@@ -153,7 +169,7 @@ public sealed partial class SettlementIndustry
                 .FirstOrDefault(s=>survival.TryGetValue(s.StableId,out var a)&&a.Gold>=2&&a.LastMeadDay<hour/24&&
                     Condition(s.StableId)?.Conscious==true&&Condition(s.StableId).Hunger<60&&Condition(s.StableId).Thirst<60&&
                     (will.Get(s.StableId)?.Action==FreeWillController.Intent.Duty||will.Get(s.StableId)?.Action==FreeWillController.Intent.Socialise)&&
-                    HorizontalDistance(bodies[s.StableId].transform.position,Approach(pair.Value,bodies[s.StableId].transform.position))<=5);
+                    AtTaproom(s.StableId,pair.Value));
             if(resident==null||town.MarketGold>long.MaxValue-2||!town.Store.Take(Good.Mead,1))continue;
             var account=survival[resident.StableId];account.Gold-=2;town.MarketGold+=2;
             account.LastMeadDay=hour/24;town.MeadServed++;
