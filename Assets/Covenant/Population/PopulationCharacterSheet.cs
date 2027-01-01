@@ -9,7 +9,8 @@ public sealed class PopulationCharacterSheet
     public string CanonId { get; }
     public string Name { get; }
     public string Biography { get; }
-    public string Settlement { get; }
+    public string AuthoredSettlement { get; }
+    public string Settlement { get; internal set; }
     public string HomeLandmark { get; }
     public string InitialWorkLandmark { get; }
     public int InitialWorkStationIndex { get; }
@@ -23,7 +24,7 @@ public sealed class PopulationCharacterSheet
         PopulationOccupation initial, PopulationOccupation localTrade, string initialWorkLandmark=null, int initialWorkStationIndex=-1)
     {
         if (string.IsNullOrWhiteSpace(stableId)) throw new ArgumentException("Missing stable character ID");
-        StableId=stableId; CanonId=canonId; Name=name; Biography=biography; Settlement=settlement;
+        StableId=stableId; CanonId=canonId; Name=name; Biography=biography; AuthoredSettlement=settlement; Settlement=settlement;
         HomeLandmark=landmark; Female=female; StoryProtected=storyProtected;
         InitialOccupation=initial; LocalTrade=localTrade; InitialWorkLandmark=initialWorkLandmark??landmark;InitialWorkStationIndex=initialWorkStationIndex;
     }

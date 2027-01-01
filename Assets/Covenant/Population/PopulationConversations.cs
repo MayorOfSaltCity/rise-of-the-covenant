@@ -186,7 +186,7 @@ public sealed class PopulationConversations : MonoBehaviour
                 var request=new DialogueRequest(speaker.Id,listener.Id,speaker.Occupation,
                     new EnvironmentContext(speaker.HomeSettlement,"","","","Socialise"),speaker.Personality,speaker.Emotion,
                     host.World.RelationshipsOf(speaker.Id),Intent.SmallTalk,input,Array.Empty<QuestContext>(),new[]{listener.Id,speaker.HomeSettlement})
-                    {SpeakerName=speaker.DisplayName,SpeakerBiography=speaker.Biography,ConversationInitiator=x.Id};
+                    {SpeakerName=speaker.DisplayName,SpeakerBiography=speaker.Biography,ConversationInitiator=x.Id,SurvivalContext=world.Industry?.DescribeSurvival(current.StableId)};
                 var response=await engine.SpeakAsync(request,session,ambient.Token);
                 if(ambient.IsCancellationRequested||!Reach(a,b)||!Available(current)||!Social(current))break;
                 if(response.Silence){world.Conversations.Refused(speaker.Id,listener.Id,Now);break;}

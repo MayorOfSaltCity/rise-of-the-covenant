@@ -54,10 +54,11 @@ public sealed class IrenInteraction : MonoBehaviour
             foreach(Good good in Enum.GetValues(typeof(Good)))if(good!=Good.Count)
             {
                 var item=ScriptableObject.CreateInstance<ItemDefinition>();item.Id="industry."+good;item.DisplayName=good.ToString();
-                item.MaxStack=20;item.Weight=1;item.BaseValue=5;item.Kind=ItemKind.Material;definitions.Add(item);
+                item.MaxStack=20;item.Weight=1;item.BaseValue=5;item.Kind=ItemKind.Material;if(good==Good.Food||good==Good.Fish||good==Good.Water){item.Kind=ItemKind.Consumable;item.Food=good==Good.Water?0:40;item.Water=good==Good.Water?60:0;}definitions.Add(item);
             }
             catalogue.Configure(definitions.ToArray());owner.ConfigureRuntime("CH001",catalogue);owner.Inventory.Credit(25);
         }
+        var consumable=GetComponent<InventoryConsumable>();if(consumable==null)consumable=gameObject.AddComponent<InventoryConsumable>();consumable.Configure(owner);
     }
     bool Reach(PopulationMember npc)=>Reach(npc,2.5f);
     bool Reach(PopulationMember npc,float range)
@@ -183,7 +184,7 @@ public sealed class IrenInteraction : MonoBehaviour
                 new EnvironmentContext(npc.HomeSettlement,"","",QuestWorldClock.SimulationTimestamp.ToString("HH:mm"),activity),
                 npc.Personality,npc.Emotion,host.World.RelationshipsOf(npc.Id),opening?Intent.Greeting:Intent.Curiosity,message,
                 Array.Empty<QuestContext>(),new[]{"CH001",npc.HomeSettlement})
-                {SpeakerName=npc.DisplayName,SpeakerBiography=npc.Biography,ConversationInitiator=npcInitiated?npc.Id:"CH001",OfferPlayerChoices=true};
+                {SpeakerName=npc.DisplayName,SpeakerBiography=npc.Biography,ConversationInitiator=npcInitiated?npc.Id:"CH001",OfferPlayerChoices=true,SurvivalContext=streamer.Industry?.DescribeSurvival(resident.StableId)};
             var response=await engine.SpeakAsync(request,turnSession,deadline.Token);
             if(!token.IsCancellationRequested&&pending==token&&conversationId==id&&Reach(partner,3.5f)&&partner==resident)
             {
@@ -261,6 +262,13 @@ public sealed class IrenInteraction : MonoBehaviour
                     if(GUILayout.Button(choice,replyButtonStyle,GUILayout.MinHeight(42)))
                     {playerChoices=Array.Empty<string>();Speak(choice);break;}
             }
+            if(pending==null&&partner!=null&&owner?.Inventory!=null&&streamer?.Industry!=null&&Reach(partner))
+            {
+                GUILayout.BeginHorizontal();
+                foreach(var good in new[]{Good.Food,Good.Fish,Good.Water})if(owner.Inventory.Quantity("industry."+good)>0&&GUILayout.Button("Give "+good))
+                {status=streamer.Industry.PlayerGift(partner.StableId,good,owner.Inventory)?"Shared "+good:"Cannot accept more "+good;}
+                GUILayout.EndHorizontal();
+            }
             if(hasRetry&&pending==null&&GUILayout.Button("Retry"))Speak(failedMessage,failedOpening,true,failedChoicesOnly);
         }
         else if(streamer?.Industry!=null&&owner?.Inventory!=null&&partner?.Sheet!=null)
@@ -270,7 +278,7 @@ public sealed class IrenInteraction : MonoBehaviour
             {
                 string id="industry."+good;var item=owner.Catalogue.Find(id);if(item==null)continue;
                 int stock=streamer.Industry.QuantityAt(partner.Sheet.Settlement,good);
-                int price=Mathf.Max(1,item.BaseValue+(stock<10?3:0));
+                int price=good==Good.Food||good==Good.Fish||good==Good.Water?streamer.Industry.FoodPrice(partner.Sheet.Settlement,good):Mathf.Max(1,item.BaseValue+(stock<10?3:0));
                 GUILayout.BeginHorizontal();GUILayout.Label(good+" | Stock "+stock+" | Owned "+owner.Inventory.Quantity(id));
                 if(GUILayout.Button("Buy "+price))Trade(good,price,true);
                 if(GUILayout.Button("Sell "+Mathf.Max(1,price-2)))Trade(good,Mathf.Max(1,price-2),false);

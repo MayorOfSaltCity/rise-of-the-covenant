@@ -5,7 +5,7 @@ using UnityEngine;
 
 public sealed class FreeWillController
 {
-    public enum Intent { Duty, Break, Socialise, Fight, ReturnHome }
+    public enum Intent { Duty, Break, Socialise, Fight, ReturnHome, Survival }
     [Serializable] public sealed class Person
     {
         public string Id, Opponent, Allegiance;
@@ -20,12 +20,10 @@ public sealed class FreeWillController
     [Serializable] public sealed class Snapshot { public Person[] People; public long Hour; }
     readonly PopulationRoster roster;
     readonly Dictionary<string,Person> people=new Dictionary<string,Person>(StringComparer.Ordinal);
-    readonly Dictionary<string,PopulationCharacterSheet[]> towns;
     long hour=-1;
     public FreeWillController(PopulationRoster roster)
     {
         this.roster=roster;
-        towns=roster.Sheets.GroupBy(s=>s.Settlement??"").ToDictionary(g=>g.Key,g=>g.ToArray());
         foreach(var s in roster.Sheets)people.Add(s.StableId,new Person{Id=s.StableId,Allegiance=s.Settlement??"",InitialAge=18+(int)(Roll(s.StableId,0,11)*45),Lifespan=70+(int)(Roll(s.StableId,0,12)*25),Loyalty=.65f,Courage=.3f+.6f*Roll(s.StableId,0,1)});
     }
     static float Roll(string id,long time,int salt)
@@ -33,6 +31,14 @@ public sealed class FreeWillController
         unchecked {uint h=2166136261;foreach(char c in id)h=(h^c)*16777619;h=(h^(uint)time)*16777619;h=(h^(uint)salt)*16777619;h^=h>>16;h*=2246822519u;h^=h>>13;return (h&0xffffff)/16777216f;}
     }
     public Person Get(string id)=>id!=null&&people.TryGetValue(id,out var p)?p:null;
+    // Survival is an autonomous intent and may interrupt ordinary duty, but never an active fight.
+    public Func<string,bool> SurvivalInTransit;
+    public bool ChooseSurvival(string id,long at)
+    {
+        var p=Get(id);if(p==null||roster.IsDead(id)||p.Action==Intent.Fight)return false;
+        p.Action=Intent.Survival;p.Opponent=null;p.Until=at+1;return true;
+    }
+    public void ReleaseSurvival(string id,long at){var p=Get(id);if(p!=null&&p.Action==Intent.Survival){p.Action=Intent.Duty;p.Until=at;}}
     public void Influence(string id,float hope,float resentment)
     {
         var p=Get(id);if(p==null)return;p.Hope=Mathf.Clamp01(p.Hope+hope);p.Resentment=Mathf.Clamp01(p.Resentment+resentment);
@@ -40,13 +46,14 @@ public sealed class FreeWillController
     public void AdvanceTo(long target,Func<string,string,int> affinity)
     {
         if(hour<0){hour=target-1;foreach(var p in people.Values)p.BirthHour=target-p.InitialAge*8760L;}
-        while(hour<target){hour++;foreach(var s in roster.Sheets)
+        while(hour<target){hour++;var towns=roster.Sheets.GroupBy(s=>s.Settlement??"").ToDictionary(g=>g.Key,g=>g.ToArray());foreach(var s in roster.Sheets)
         {
             var p=people[s.StableId];if(roster.IsDead(p.Id)||hour<p.Next)continue;
             p.Next=hour+1;
             if(p.Lifespan==0){p.InitialAge=18+(int)(Roll(p.Id,0,11)*45);p.Lifespan=70+(int)(Roll(p.Id,0,12)*25);p.BirthHour=hour-p.InitialAge*8760L;}
             if(hour-p.BirthHour>=p.Lifespan*8760L){roster.MarkDead(p.Id);continue;}
             if(roster.IsServing(p.Id)&&hour-p.BirthHour>=65*8760L){roster.EndService(p.Id,PopulationServiceExit.Retired);p.Action=Intent.ReturnHome;p.Until=hour+8;continue;}
+            if(SurvivalInTransit?.Invoke(p.Id)==true){p.Action=Intent.Survival;p.Until=hour+1;p.Opponent=null;continue;}
             if(p.Action==Intent.Fight&&hour<p.Until&&!roster.IsDead(p.Opponent))continue;
             if(hour<p.Until)continue;
             if(p.Action==Intent.Fight&&p.Opponent!=null){var rival=Get(p.Opponent);if(rival!=null&&rival.Action==Intent.Fight&&rival.Opponent==p.Id&&!roster.IsDead(rival.Id)){var winner=Roll(p.Id,hour,19)+p.Courage>Roll(rival.Id,hour,19)+rival.Courage?p:rival;var loser=winner==p?rival:p;winner.Victories++;loser.Defeats++;loser.Resentment=Mathf.Clamp01(loser.Resentment+.05f);winner.Hope=Mathf.Clamp01(winner.Hope+.03f);rival.Action=Intent.Duty;rival.Opponent=null;}}
@@ -63,7 +70,7 @@ public sealed class FreeWillController
             var local=towns[s.Settlement??""];
             var other=local[Math.Min(local.Length-1,(int)(Roll(p.Id,hour,5)*local.Length))];
             var q=people[other.StableId];
-            if(q==p||roster.IsDead(q.Id)||q.Until>hour)continue;
+            if(q==p||roster.IsDead(q.Id)||q.Until>hour||SurvivalInTransit?.Invoke(q.Id)==true)continue;
             p.Action=q.Action=Intent.Socialise;p.Until=q.Until=hour+1;
             float trust=affinity==null?0:affinity(p.Id,q.Id)/100f;
             if(trust>=0){float shared=(p.Hope+q.Hope)*.5f;p.Hope=Mathf.Lerp(p.Hope,shared,.2f);q.Hope=Mathf.Lerp(q.Hope,shared,.2f);}

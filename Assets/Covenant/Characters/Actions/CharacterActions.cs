@@ -28,7 +28,7 @@ namespace Covenant.Characters.Actions {
    condition.Advance(dt,hungerPerSecond,thirstPerSecond,fatiguePerSecond,moving?-staminaRecovery:staminaRecovery);
    if(resting)condition.Rest(restRecovery*dt);
   }
-  bool Reachable(MonoBehaviour target){if(target==null||!target.isActiveAndEnabled||!condition.Conscious)return false;var delta=target.transform.position-transform.position;return delta.sqrMagnitude<=interactionRange*interactionRange&&!Physics.Linecast(transform.position,target.transform.position,obstructionMask,QueryTriggerInteraction.Ignore);}
+  bool Reachable(MonoBehaviour target){if(target==null||!target.isActiveAndEnabled||!condition.Conscious)return false;if(target.gameObject==gameObject)return true;var delta=target.transform.position-transform.position;return delta.sqrMagnitude<=interactionRange*interactionRange&&!Physics.Linecast(transform.position,target.transform.position,obstructionMask,QueryTriggerInteraction.Ignore);}
   public bool Interact(MonoBehaviour target){if(!Reachable(target)||!(target is IWorldInteraction interaction)||!interaction.CanInteract(this)||!State.TryBody(BodyAction.Manipulating))return false;try{return interaction.TryInteract(this);}finally{State.TryBody(BodyAction.None);}}
   public bool Consume(MonoBehaviour target,bool drink,float duration){if(!Reachable(target)||!(target is IConsumableSource source)||!source.CanConsume(this)||State.Speech==SpeechAction.Speaking||State.Speech==SpeechAction.Shouting||!State.TryBody(drink?BodyAction.Drinking:BodyAction.Eating))return false;pending=source;pendingObject=target;remaining=Mathf.Max(.01f,duration);return true;}
   public void CancelConsumption(){if(pending==null)return;pending=null;pendingObject=null;remaining=0;State.TryBody(BodyAction.None);}
