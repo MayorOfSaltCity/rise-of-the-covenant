@@ -141,7 +141,7 @@ namespace Covenant.Weathering
             foreach (var renderer in GetComponentsInChildren<MeshRenderer>(true))
             {
                 var materials = renderer.sharedMaterials;
-                var source = (Material[])materials.Clone();
+                Material[] source = null;
                 bool changed = false;
                 for (int i = 0; i < materials.Length; i++)
                 {
@@ -153,6 +153,7 @@ namespace Covenant.Weathering
                         WorldWearPolicy.Configure(worn, shader);
                         weathered.Add(original, worn);
                     }
+                    if(source==null)source=(Material[])materials.Clone();
                     materials[i] = worn;
                     changed = true;
                 }
@@ -250,11 +251,22 @@ namespace Covenant.Weathering
             float rainPoolTarget = .65f * rain * Mathf.InverseLerp(.25f, .75f, rainWetness);
             rainPuddles = Mathf.MoveTowards(rainPuddles, rainPoolTarget, dt * (rain > 0 ? .025f : drying * .8f));
             puddles = Mathf.Clamp01(puddles - dt * (rain > 0 ? 0 : drying * .55f) + melted * .45f);
-            Shader.SetGlobalFloat(WetnessId, wetness);
-            Shader.SetGlobalFloat(RainWetnessId, rainWetness);
-            Shader.SetGlobalFloat(RainPuddlesId, rainPuddles);
-            Shader.SetGlobalFloat(SnowId, snowpack);
-            Shader.SetGlobalFloat(PuddleId, puddles);
+            PublishWeatherGlobals();
+        }
+
+        float publishedWetness=float.NaN,publishedRainWetness=float.NaN,publishedRainPuddles=float.NaN,publishedSnow=float.NaN,publishedPuddles=float.NaN;
+        static void PublishWeatherValue(int id,float value,ref float previous)
+        {
+            if(value==previous)return;
+            Shader.SetGlobalFloat(id,value);previous=value;
+        }
+        void PublishWeatherGlobals()
+        {
+            PublishWeatherValue(WetnessId,wetness,ref publishedWetness);
+            PublishWeatherValue(RainWetnessId,rainWetness,ref publishedRainWetness);
+            PublishWeatherValue(RainPuddlesId,rainPuddles,ref publishedRainPuddles);
+            PublishWeatherValue(SnowId,snowpack,ref publishedSnow);
+            PublishWeatherValue(PuddleId,puddles,ref publishedPuddles);
         }
 
         void InitializeTerrainWeather()
@@ -277,7 +289,7 @@ namespace Covenant.Weathering
         {
             if (weatherRenderer == null) return;
             bool visible = wetness > .001f || snowpack > .001f || puddles > .001f || rainPuddles > .001f;
-            weatherRenderer.enabled = visible;
+            if(weatherRenderer.enabled!=visible)weatherRenderer.enabled = visible;
             if (!visible) return;
             int x = Mathf.FloorToInt(centre.x / WeatherCell), z = Mathf.FloorToInt(centre.z / WeatherCell);
             if (x == weatherX && z == weatherZ) return;
