@@ -19,15 +19,30 @@ namespace Covenant.Weathering
         Light sun, reflected, priorSunReference;
         WorldSkyRig skyRig;
         QuestWorldClock clock;
-        bool ownsSun;
+        bool ownsSun, ownsWindowGlass;
         Texture priorCookie;
         float priorCookieSize;
         LightRenderMode priorRenderMode;
         Vector3 priorSunPosition;
-        Material candleGlass;
+        Material candleGlass, windowGlass;
         SolarDiffusion regionalAtmosphere;
         float candleTime;
         readonly Dictionary<MeshRenderer, Material[]> originalMaterials = new();
+        readonly Dictionary<MeshFilter, Mesh> originalMeshes = new();
+        readonly Dictionary<(Mesh,int), LampGeometry> lampGeometry = new();
+
+        sealed class LampPart
+        {
+            public Bounds Bounds;
+            public readonly List<int> Triangles = new();
+        }
+        sealed class LampGeometry
+        {
+            public bool HasWindows;
+            public readonly List<Bounds> Lanterns = new();
+            public readonly List<int> LanternTriangles = new(), WindowTriangles = new();
+            public Mesh MixedMesh;
+        }
         ClimateDirector climate;
         MobilePerformance performance;
         WeatherState weather;
@@ -73,26 +88,26 @@ namespace Covenant.Weathering
             if(climate!=null)climate.Updated+=Receive;
             var candleShader=Resources.Load<Shader>("Covenant/CandleGlass");
             if(candleShader!=null && candleShader.isSupported) candleGlass=new Material(candleShader){name="Covenant Candle Glass"};
-            foreach(var renderer in GetComponentsInChildren<MeshRenderer>())
+            var renderers=GetComponentsInChildren<MeshRenderer>();
+            // The saved glass material is already transparent. Reuse it for legacy panes;
+            // generate an equivalent fallback only if no glass reference exists in the scene.
+            foreach(var renderer in renderers)
             {
-                var mesh=renderer.GetComponent<MeshFilter>()?.sharedMesh;
-                if(mesh==null)continue;
-                var materials=renderer.sharedMaterials;
-                var replacement=(Material[])materials.Clone();
-                bool changed=false;
-                for(int i=0;i<materials.Length && i<mesh.subMeshCount;i++)
-                {
-                    if(materials[i]==null)continue;
-                    bool forge=materials[i].name=="fire";
-                    if(!forge && materials[i].name!="lamp")continue;
-                    if(!forge && candleGlass!=null){replacement[i]=candleGlass;changed=true;}
-                    // Position the light at the actual emissive submesh, not the building's origin.
-                    var sub=mesh.GetSubMesh(i).bounds;
-                    Vector3 at=(sub.size.sqrMagnitude>.0001f?renderer.transform.TransformPoint(sub.center):renderer.bounds.center)+Vector3.up*.35f;
-                    emitters.Add(new Emitter{position=at,forge=forge,phase=at.x*.3f+at.z*.7f});
-                }
-                if(changed){originalMaterials.Add(renderer,materials);renderer.sharedMaterials=replacement;}
+                foreach(var material in renderer.sharedMaterials)
+                    if(material!=null&&material.name=="glass"){windowGlass=material;break;}
+                if(windowGlass!=null)break;
             }
+            if(windowGlass==null)
+            {
+                var standard=Shader.Find("Standard");
+                if(standard!=null)
+                {
+                    windowGlass=new Material(standard){name="Runtime window glass"};
+                    WorldWearPolicy.ConfigureWindowGlass(windowGlass);
+                    ownsWindowGlass=true;
+                }
+            }
+            foreach(var renderer in renderers) BindEmitters(renderer);
             for(int i=0;i<MaxLights;i++)
             {
                 var obj=new GameObject("Pooled settlement light "+i);
@@ -102,6 +117,113 @@ namespace Covenant.Weathering
                 light.enabled=false;pool.Add(light);
             }
             ApplyAtmosphere();
+        }
+
+        void BindEmitters(MeshRenderer renderer)
+        {
+            var filter=renderer.GetComponent<MeshFilter>();
+            var mesh=filter!=null?filter.sharedMesh:null;
+            if(mesh==null)return;
+            var materials=renderer.sharedMaterials;
+            var replacement=new List<Material>(materials);
+            Mesh renderMesh=mesh;
+            bool changed=false;
+            for(int i=0;i<materials.Length&&i<mesh.subMeshCount;i++)
+            {
+                if(materials[i]==null)continue;
+                if(materials[i].name=="fire")
+                {
+                    var sub=mesh.GetSubMesh(i).bounds;
+                    AddEmitter(renderer,sub,true);
+                    continue;
+                }
+                if(materials[i].name!="lamp")continue;
+
+                // Older window panes were authored using the same material as real lanterns.
+                // Only compact lantern bodies may produce light: large/thin panes become glass.
+                var geometry=ReadLampGeometry(renderMesh,i);
+                if(geometry.HasWindows)
+                {
+                    if(windowGlass==null)continue; // Never create fake window lights even without a fallback shader.
+                    if(geometry.Lanterns.Count==0||replacement.Count!=renderMesh.subMeshCount)
+                    {
+                        replacement[i]=windowGlass;
+                        changed=true;
+                        continue;
+                    }
+                    if(geometry.MixedMesh==null)
+                    {
+                        // Move only material indices; keep all vertices, normals, UVs and collisions unchanged.
+                        var split=Instantiate(renderMesh);
+                        split.name=renderMesh.name+" (window material split)";
+                        int slot=split.subMeshCount;
+                        split.subMeshCount=slot+1;
+                        split.SetTriangles(geometry.LanternTriangles,i,false);
+                        split.SetTriangles(geometry.WindowTriangles,slot,false);
+                        geometry.MixedMesh=split;
+                    }
+                    renderMesh=geometry.MixedMesh;
+                    replacement.Add(windowGlass);
+                    changed=true;
+                }
+                if(geometry.Lanterns.Count==0)continue;
+                if(candleGlass!=null){replacement[i]=candleGlass;changed=true;}
+                foreach(var lantern in geometry.Lanterns)AddEmitter(renderer,lantern,false);
+            }
+            if(renderMesh!=mesh)
+            {
+                originalMeshes[filter]=mesh;
+                filter.sharedMesh=renderMesh;
+            }
+            if(changed){originalMaterials[renderer]=materials;renderer.sharedMaterials=replacement.ToArray();}
+        }
+
+        void AddEmitter(MeshRenderer renderer,Bounds sub,bool forge)
+        {
+            Vector3 at=(sub.size.sqrMagnitude>.0001f?renderer.transform.TransformPoint(sub.center):renderer.bounds.center)+Vector3.up*.35f;
+            emitters.Add(new Emitter{position=at,forge=forge,phase=at.x*.3f+at.z*.7f});
+        }
+
+        LampGeometry ReadLampGeometry(Mesh mesh,int slot)
+        {
+            var key=(mesh,slot);
+            if(lampGeometry.TryGetValue(key,out var cached))return cached;
+            var result=new LampGeometry();
+            lampGeometry.Add(key,result);
+            if(!mesh.isReadable){result.HasWindows=true;return result;}
+
+            // Generated boxes are flat shaded and duplicate corner vertices, so join touching
+            // triangle bounds rather than relying on shared vertex indices.
+            var vertices=mesh.vertices;
+            var indices=mesh.GetTriangles(slot);
+            var parts=new List<LampPart>();
+            for(int i=0;i+2<indices.Length;i+=3)
+            {
+                var part=new LampPart{Bounds=new Bounds(vertices[indices[i]],Vector3.zero)};
+                part.Bounds.Encapsulate(vertices[indices[i+1]]);
+                part.Bounds.Encapsulate(vertices[indices[i+2]]);
+                part.Triangles.Add(indices[i]);part.Triangles.Add(indices[i+1]);part.Triangles.Add(indices[i+2]);
+                for(int k=0;k<parts.Count;)
+                {
+                    var padded=parts[k].Bounds;
+                    padded.Expand(.004f);
+                    if(!part.Bounds.Intersects(padded)){k++;continue;}
+                    part.Bounds.Encapsulate(parts[k].Bounds);
+                    part.Triangles.AddRange(parts[k].Triangles);
+                    parts.RemoveAt(k);k=0;
+                }
+                parts.Add(part);
+            }
+            foreach(var part in parts)
+            {
+                var size=part.Bounds.size;
+                // Authored lantern boxes are .28 x .40 x .28 m; all legacy window boxes
+                // are taller than this, even when their horizontal axes are rotated.
+                bool lantern=size.y>=.23f&&size.y<=.55f&&Mathf.Min(size.x,size.z)>=.15f&&Mathf.Max(size.x,size.z)<=.55f;
+                if(lantern){result.Lanterns.Add(part.Bounds);result.LanternTriangles.AddRange(part.Triangles);}
+                else{result.HasWindows=true;result.WindowTriangles.AddRange(part.Triangles);}
+            }
+            return result;
         }
 
         void Receive(WeatherState state){weather=state;hasWeather=true;}
@@ -189,6 +311,9 @@ namespace Covenant.Weathering
         {
             if(regionalAtmosphere!=null)Destroy(regionalAtmosphere);
             foreach(var pair in originalMaterials)if(pair.Key!=null)pair.Key.sharedMaterials=pair.Value;
+            foreach(var pair in originalMeshes)if(pair.Key!=null)pair.Key.sharedMesh=pair.Value;
+            foreach(var geometry in lampGeometry.Values)if(geometry.MixedMesh!=null)Destroy(geometry.MixedMesh);
+            if(ownsWindowGlass&&windowGlass!=null)Destroy(windowGlass);
             if(candleGlass!=null)Destroy(candleGlass);
             if(climate!=null)climate.Updated-=Receive;
             if(!initialized)return;
