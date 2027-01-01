@@ -1272,12 +1272,8 @@ public static class CovenantWorldAssembly
         var buildings=new List<(Transform obj,string key,Bounds bounds)>();
         foreach(var town in towns)foreach(Transform child in town)
         {
-            var source=PrefabUtility.GetCorrespondingObjectFromSource(child.gameObject);
-            var mesh=source!=null?source.GetComponent<MeshFilter>():child.GetComponent<MeshFilter>();
-            if(mesh==null||mesh.sharedMesh==null)continue;
-            var path=AssetDatabase.GetAssetPath(mesh.sharedMesh);
-            if(!path.StartsWith(Root+"/Buildings/",StringComparison.Ordinal))continue;
-            buildings.Add((child,Path.GetFileNameWithoutExtension(path),Path.GetFileNameWithoutExtension(path)=="Field"?mesh.sharedMesh.bounds:CovenantStructureGeometry.BoundsInRoot(child)));
+            if(!CovenantStructureGeometry.TryGetBuildingKey(child,out var key))continue;
+            buildings.Add((child,key,CovenantStructureGeometry.BoundsInRoot(child)));
         }
         if(buildings.Count<100)throw new InvalidOperationException("Existing authored building inventory incomplete");
         // Retain the authored trade connections after fitting; do not execute the settlement-spawning actions.
