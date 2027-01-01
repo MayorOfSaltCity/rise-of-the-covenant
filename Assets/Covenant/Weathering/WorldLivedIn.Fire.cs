@@ -34,7 +34,7 @@ namespace Covenant.Weathering
         readonly List<FireSurface> nearbyFireSurfaces = new List<FireSurface>();
         readonly List<FireSource> litFires = new List<FireSource>();
         readonly Light[] fireLights = new Light[3];
-        ParticleSystem fireFlames, fireSparks, fireSmoke;
+        ParticleSystem fireFlames, fireTongues, fireSparks, fireSmoke;
         readonly MeshRenderer[] fireVolumes = new MeshRenderer[12];
         Material fireVolumeMaterial;
         MaterialPropertyBlock fireVolumeProperties;
@@ -87,10 +87,16 @@ namespace Covenant.Weathering
 
             var noise = Own(MakeFireNoise());
             hiddenFire = FireMaterial(shader, noise, 3, "Hidden authored flame");
-            fireFlames = CreateParticles("Fire: turbulent flames", FireMaterial(shader, noise, 0, "Flame"), null, 400, false);
+            var spriteShader = Resources.Load<Shader>("CovenantFlameSprite");
+            if (spriteShader == null || !spriteShader.isSupported) return;
+            fireFlames = CreateParticles("Fire: broad flame sheets", FlameSpriteMaterial(spriteShader, 17), null, 800, false);
+            fireTongues = CreateParticles("Fire: rising flame tongues", FlameSpriteMaterial(spriteShader, 73), null, 600, false);
             fireSparks = CreateParticles("Fire: rising sparks", FireMaterial(shader, noise, 1, "Sparks"), null, 96, false);
             fireSmoke = CreateParticles("Fire: drifting smoke", FireMaterial(shader, noise, 2, "Smoke"), null, 48, false);
-            ConfigureFireEmitter(fireFlames, true);
+            ConfigureFireEmitter(fireFlames, false);
+            ConfigureFireEmitter(fireTongues, false);
+            ConfigureNoise(fireTongues, .12f, .7f);
+            Grow(fireTongues, .85f, .55f);
             ConfigureFireEmitter(fireSparks, false);
             ConfigureFireEmitter(fireSmoke, false);
             ConfigureNoise(fireFlames, .08f, .9f);
@@ -99,7 +105,7 @@ namespace Covenant.Weathering
             Grow(fireFlames, .95f, .68f);
             Grow(fireSparks, 1f, .22f);
             Grow(fireSmoke, .6f, 1.8f);
-            InitializeFireVolumes();
+            // Textured camera-facing sheets are the primary flame, not the volume proxy.
             for (int i = 0; i < fireLights.Length; i++)
             {
                 var obj = new GameObject("Fire light " + (i + 1));
@@ -138,6 +144,42 @@ namespace Covenant.Weathering
                 result.Add(box);
             }
             return result;
+        }
+
+        Material FlameSpriteMaterial(Shader shader, float seed)
+        {
+            const int size=256;
+            var tex=Own(new Texture2D(size,size,TextureFormat.RGBA32,true,true));
+            tex.name="Painted flame sheet "+seed;
+            tex.wrapMode=TextureWrapMode.Clamp;
+            tex.filterMode=FilterMode.Bilinear;
+            var pixels=new Color[size*size];
+            for(int y=0;y<size;y++)
+            for(int x=0;x<size;x++)
+            {
+                float v=(y+.5f)/size, u=(x+.5f)/size*2-1;
+                float heat=0, alpha=0;
+                for(int k=0;k<5;k++)
+                {
+                    float h=.58f+.40f*Mathf.PerlinNoise(seed+k*13,3);
+                    float t=v/h;
+                    if(t>=1)continue;
+                    float center=(k-2)*.19f*(1-t)+.22f*Mathf.Sin(t*7+k*2+seed)*t;
+                    float width=(.24f+.09f*Mathf.PerlinNoise(seed,k))*Mathf.Pow(1-t,.65f);
+                    float n=Mathf.PerlinNoise(seed+k*7+u*5,v*9);
+                    float edge=1-Mathf.Abs(u-center)/Mathf.Max(.01f,width)+(n-.5f)*.65f;
+                    float a=Mathf.SmoothStep(0,1,Mathf.Clamp01(edge*2))*Mathf.SmoothStep(0,1,v*18);
+                    alpha=Mathf.Max(alpha,a);
+                    heat=Mathf.Max(heat,a*Mathf.Clamp01(edge*.75f+.4f*(1-t)));
+                }
+                Color col=Color.Lerp(new Color(1,.075f,.005f),new Color(1,.52f,.025f),Mathf.Clamp01(heat*1.7f));
+                col=Color.Lerp(col,new Color(1,.94f,.55f),Mathf.SmoothStep(0,1,Mathf.Clamp01((heat-.45f)*2)));
+                col.a=alpha*Mathf.SmoothStep(0,1,(1-v)*8);
+                pixels[y*size+x]=col;
+            }
+            tex.SetPixels(pixels);tex.Apply(true,true);
+            var mat=Own(new Material(shader));mat.SetTexture("_MainTex",tex);
+            return mat;
         }
 
         static Texture2D MakeFireNoise()
@@ -197,7 +239,8 @@ namespace Covenant.Weathering
         {
             if (fireFlames == null) return;
             activeFireLimit = tier == PerformanceTier.High ? 12 : tier == PerformanceTier.Balanced ? 7 : 3;
-            SetBudget(fireFlames, activeFireLimit * 36);
+            SetBudget(fireFlames, activeFireLimit * 65);
+            SetBudget(fireTongues, activeFireLimit * 48);
             SetBudget(fireSparks, activeFireLimit * 8);
             SetBudget(fireSmoke, tier == PerformanceTier.High ? 48 : tier == PerformanceTier.Balanced ? 24 : 0);
             if (fireVolumeMaterial != null)
@@ -280,7 +323,7 @@ namespace Covenant.Weathering
             }
             float angle = weather.WindDirection * Mathf.Deg2Rad;
             Vector3 wind = new Vector3(Mathf.Sin(angle), 0, Mathf.Cos(angle)) * Mathf.Clamp(weather.WindSpeed, 0, 12);
-            bool volume = fireVolumeMaterial != null && !camera.orthographic;
+            bool volume = false;
             if (volume) camera.depthTextureMode |= DepthTextureMode.Depth;
             UpdateFireVolumes(volume, wind);
             if (dt > 0)
@@ -312,24 +355,37 @@ namespace Covenant.Weathering
         {
             if (indoor || chimney) wind *= .12f;
             float height = source.Height;
-            source.FlameDebt = volume ? 0 : source.FlameDebt + dt * 25;
+            source.FlameDebt += dt * 48;
             source.SparkDebt += dt * (chimney ? 1f : 3.5f);
             if (!indoor && !chimney && tier != PerformanceTier.Low) source.SmokeDebt += dt * 2f;
             int count = Mathf.Min(6, Mathf.FloorToInt(source.FlameDebt));
             source.FlameDebt -= count;
             for (int i = 0; i < count; i++)
             {
-                float life = AirRange(.45f, .85f);
-                float cardHeight = height * AirRange(.56f, .86f);
-                float cardWidth = Mathf.Max(.07f, Mathf.Max(source.Width, source.Depth) * AirRange(.65f, 1.0f));
+                float life = AirRange(.65f, 1.05f);
+                float cardHeight = height * AirRange(.75f, 1.15f);
+                float cardWidth = Mathf.Max(.07f, Mathf.Max(source.Width, source.Depth) * AirRange(.65f, 1.15f));
                 fireFlames.Emit(new ParticleSystem.EmitParams
                 {
-                    position = FireOffset(source, anchor) + Vector3.up * cardHeight * .36f,
+                    position = source.Origin + Vector3.up * cardHeight * .40f,
                     velocity = Vector3.up * (height * AirRange(.16f,.36f)/life) + wind * .055f,
                     startSize3D = new Vector3(cardWidth, cardHeight, 1),
                     startLifetime = life,
-                    startColor = new Color(AirRandom(), 1, 1, AirRange(.52f, .8f))
+                    startColor = new Color(1, 1, 1, AirRange(.55f, .85f)),
+                    rotation = AirRange(-22f,22f)
                 }, 1);
+            }
+            for (int i = 0; i < count; i++)
+            {
+                float life = AirRange(.45f,.8f);
+                float h = height * AirRange(.65f,1.15f);
+                fireTongues.Emit(new ParticleSystem.EmitParams {
+                    position = source.Origin + Vector3.up * h * .5f,
+                    velocity = Vector3.up * height * AirRange(.4f,.8f) + wind * .07f,
+                    startSize3D = new Vector3(Mathf.Max(.05f,source.Width*AirRange(.28f,.55f)),h,1),
+                    startLifetime = life, rotation = AirRange(-32f,32f),
+                    startColor = new Color(1,1,1,AirRange(.4f,.75f))
+                },1);
             }
             count = Mathf.Min(3, Mathf.FloorToInt(source.SparkDebt));
             source.SparkDebt -= count;
