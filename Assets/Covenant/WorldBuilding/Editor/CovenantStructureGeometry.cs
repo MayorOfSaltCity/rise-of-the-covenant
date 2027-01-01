@@ -121,7 +121,8 @@ internal static class CovenantStructureGeometry
         return result;
     }
 
-    internal static void Support(Transform root,Func<Vector2,float> ground,CovenantContourLayout.Geometry geometry)
+    internal static void Support(Transform root,Func<Vector2,float> ground,CovenantContourLayout.Geometry geometry,
+        Func<Vector2,bool> allowed=null,float maxExtension=float.PositiveInfinity)
     {
         foreach(var filter in root.GetComponentsInChildren<MeshFilter>(true))
         {
@@ -140,7 +141,11 @@ internal static class CovenantStructureGeometry
                     // WorldShape quads use (0,1,2,0,2,3). Only actual lower solid
                     // faces receive supports, so a gate opening remains an opening.
                     var points=new[]{a,b,c,d};bool gap=false;
-                    foreach(var point in points)if(point.y-ground(new Vector2(point.x,point.z))>.05f)gap=true;
+                    foreach(var point in points)
+                    {
+                        var p=new Vector2(point.x,point.z);
+                        if((allowed==null||allowed(p))&&point.y-ground(p)>.05f)gap=true;
+                    }
                     if(!gap)continue;
                     for(int j=0;j<4;j++)
                     {
@@ -149,8 +154,14 @@ internal static class CovenantStructureGeometry
                         for(int k=0;k<count;k++)
                         {
                             var u=Vector3.Lerp(first,last,k/(float)count);var v=Vector3.Lerp(first,last,(k+1)/(float)count);
-                            var gu=new Vector3(u.x,Mathf.Min(u.y,ground(new Vector2(u.x,u.z))-.1f),u.z);
-                            var gv=new Vector3(v.x,Mathf.Min(v.y,ground(new Vector2(v.x,v.z))-.1f),v.z);
+                            var pu=new Vector2(u.x,u.z);var pv=new Vector2(v.x,v.z);
+                            // Retained coastal plots must not grow new walls into water or off-map.
+                            if(allowed!=null&&(!allowed(pu)||!allowed(pv)))continue;
+                            float yu=ground(pu),yv=ground(pv);
+                            if(u.y-yu>maxExtension||v.y-yv>maxExtension)continue;
+                            var gu=new Vector3(u.x,Mathf.Min(u.y,yu-.1f),u.z);
+                            var gv=new Vector3(v.x,Mathf.Min(v.y,yv-.1f),v.z);
+                            if((gu-u).sqrMagnitude<.0001f&&(gv-v).sqrMagnitude<.0001f)continue;
                             geometry.Quad(gu,u,v,gv);
                         }
                     }
