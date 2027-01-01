@@ -430,12 +430,16 @@ public static class CovenantWorldAssembly
         key != "ShipFrame" && key != "MarketStall";
     static bool WalkTo(string key) => key != "CityWall" && key != "Palisade" && key != "Field" &&
         key != "Ship" && key != "Pier" && key != "Bridge" && key != "RuinWall" && key != "RuinColumns";
-    static void RegisterBuilding(GameObject obj,string key,Bounds bounds)
+    static void RegisterBuilding(GameObject obj,string key,Bounds bounds,bool retained=false)
     {
         var p=P(obj.transform.position.x,obj.transform.position.z);
         float yaw=obj.transform.eulerAngles.y;
         if(key!="GateArch"&&key!="Ship"&&key!="Pier"&&key!="WaterMill")blockers.Add((obj.transform,key,bounds));
-        if(key!="Field"&&key!="Ship"&&key!="Pier"&&key!="WaterMill")CovenantStructureGeometry.Support(obj.transform,Ground,support);
+        if(key!="Field"&&key!="Ship"&&key!="Pier"&&key!="WaterMill")
+        {
+            if(retained)CovenantStructureGeometry.Support(obj.transform,Ground,support,Dry,SupportLimit(key,bounds));
+            else CovenantStructureGeometry.Support(obj.transform,Ground,support);
+        }
         if(WalkTo(key))entrances.Add((obj.transform,key,bounds));
     }
     static GameObject Put(string key, Vector2 at, float yaw, float reserve, string label = null, float lift = 0)
@@ -1209,9 +1213,18 @@ public static class CovenantWorldAssembly
             regionalFootways.Select(r=>new CovenantSettlementTerrain.Street(r.a,r.b,1.1f)));
     }
 
+    static void ReportRetainedFootprint(Transform building,Vector2 rejected,string stage)
+    {
+        bool inWorld=rejected.x>=2&&rejected.y>=2&&rejected.x<TilesX*TileSize-2&&rejected.y<TilesZ*TileSize-2;
+        string reason=!inWorld?"outside the land grid":Ground(rejected)<=Sea+.75f?"coastal or submerged sample":
+            RiverDistance(rejected)<=1.2f?"river/channel margin":"not a suitable dry plot";
+        Debug.LogWarning($"Retaining authored structure ({stage}): {building.parent.name}/{building.name} at {building.position}. Rejected footprint sample {rejected}: {reason}. No relocation or terrain excavation.",building);
+    }
+
     // Both assembly and refit rebuild supports, fields and entrance geometry from the
     // finished TerrainData. Keep horizontal placement and the authored floor/door offsets.
-    static void BindFinishedTerrain(Terrain[,] terrains, IEnumerable<(Transform building,string key,Bounds bounds)> buildings)
+    static void BindFinishedTerrain(Terrain[,] terrains, IEnumerable<(Transform building,string key,Bounds bounds)> buildings,
+        IReadOnlyDictionary<Transform,Pose> authored=null,HashSet<Transform> retained=null)
     {
         finishedTerrain=terrains.Cast<Terrain>().ToArray();
         support=new CovenantContourLayout.Geometry(); steps=new CovenantContourLayout.Geometry();
@@ -1219,14 +1232,34 @@ public static class CovenantWorldAssembly
         foreach(var b in buildings)
         {
             var point=P(b.building.position.x,b.building.position.z);
-            if(!contours.Footprint(point,b.building.eulerAngles.y,b.bounds,out float low,out float high))
-                throw new InvalidOperationException("Final terrain footprint invalid: "+b.building.parent.name+"/"+b.building.name+" at "+point);
-            var position=b.building.position;
-            position.y=b.key=="GateArch"?Ground(point):high+.035f;
-            b.building.position=position;
-            PrefabUtility.RecordPrefabInstancePropertyModifications(b.building);
-            if(b.key=="Field"){AdaptField(b.building.gameObject,b.bounds);blockers.Add((b.building,b.key,b.bounds));}
-            else RegisterBuilding(b.building.gameObject,b.key,b.bounds);
+            bool keep=retained!=null&&retained.Contains(b.building);
+            if(!keep)
+            {
+                if(contours.Footprint(point,b.building.eulerAngles.y,b.bounds,out float low,out float high,out var rejected))
+                {
+                    var position=b.building.position;
+                    position.y=b.key=="GateArch"?Ground(point):high+.035f;
+                    b.building.position=position;
+                }
+                else
+                {
+                    // A new world still enforces strict plot placement. A refit never
+                    // fails or relocates an existing authored building on this basis.
+                    if(retained==null)throw new InvalidOperationException("Final terrain footprint invalid: "+b.building.parent.name+"/"+b.building.name+" at "+rejected);
+                    retained.Add(b.building);keep=true;
+                    if(authored!=null&&authored.TryGetValue(b.building,out var pose))
+                        b.building.SetPositionAndRotation(pose.position,pose.rotation);
+                    ReportRetainedFootprint(b.building,rejected,"final terrain");
+                }
+            }
+            if(!keep||authored!=null&&authored.ContainsKey(b.building))
+                PrefabUtility.RecordPrefabInstancePropertyModifications(b.building);
+            if(b.key=="Field")
+            {
+                if(!keep)AdaptField(b.building.gameObject,b.bounds);
+                blockers.Add((b.building,b.key,b.bounds));
+            }
+            else RegisterBuilding(b.building.gameObject,b.key,b.bounds,keep);
         }
     }
 
@@ -1294,6 +1327,8 @@ public static class CovenantWorldAssembly
         if(buildings.Count<100)throw new InvalidOperationException("Existing authored building inventory incomplete");
         // Retain the authored trade connections after fitting; do not execute the settlement-spawning actions.
         var placement=new List<(Transform obj,string key,Bounds bounds,Vector3 position,float yaw,float reserve)>();
+        var authored=buildings.ToDictionary(b=>b.obj,b=>new Pose(b.obj.position,b.obj.rotation));
+        var retained=new HashSet<Transform>();
         var fixedWater=new HashSet<string>{"Ship","Pier","WaterMill","Bridge"};
         foreach(var b in buildings.Where(b=>fixedWater.Contains(b.key)&&b.key!="Ship"))
         {
@@ -1305,11 +1340,16 @@ public static class CovenantWorldAssembly
             var p=P(b.obj.position.x,b.obj.position.z);float yaw=b.obj.eulerAngles.y;
             float reserve=Mathf.Max(1,Mathf.Max(b.bounds.extents.x,b.bounds.extents.z)*.83f);
             if(fixedWater.Contains(b.key))continue;
-            Vector2 at;float rotation,floor;
-            if(!contours.Footprint(p,yaw,b.bounds,out float lower,out float upper))
-                throw new InvalidOperationException("Unsuitable existing footprint: "+b.obj.parent.name+"/"+b.obj.name+" at "+p);
-            at=p;rotation=yaw;floor=upper+.035f;
-            placement.Add((b.obj,b.key,b.bounds,new Vector3(at.x,floor,at.y),rotation,reserve));
+            if(!contours.Footprint(p,yaw,b.bounds,out float lower,out float upper,out var rejected))
+            {
+                // The dry AABB check is a new-plot rule, not permission to destroy or
+                // move an existing coastal, riverbank or overhanging structure.
+                retained.Add(b.obj);
+                ReportRetainedFootprint(b.obj,rejected,"regional terrain");
+                placement.Add((b.obj,b.key,b.bounds,b.obj.position,yaw,reserve));
+                continue;
+            }
+            placement.Add((b.obj,b.key,b.bounds,new Vector3(p.x,upper+.035f,p.y),yaw,reserve));
         }
 
         bool hasSavedNetwork=CovenantSettlementTerrain.TryReadRegionalNetwork(out var savedRoads,out var savedFootways);
@@ -1325,9 +1365,10 @@ public static class CovenantWorldAssembly
             StartWorks();
             foreach(var b in placement)
             {
-                b.obj.SetPositionAndRotation(b.position,Quaternion.Euler(0,b.yaw,0));
+                bool keep=retained.Contains(b.obj);
+                if(!keep)b.obj.SetPositionAndRotation(b.position,Quaternion.Euler(0,b.yaw,0));
                 if(b.key=="Field")blockers.Add((b.obj,b.key,b.bounds));
-                else RegisterBuilding(b.obj.gameObject,b.key,b.bounds);
+                else RegisterBuilding(b.obj.gameObject,b.key,b.bounds,keep);
                 if(b.key.StartsWith("BurnedHouse"))patches.Add((P(b.position.x,b.position.z),P(7,7),"ash"));
             }
             // Recompute local approaches from the actual relocated buildings. Keep each town's
@@ -1356,7 +1397,7 @@ public static class CovenantWorldAssembly
                 data.SetHeights(0,0,samples);terrain.Flush();EditorUtility.SetDirty(data);
             }
             CovenantSettlementTerrain.Apply(world,CovenantSettlementTerrain.RequestedSpacing,roads.Select(r=>new CovenantSettlementTerrain.Street(r.a,r.b,r.half,r.paint)),true);
-            BindFinishedTerrain(terrains, placement.Select(b=>(b.obj,b.key,b.bounds)));
+            BindFinishedTerrain(terrains,placement.Select(b=>(b.obj,b.key,b.bounds)),authored,retained);
             roads.Clear(); roads.AddRange(regionalRoads);
             footways.Clear(); footways.AddRange(regionalFootways);
             failedRoutes=regionalFailures;
@@ -1402,7 +1443,7 @@ public static class CovenantWorldAssembly
             if(!EditorSceneManager.SaveScene(scene))throw new InvalidOperationException("Unable to save refit scene");
             SaveRegionalNetwork(regionalRoads,regionalFootways);
             AssetDatabase.SaveAssets();
-            Debug.Log($"COVENANT_SETTLEMENT_CONTOURS_APPLIED: {placement.Count} existing structures fitted, {failedRoutes} unresolved route intervals. Backup: {backup}");
+            Debug.Log($"COVENANT_SETTLEMENT_CONTOURS_APPLIED: {placement.Count-retained.Count} structures fitted, {retained.Count} unsuitable footprints retained at their authored positions, {failedRoutes} unresolved route intervals. Backup: {backup}");
         }
         catch
         {
