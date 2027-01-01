@@ -69,6 +69,25 @@ public static class CovenantSettlementTerrain
             Mathf.Lerp(h[iz+1,ix],h[iz+1,ix+1],gx-ix),gz-iz);
     }
 
+    internal static void DisconnectNeighbors(Terrain[] terrains)
+    {
+        Covenant.Streaming.TerrainSeams.Disconnect(terrains);
+        foreach(var terrain in terrains)
+            if(terrain!=null)EditorUtility.SetDirty(terrain);
+    }
+
+    [MenuItem("Covenant/World/Disable Terrain Neighbors")]
+    public static void DisableTerrainNeighbors()
+    {
+        var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+        var terrains=scene.GetRootGameObjects().SelectMany(root=>root.GetComponentsInChildren<Terrain>(true)).ToArray();
+        if(terrains.Length==0){Debug.LogWarning("No terrain tiles in the active scene.");return;}
+        Undo.RecordObjects(terrains,"Disable Terrain Neighbors");
+        DisconnectNeighbors(terrains);
+        EditorSceneManager.MarkSceneDirty(scene);
+        Debug.Log("Disabled terrain neighboring and Auto Connect on "+terrains.Length+" tiles. Save the scene to retain the settings.");
+    }
+
     // Called after regional heights and street routing are established. Baselines are refreshed
     // only by the assembly/refit, never from a previously refined surface during a standalone rebuild.
     internal static void Apply(Transform root,float spacing,IEnumerable<Street> streets,bool refreshBaseline)
@@ -124,6 +143,8 @@ public static class CovenantSettlementTerrain
         File.Copy(ScenePath,backup+"/GameWorld.unity",true);
         foreach(var terrain in terrains)
             File.Copy(AssetDatabase.GetAssetPath(terrain.terrainData),backup+"/"+Key(terrain)+".asset",true);
+        // Mixed-resolution terrain must never be linked, even temporarily during resizing.
+        DisconnectNeighbors(terrains);
         if(streets!=null) File.WriteAllText(routePath,JsonUtility.ToJson(new StreetData{streets=routes},true));
         foreach(var terrain in terrains)
         {
