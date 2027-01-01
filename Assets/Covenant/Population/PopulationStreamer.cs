@@ -403,7 +403,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         Vector3 predicted=eye+eyeVelocity*2f;
         Vector3 player=playerTransform!=null?playerTransform.position:eye;
         var tier=WorldMeshRelevance.Tier(performance);
-        int visibleCap=Mathf.Min(maxActive,WorldMeshRelevance.VisibleBudget(tier));
+        int visibleCap=members.Count; // Never evict a visible resident to satisfy a presentation budget.
         int reserve=WorldMeshRelevance.PreparedBudget(tier),totalCap=visibleCap+reserve;
         var candidates=new List<(PopulationMember member,WorldMeshRelevance.Demand demand,bool pinned)>();
         foreach(var member in members)
@@ -413,6 +413,11 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             {if(member.Presentation!=PopulationMember.MeshState.MemoryOnly)Deactivate(member);continue;}
             Vector3 pos=member.IsPresented?member.transform.position:entry.State.Position;
             var demand=WorldMeshRelevance.Evaluate(view,pos,player,predicted,radius);
+            // Let Unity perform actual renderer frustum/occlusion culling.
+            // Keep nearby residents presented regardless of screen size or camera rotation.
+            float keepRange=Mathf.Max(radius,200f);
+            if((pos-player).sqrMagnitude<=keepRange*keepRange)
+                demand=new WorldMeshRelevance.Demand(true,true,0,demand.Priority);
             bool pinned=member.IsPresented&&(member.GetComponent<PopulationLife>()?.ConversationHeld==true||Social?.Busy(member.StableId)==true);
             if(demand.Prepare||pinned)entry.LastDemand=t;
             candidates.Add((member,demand,pinned));
