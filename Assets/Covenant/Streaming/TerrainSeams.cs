@@ -9,11 +9,25 @@ namespace Covenant.Streaming
     {
         public static void Disconnect(IEnumerable<Terrain> terrains)
         {
-            // Disable automatic connection on all tiles before clearing the explicit links.
-            foreach(var terrain in terrains)
-                if(terrain!=null)terrain.allowAutoConnect=false;
-            foreach(var terrain in terrains)
-                if(terrain!=null)terrain.SetNeighbors(null,null,null,null);
+            var isolated=new HashSet<Terrain>();
+            foreach(var terrain in terrains)if(terrain!=null)isolated.Add(terrain);
+            // Disable automatic connection and clear explicit links before changing groups.
+            foreach(var terrain in isolated)terrain.allowAutoConnect=false;
+            foreach(var terrain in isolated)terrain.SetNeighbors(null,null,null,null);
+
+            // Some editor tools build a TerrainMap from spatial placement and grouping ID,
+            // even when Auto Connect is off. Give each tile a distinct group as well.
+            var used=new HashSet<int>();
+            foreach(var terrain in Terrain.activeTerrains)
+                if(terrain!=null&&!isolated.Contains(terrain))used.Add(terrain.groupingID);
+            int next=1;
+            foreach(var terrain in isolated)
+            {
+                if(used.Add(terrain.groupingID))continue;
+                while(!used.Add(next))next++;
+                terrain.groupingID=next++;
+            }
+            foreach(var terrain in isolated)terrain.SetNeighbors(null,null,null,null);
         }
 
         // Also cover scenes that do not contain the legacy TerrainSeams component.
