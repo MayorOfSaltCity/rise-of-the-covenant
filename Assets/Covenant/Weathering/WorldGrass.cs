@@ -14,6 +14,7 @@ namespace Covenant.Weathering
         readonly Dictionary<Vector2Int,GameObject> chunks=new();
         readonly Dictionary<Vector2Int,int> chunkLods=new();
         readonly List<Vector2Int> pending=new();
+        readonly List<Vector2Int> remove=new();
         readonly List<Vector3> vertices=new();
         readonly List<Vector2> uv=new();
         readonly List<Color32> colors=new();
@@ -47,8 +48,9 @@ namespace Covenant.Weathering
         int Lod(Vector2Int id){int d=(id-centre).sqrMagnitude;return d<=2?0:d<=8?1:2;}
         void Update()
         {
-            if(!ready||Camera.main==null)return;
-            Vector3 at=Camera.main.transform.position;
+            if(!ready)return;
+            var camera=Camera.main;if(camera==null)return;
+            Vector3 at=camera.transform.position;
             var cell=new Vector2Int(Mathf.FloorToInt(at.x/Cell),Mathf.FloorToInt(at.z/Cell));
             var next=Tier();
             if(cell!=centre||next!=tier)
@@ -56,7 +58,7 @@ namespace Covenant.Weathering
                 if(building!=null){StopCoroutine(building);building=null;}
                 bool changeTier=next!=tier;
                 centre=cell;tier=next;
-                var remove=new List<Vector2Int>();
+                remove.Clear();
                 foreach(var pair in chunks)
                     if(changeTier||Mathf.Max(Mathf.Abs(pair.Key.x-cell.x),Mathf.Abs(pair.Key.y-cell.y))>Radius(tier)||chunkLods[pair.Key]!=Lod(pair.Key))remove.Add(pair.Key);
                 foreach(var id in remove)Remove(id);
@@ -95,9 +97,10 @@ namespace Covenant.Weathering
                 int bx=Mathf.Clamp(Mathf.FloorToInt((x+Cell-p.x)/size.x*d.alphamapWidth),ax,d.alphamapWidth-1);
                 int bz=Mathf.Clamp(Mathf.FloorToInt((z+Cell-p.z)/size.z*d.alphamapHeight),az,d.alphamapHeight-1);
                 var w=new SurfaceWindow{terrain=t,x=ax,z=az,grass=-1,paving=-1,soil=-1,ash=-1,masks=d.GetAlphamaps(ax,az,bx-ax+1,bz-az+1)};
-                for(int i=0;i<d.terrainLayers.Length;i++)
+                var layers=d.terrainLayers;
+                for(int i=0;i<layers.Length;i++)
                 {
-                    var layer=d.terrainLayers[i];if(layer==null)continue;
+                    var layer=layers[i];if(layer==null)continue;
                     switch(layer.name){case "grass":w.grass=i;break;case "paving":w.paving=i;break;case "soil":case "dirt":w.soil=i;break;case "ash":w.ash=i;break;}
                 }
                 if(w.grass>=0)result.Add(w);
@@ -115,9 +118,11 @@ namespace Covenant.Weathering
                 int j=Mathf.Clamp(Mathf.FloorToInt(v*d.alphamapHeight)-w.z,0,w.masks.GetLength(0)-1);
                 float W(int k)=>k<0?0:w.masks[j,i,k];
                 density=W(w.grass);
+                if(density<.48f||W(w.paving)>.18f||W(w.soil)>.42f||W(w.ash)>.30f)break;
                 var normal=d.GetInterpolatedNormal(u,v);
+                if(normal.y<.79f)break;
                 float y=t.SampleHeight(new Vector3(x,0,z))+p.y;
-                if(density<.48f||W(w.paving)>.18f||W(w.soil)>.42f||W(w.ash)>.30f||normal.y<.79f||y<=18.4f)break;
+                if(y<=18.4f)break;
                 root=new Vector3(x,y+.018f,z);
                 // Check actual solid geometry: no blades inside an authored building, bridge or paved prop.
                 if(Physics.Raycast(root+Vector3.up*36,Vector3.down,out RaycastHit hit,36.25f,~0,QueryTriggerInteraction.Ignore)
@@ -163,7 +168,7 @@ namespace Covenant.Weathering
             chunkLods.Add(id,lod);building=null;
             // Empty cells are cached too, so water, roads and desert don't continually requeue.
             if(indices.Count==0)yield break;
-            var mesh=new Mesh{name="Folded grass blades",indexFormat=IndexFormat.UInt32};
+            var mesh=new Mesh{name="Folded grass blades",indexFormat=IndexFormat.UInt16};
             mesh.SetVertices(vertices);mesh.SetUVs(0,uv);mesh.SetColors(colors);mesh.SetTriangles(indices,0);
             mesh.RecalculateNormals();mesh.RecalculateBounds();
             var box=mesh.bounds;box.Expand(.45f);mesh.bounds=box;
@@ -171,6 +176,7 @@ namespace Covenant.Weathering
             var renderer=chunk.AddComponent<MeshRenderer>();renderer.sharedMaterial=material;
             renderer.receiveShadows=true;renderer.shadowCastingMode=ShadowCastingMode.Off;
             TriangleCount+=indices.Count/3;
+            mesh.UploadMeshData(true);
         }
         void AddDistantBlade(Vector3 p,Vector3 side,float h,float width,Color tint)
         {
