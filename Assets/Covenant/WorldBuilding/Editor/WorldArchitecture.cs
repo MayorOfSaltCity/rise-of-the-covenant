@@ -28,7 +28,8 @@ namespace Covenant.WorldBuilding
         static void Window(WorldShape s, float x, float y, float z, float yaw, float w = .9f, float h = 1.2f) =>
             s.At(V(x, y, z), yaw, () =>
             {
-                s.Box("glass", 0, 0, .03f, w, h, .06f);
+                s.WindowPortal(w,h);
+                s.Box("glass", 0, 0, -.025f, w, h, .04f);
                 s.Box("darktimber", 0, -.12f, .1f, w + .3f, .12f, .24f);
                 s.Box("darktimber", 0, h, .08f, w + .3f, .14f, .18f);
                 foreach (var side in new[] { -w / 2, 0, w / 2 }) s.Box("darktimber", side, 0, .08f, .09f, h, .08f);
@@ -342,7 +343,7 @@ namespace Covenant.WorldBuilding
         {
             s.Box("basalt", 0, -5, 0, 32, 8, 28);
             Steps(s, "ashlar", 12, 14, 3, 10);
-            s.Box("ashlar", 0, 3, -2, 24, 9, 16);
+            s.At(V(0,0,-2),0,()=>RoomWalls(s,"ashlar",24,16,3,9,0,3,3.4f,5));
             for (float x = -10.5f; x <= 10.5f; x += 3f) Column(s, "marble", x, 3, 9.5f, 8, .6f);
             s.Box("ashlar", 0, 11, 6.5f, 24, 1.4f, 8);
             s.At(V(0, 0, 8.5f), 0, () => s.Gable("bronze", "ashlar", 0, 12.4f, 0, 23, 4, 3.4f, .3f));
@@ -397,7 +398,7 @@ namespace Covenant.WorldBuilding
         static void WatchTower(WorldShape s, Random r)
         {
             s.Box("basalt", 0, -5, 0, 7.4f, 7, 7.4f);
-            s.Taper("ashlar", 0, 2, 0, 6.6f, 6.6f, 5.4f, 5.4f, 13);
+            s.HollowTaper("ashlar",0,2,0,6.6f,6.6f,5.4f,5.4f,13,.35f);
             Door(s, 0, .2f, 3.25f, 0);
             foreach (var y in new[] { 6f, 10f }) for (int i = 0; i < 4; i++)
                 s.At(Vector3.zero, i * 90, () => Window(s, 0, y, y < 8 ? 3.05f : 2.85f, 0, .5f, 1.3f));
@@ -437,7 +438,7 @@ namespace Covenant.WorldBuilding
             }
             else
             {
-                s.Box(wall,0,.3f,0,w,h,d);
+                RoomWalls(s,wall,w,d,.3f,h,0,.3f,2.6f,3);
                 Windows(s,w,d,1.5f,false);
                 s.Box("ashlar",0,.3f+h-.2f,0,w+.3f,.3f,d+.3f);
                 for(float x=-w/2+1.5f;x<=w/2-1.4f;x+=2.6f)
@@ -600,7 +601,7 @@ namespace Covenant.WorldBuilding
             for (int i = 0; i < 3; i++)
             {
                 float w = widths[i];
-                s.Box("whitewash", 0, y, -5, w, 4, w * .75f);
+                s.At(V(0,0,-5),0,()=>RoomWalls(s,"whitewash",w,w*.75f,y,4,0,y,0,0));
                 s.At(V(0, 0, -5), 0, () => Windows(s, w, w * .75f, y + 1.3f));
                 s.Hip("greentile", 0, y + 4, -5, w + 1.4f, w * .75f + 1.4f, 2.2f, 1.1f);
                 y += 5.2f;
@@ -622,8 +623,11 @@ namespace Covenant.WorldBuilding
         static void CouncilHall(WorldShape s, Random r)
         {
             Plinth(s, "ashlar", 20, 14);
-            s.Box("whitewash", 0, .3f, -1, 18, 5, 10);
-            Windows(s, 18, 10, 1.8f, false);
+            s.At(V(0,0,-1),0,()=>
+            {
+                RoomWalls(s,"whitewash",18,10,.3f,5,0,.3f,3,3.6f);
+                Windows(s,18,10,1.8f,false);
+            });
             for (float x = -9.5f; x <= 9.5f; x += 2.7f) { Column(s, "timber", x, .3f, 6, 5, .28f); Column(s, "timber", x, .3f, -7, 5, .28f); }
             s.Box("darktimber", 0, 5.3f, -.5f, 20.4f, .5f, 14.4f);
             s.Gable("greentile", "whitewash", 0, 5.8f, -.5f, 20, 14, 5.5f, 1.2f);
@@ -779,7 +783,8 @@ namespace Covenant.WorldBuilding
             s.Box("ashlar", 0, -5, -13, 23, 13, 2.4f);
             s.Arch("ashlar", 0, 0, 13, 4, 3, 7.5f, 2.6f, 3);
             s.Box("basalt", 0, -5, 13, 19, 5, 2.6f);
-            s.Box("ashlar", 0, -4, -3, 10, 16, 10);
+            s.Box("ashlar",0,-4,-3,10,4.35f,10);
+            s.At(V(0,0,-3),0,()=>RoomWalls(s,"ashlar",10,10,.35f,11.65f,0,.35f,0,0));
             s.At(V(0, 0, -3), 0, () => Windows(s, 10, 10, 8));
             s.Hip("blueslate", 0, 12, -3, 10, 10, 5);
             foreach (var x in new[] { -5f, 5f }) s.Banner("banner_highland", x, 7, 14.45f, 1.7f, 4);
@@ -811,7 +816,7 @@ namespace Covenant.WorldBuilding
         static void Barracks(WorldShape s, Random r)
         {
             Plinth(s, "ashlar", 22, 9);
-            s.Box("brick", 0, .3f, 0, 22, 4.2f, 9);
+            RoomWalls(s,"brick",22,9,.3f,4.2f,0,.3f,0,0);
             Windows(s, 22, 9, 1.6f, false);
             foreach (var x in new[] { -6f, 0, 6f }) Door(s, x, .3f, 4.5f, 0, 1.6f, 2.6f);
             foreach (var x in new[] { -9f, -3f, 3f, 9f }) s.Banner("banner_highland", x, 3.9f, 4.7f, 1, 2.2f);
@@ -840,7 +845,7 @@ namespace Covenant.WorldBuilding
             s.At(V(0, 0, 6), 0, () => s.Gable("blueslate", "marble", 0, 14.6f, 0, 20, 6, 4.6f, .4f));
             Door(s,0,3,4,0,4,6,true);
             s.Hip("blueslate", 0, 16, -6, 36, 20, 5, 1.2f);
-            s.Box("marble", 0, 16, -8, 14, 9, 12);
+            s.At(V(0,0,-8),0,()=>RoomWalls(s,"marble",14,12,16,9,0,16,0,0));
             s.At(V(0, 0, -8), 0, () => Windows(s, 14, 12, 21));
             s.Box("gilt", 0, 24.6f, -8, 14.6f, .6f, 12.6f);
             s.Dome("gilt", 0, 25.2f, -8, 6.5f, 8);
@@ -873,7 +878,7 @@ namespace Covenant.WorldBuilding
         static void Observatory(WorldShape s, Random r)
         {
             s.Prism("ashlar", 0, -10, 0, 13, 11, 11, 16);
-            s.Prism("marble", 0, 1, 0, 8, 8, 8, 16);
+            s.HollowPrism("marble",0,1,0,8,8,16,.35f);
             for (int i = 1; i < 16; i += 2) s.At(Vector3.zero, i * 22.5f, () => Window(s, 0, 3, 7.95f, 0, 1, 3));
             Door(s, 0, 1, 7.86f, 0, 1.8f, 3);
             s.Prism("gilt", 0, 9, 0, 8.5f, 8.5f, .7f, 16);
@@ -923,8 +928,8 @@ namespace Covenant.WorldBuilding
             s.Interior=WorldInteriorDesign.Residence(w,d,.35f,-1.2f);
             foreach (var x in new[] { -w / 2, w / 2 }) foreach (var z in new[] { -d / 2, d / 2 }) s.Box("timber", x, 1.9f, z, .25f, 2, .25f);
             Door(s,-1.2f,.3f,d/2,0,1.8f,2.3f,true);
-            Window(s, 1.6f, 1.9f, d / 2, 0, .9f, 1);
-            Windows(s, w, d, 1.9f, false);
+            Window(s, 1.6f, 1.9f, (d-.15f)/2, 0, .9f, 1);
+            Windows(s, w-.15f, d-.15f, 1.9f, false);
             s.Gable(r.Next(2) == 0 ? "thatch" : "terracotta", "ochre", 0, 3.9f, 0, w, d, w * .4f, .7f);
             s.Box("ruinstone", w * .28f, 3.6f, -1.5f, .8f, w * .4f + .8f, .8f);
             if (r.Next(2) == 0) Column(s, "marble", w / 2 + .9f, 0, 2, 1.8f, .4f);
@@ -933,7 +938,7 @@ namespace Covenant.WorldBuilding
         static void AssemblyHall(WorldShape s, Random r)
         {
             s.Prism("ruinstone", 0, -4, 0, 12, 12, 4.4f, 12);
-            s.Prism("ochre", 0, .4f, 0, 9, 9, 4.6f, 12);
+            s.HollowPrism("ochre",0,.4f,0,9,4.6f,12,.35f);
             for (int i = 0; i < 12; i++) s.At(Vector3.zero, i * 30, () => Column(s, "marble", 0, .4f, 10.8f, 4.8f, .35f));
             for (int i = 1; i < 12; i++) s.At(Vector3.zero, i * 30, () => Window(s, 0, 2, 8.75f, 0, 1.4f, 1.8f));
             Door(s, 0, .4f, 8.72f, 0, 2.8f, 3.4f);
@@ -1028,10 +1033,17 @@ namespace Covenant.WorldBuilding
             if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder(root, "Buildings");
             prefabs.Clear();
 
-            void One(string key, Action<WorldShape, Random> design) => Save(folder, key, design, 1);
+            VisitDesigns((key,design,seed)=>Save(folder,key,design,seed));
+            AssetDatabase.SaveAssets();
+        }
+
+        // The same seeded design registry is used for full generation and in-place finalisation.
+        static void VisitDesigns(Action<string,Action<WorldShape,Random>,int> visit)
+        {
+            void One(string key, Action<WorldShape, Random> design) => visit(key,design,1);
             void Many(string key, Action<WorldShape, Random> design, int count = 4)
             {
-                for (int i = 0; i < count; i++) Save(folder, key + i, design, 17 + i * 31);
+                for (int i = 0; i < count; i++) visit(key+i,design,17+i*31);
             }
 
             Many("EmberHouse", EmberHouse, 6);
@@ -1086,7 +1098,6 @@ namespace Covenant.WorldBuilding
             One("RuinArch", RuinArch);
             One("SerpentStatue", SerpentStatue);
             One("VaultEntrance", VaultEntrance);
-            AssetDatabase.SaveAssets();
         }
 
         // Existing worlds can upgrade generated prefabs in place without reassembling the map.
@@ -1096,27 +1107,42 @@ namespace Covenant.WorldBuilding
         [MenuItem("Covenant/World/Upgrade Upper Storeys")]
         public static void UpgradeUpperStoreys()=>UpgradeBuildings(true);
 
-        static void UpgradeBuildings(bool upperOnly)
+        static bool IsBuilding(string key)
+        {
+            switch(key)
+            {
+                case "Graves":case "Bridge":case "Field":case "Pier":case "Ship":case "ShipFrame":
+                case "WarEngine":case "Well":case "RuinColumns":case "RuinWall":case "RuinArch":
+                case "SerpentStatue":case "CoronationGround":case "Palisade":case "CityWall":return false;
+                default:return true;
+            }
+        }
+
+        [MenuItem("Covenant/World/Finalise Building Meshes")]
+        public static void FinaliseBuildingMeshes()=>UpgradeBuildings(false,true);
+
+        static void UpgradeBuildings(bool upperOnly,bool finaliseAll=false)
         {
             if(EditorApplication.isPlayingOrWillChangePlaymode)
                 throw new InvalidOperationException("Stop Play mode before upgrading building interiors.");
             CovenantPrefabLibraryAudit.RequireIdle();
             const string folder="Assets/World/Generated/Buildings";
             if(!AssetDatabase.IsValidFolder(folder))throw new InvalidOperationException("Existing generated buildings are missing.");
-            string backup=Path.Combine("Logs","BuildingInteriorUpgrade",DateTime.UtcNow.ToString("yyyyMMdd-HHmmssfff"));
+            string backup=Path.Combine("Logs",finaliseAll?"BuildingMeshFinalisation":"BuildingInteriorUpgrade",DateTime.UtcNow.ToString("yyyyMMdd-HHmmssfff"));
             Directory.CreateDirectory(backup);
             var upgraded=new HashSet<string>(StringComparer.Ordinal);
             var cloth=new HashSet<string>(StringComparer.Ordinal);
             var beveled=new HashSet<string>(StringComparer.Ordinal);
             void Upgrade(string key,Action<WorldShape,Random> design,int seed)
             {
+                if(finaliseAll&&!IsBuilding(key))return;
                 var shape=new WorldShape(seed);design(shape,new Random(seed));
                 if(upperOnly&&!shape.HasUpperStorey)return;
                 string prefabPath=folder+"/"+key+".prefab", meshPath=folder+"/"+key+".asset";
                 var existing=AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
                 if(existing==null)
                 {
-                    if(key=="Inn")Save(folder,key,design,seed);
+                    if(!finaliseAll&&key=="Inn")Save(folder,key,design,seed);
                     return;
                 }
                 if(AssetDatabase.LoadAssetAtPath<Mesh>(meshPath)==null)throw new InvalidOperationException("Missing generated mesh: "+meshPath);
@@ -1129,7 +1155,7 @@ namespace Covenant.WorldBuilding
                 {
                     var existingBody=instance.GetComponent<MeshFilter>()?.sharedMesh;
                     string existingPath=existingBody!=null?AssetDatabase.GetAssetPath(existingBody):"";
-                    if(existingPath.StartsWith("Assets/World/Generated/ArchitectureBevel/",StringComparison.Ordinal))beveled.Add(key);
+                    if(!IsBuilding(key)&&existingPath.StartsWith("Assets/World/Generated/ArchitectureBevel/",StringComparison.Ordinal))beveled.Add(key);
                     var oldFabric=instance.transform.Find("City fabric (generated)");
                     if(oldFabric!=null)
                     {
@@ -1147,6 +1173,9 @@ namespace Covenant.WorldBuilding
             }
             void Many(string key,Action<WorldShape,Random> design,int count=4)
             {for(int i=0;i<count;i++)Upgrade(key+i,design,17+i*31);}
+            if(finaliseAll)VisitDesigns(Upgrade);
+            else
+            {
             Many("EmberHouse",EmberHouse,6);Many("PortHouse",PortHouse,6);Many("Manor",Manor);
             if(upperOnly)
             {
@@ -1164,11 +1193,12 @@ namespace Covenant.WorldBuilding
                 Many("MarketStall",MarketStall);Many("ForgeStall",ForgeStall,2);
                 Upgrade("Warehouse",Warehouse,1);Upgrade("Inn",Inn,1);
             }
+            }
             AssetDatabase.SaveAssets();
             if(cloth.Count>0)CovenantCityClothRebuild.RebuildSelected(cloth);
             if(beveled.Count>0)CovenantBuildingBevel.RebuildSelected(beveled);
             int repaired=CovenantBuildingSurfaceRepair.RepairLoadedMeshes(upgraded);
-            Debug.Log((upperOnly?"Upper storeys":"Building interiors")+" updated in place; buildings: "+upgraded.Count+
+            Debug.Log((finaliseAll?"Building meshes finalised":upperOnly?"Upper storeys":"Building interiors")+" updated in place; buildings: "+upgraded.Count+
                 "; repaired mesh overrides: "+repaired+"; backup: "+backup);
         }
 
@@ -1194,7 +1224,7 @@ namespace Covenant.WorldBuilding
         static void ApplyShape(string folder,string key,WorldShape shape,GameObject instance)
         {
             string root=Path.GetDirectoryName(folder).Replace('\\','/');
-            var shell=shape.ToMesh(key,out var names);
+            var shell=shape.ToMesh(IsBuilding(key)?key+" finalised":key,out var names,IsBuilding(key));
             var shellMaterials=Materials(root,names);
             var mesh=PersistMesh(shell,folder+"/"+key+".asset");
             if(!instance.TryGetComponent<MeshFilter>(out var filter))filter=instance.AddComponent<MeshFilter>();
@@ -1231,7 +1261,7 @@ namespace Covenant.WorldBuilding
             group.SetLODs(new[]{new LOD(.012f,renderers.ToArray())});group.RecalculateBounds();
             // Hollow interiors should not act like the former solid occluder.
             var flags=StaticEditorFlags.BatchingStatic|StaticEditorFlags.OccludeeStatic;
-            if(shape.Interior==null&&!shape.HasUpperStorey)flags|=StaticEditorFlags.OccluderStatic;
+            if(shape.Interior==null&&!shape.HasUpperStorey&&!shape.HasWindowPortals)flags|=StaticEditorFlags.OccluderStatic;
             GameObjectUtility.SetStaticEditorFlags(instance,flags);
         }
 
