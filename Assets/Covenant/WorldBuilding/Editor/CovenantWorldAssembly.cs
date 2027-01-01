@@ -76,6 +76,9 @@ public static class CovenantWorldAssembly
         var terrains = BuildTerrain();
         BuildWater();
         foreach (var site in sites) site();
+        var towns=world.Cast<Transform>().Where(t=>t.name.StartsWith("C0",StringComparison.Ordinal)&&!t.name.StartsWith("C06",StringComparison.Ordinal))
+            .SelectMany(t=>t.Cast<Transform>()).ToArray();
+        AddPublicHouses(towns,blockers.Concat(entrances).Select(b=>(b.building,b.key,b.bounds)));
         // Plan roads on the regional surface, then build geometry against the final surface.
         var buildings = blockers.Concat(entrances).GroupBy(b => b.building).Select(g => g.First()).ToArray();
         var regionalRoads = roads.ToArray();
@@ -1128,6 +1131,62 @@ public static class CovenantWorldAssembly
         patches.Add((centre,P(bounds.extents.x,bounds.extents.z),"soil"));
     }
 
+    // Place one actual public house near a market only when an unused, road-accessible
+    // natural plot exists. Never move an existing building, carve terrain, or build across a road.
+    static List<(Transform obj,string key,Bounds bounds)> AddPublicHouses(IEnumerable<Transform> towns,
+        IEnumerable<(Transform obj,string key,Bounds bounds)> buildings)
+    {
+        var added=new List<(Transform obj,string key,Bounds bounds)>();
+        if(WorldArchitecture.Prefab("Inn")==null||roads.Count==0)return added;
+        var all=buildings.GroupBy(b=>b.obj).Select(g=>g.First()).ToList();
+        var bounds=PrefabBounds("Inn");float radius=new Vector2(bounds.extents.x,bounds.extents.z).magnitude;
+        foreach(var town in towns)
+        {
+            if(town.parent.name.StartsWith("C06",StringComparison.Ordinal)||town.Cast<Transform>().Any(t=>
+                BuildingInterior.On(t)?.Kind==BuildingInterior.Use.Inn||t.name=="Inn"||t.name=="Pub"))continue;
+            var market=PopulationWorkplaces.Find(town,town.position,"marketstall","market stall");
+            if(market==null)continue;
+            var centre=P(market.position.x,market.position.z);
+            bool Available(Vector2 point,float yaw)
+            {
+                foreach(var old in all)
+                {
+                    var offset=old.obj.position;var oldRadius=new Vector2(old.bounds.extents.x,old.bounds.extents.z).magnitude;
+                    if(Vector2.Distance(point,P(offset.x,offset.z))<radius+oldRadius+.8f)return false;
+                }
+                float nearest=float.PositiveInfinity;
+                foreach(var road in roads)
+                {
+                    float clearance=SegmentDistance(point,road.a,road.b)-road.half-radius;
+                    if(clearance<.75f)return false;
+                    nearest=Mathf.Min(nearest,clearance);
+                }
+                return nearest<18;
+            }
+            bool placed=false;
+            for(float ring=14;ring<=52&&!placed;ring+=6)
+            for(int i=0;i<16&&!placed;i++)
+            {
+                float angle=i*Mathf.PI/8;
+                var wanted=centre+P(Mathf.Cos(angle),Mathf.Sin(angle))*ring;
+                if(!Available(wanted,0))continue;
+                var nearest=roads.OrderBy(r=>SegmentDistance(wanted,r.a,r.b)).First();
+                var segment=nearest.b-nearest.a;
+                var street=nearest.a+segment*Mathf.Clamp01(Vector2.Dot(wanted-nearest.a,segment)/Mathf.Max(.001f,segment.sqrMagnitude));
+                var facing=street-wanted;
+                float yaw=Mathf.Atan2(facing.x,facing.y)*Mathf.Rad2Deg;
+                if(!contours.Plot(wanted,yaw,bounds,0,1.2f,Available,out var fit,out var rotation,out var floor))continue;
+                group=town;
+                var inn=Spawn("Inn",fit,rotation,floor);
+                RegisterBuilding(inn,"Inn",bounds);
+                var entry=(inn.transform,"Inn",bounds);
+                all.Add(entry);added.Add(entry);placed=true;
+            }
+            if(!placed)Debug.LogWarning("No safe public-house plot near "+town.name+"; retain existing market service.");
+        }
+        return added;
+    }
+
     static void SaveRegionalNetwork(IEnumerable<(Vector2 a,Vector2 b,float half,string paint)> regionalRoads,
         IEnumerable<(Vector2 a,Vector2 b,bool stairs)> regionalFootways)
     {
@@ -1270,6 +1329,9 @@ public static class CovenantWorldAssembly
                 footways.AddRange(savedFootways.Select(r=>(r.a,r.b,true)));
             }
             else Settlements(); // Bootstrap a plan only when no regional network is saved.
+            foreach(var inn in AddPublicHouses(towns,buildings))
+                placement.Add((inn.obj,inn.key,inn.bounds,inn.obj.position,inn.obj.eulerAngles.y,
+                    Mathf.Max(1,Mathf.Max(inn.bounds.extents.x,inn.bounds.extents.z)*.83f)));
             var regionalRoads=roads.ToArray();
             var regionalFootways=footways.ToArray();
             int regionalFailures=failedRoutes;
