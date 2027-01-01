@@ -171,6 +171,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             ReflectAssignments();
             if(clock.Authoritative){Industry.Wildlife?.Advance(clock.WorldSeconds,playerTransform!=null?(Vector3?)playerTransform.position:null);Conversations.Advance(clock.WorldSeconds,host.World);Conversations.SpreadNews(clock.WorldSeconds,host.World,Roster,FreeWill);long h=(long)(clock.WorldSeconds/3600d); Industry.AdvanceTo(h);Construction.AdvanceTo(h);}
             AdvanceLogicalResidents(clock.WorldSeconds);
+            if(clock.Authoritative)Industry.AdvanceHunts(clock.WorldSeconds);
             var view=Camera.main;
             if(view!=null)
             {
