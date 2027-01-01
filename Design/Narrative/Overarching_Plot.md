@@ -1,6 +1,23 @@
 ﻿Trivium: The Inheritance of Fire
 Book I — Rise of the Covenant | Overarching Plot
 The overarching plot unites all 48 questlines around humanity's struggle over who has the right to inherit the world.
+
+Foundational canon — Trivium and the ancient world
+Trivium is not the name of the ancient world or its land. In the fictional chronology, Trivium is the band that emerges from this same land millennia after Iren's era. Their music recounts the history of the world; the musical foundation of Rise of the Covenant is therefore retrospective, rooted in the histories that these future musicians sing about. The game takes place in the history being sung, not in the band's own era.
+The land has six names, each referring to the same land rather than a nation, kingdom or political boundary. Avarun is the ancient First Empire name; each of the five living civilizations uses its own inherited or culturally reinterpreted name. These names are fictional linguistic developments, not translations from any real-world language. The shared ancestral root avar (land) survives with differing meanings and pronunciation in its descendant cultures.
+
+| Civilization | Name of the land | Cultural meaning |
+|---|---|---|
+| C06 First Empire (extinct) | Avarun | The land in its entirety. Imperial usage associates this with its claim to a single unified inheritance. |
+| C01 Ember Hearth-Clans | Kharavar | The land of the hearth-fire. Land and humanity's capacity to create are regarded as an inheritance to preserve. |
+| C02 River Covenant | Avarai | The land sustained by the living waters. Renewal, fertility and the waterways bind the land together. |
+| C03 Strait Confederacy | Varesha | The land of the joined shores. The sea is a passage connecting peoples rather than a division between them. |
+| C04 Highland Dominion | Avarath | The land entrusted by the heavens. Its name expresses the Dominion's doctrine of divine sovereignty and legitimate order. |
+| C05 Free Hearth Communities | Arven | The land we share. A colloquial descendant of the ancient name, deliberately stripped of any claim of exclusive ownership. |
+
+Use Avarun in ancient inscriptions, neutral historical references and the worldbuilding catalogue; use the culturally appropriate name in local speech, religious accounts, maps, archives and NPC memories according to the speaker's background. None of the six geographical names changes political borders. The rival meanings express different beliefs about the same inheritance; they are not objective proof that one culture's theology is correct.
+The Unity scene root `Trivium World` is a legacy technical identifier, not a canonical geographical name. Runtime renaming and related migration are separate from this lore update.
+
 Five civilizations believe they are protecting something sacred. Their motivations are individually understandable, but collectively incompatible. The First Empire collapsed under these contradictions, and the surviving civilizations are unknowingly recreating the conditions that destroyed it. Iren enters the story at the moment those contradictions are becoming impossible to contain.
 The plot
 For generations, the five civilizations have maintained an uneasy peace through trade, religious agreements and territorial concessions.
