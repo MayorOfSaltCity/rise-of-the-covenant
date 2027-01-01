@@ -14,6 +14,14 @@ namespace Covenant.Weathering
         const int Radius = 6;
         const float Cell = 6f;
         static readonly int WetnessId = Shader.PropertyToID("_CovenantWetness");
+        static readonly int SnowId = Shader.PropertyToID("_CovenantSnow");
+        static readonly int PuddleId = Shader.PropertyToID("_CovenantPuddles");
+        const float WeatherRadius = 112f, WeatherCell = 16f;
+        readonly List<Vector3> weatherNormals = new List<Vector3>();
+        Mesh weatherMesh;
+        MeshRenderer weatherRenderer;
+        int weatherX = int.MinValue, weatherZ = int.MinValue;
+        float snowpack, puddles;
         readonly Dictionary<Material, Material> weathered = new Dictionary<Material, Material>();
         readonly Dictionary<Renderer, Material[]> originals = new Dictionary<Renderer, Material[]>();
         readonly List<UnityEngine.Object> owned = new List<UnityEngine.Object>();
@@ -73,6 +81,7 @@ namespace Covenant.Weathering
             terrains = GetComponentsInChildren<Terrain>(true);
             structures = GetComponentsInChildren<MeshCollider>(true);
             if (terrains.Length == 0) return;
+            InitializeTerrainWeather();
             Shader wall = Resources.Load<Shader>("CovenantBuildingWear");
             Shader ground = Resources.Load<Shader>("CovenantGroundWear");
             Shader particle = Resources.Load<Shader>("CovenantDebris");
@@ -185,13 +194,13 @@ namespace Covenant.Weathering
         void Update()
         {
             if (!ready) return;
+            WeatherState weather = climate != null ? climate.Current : new WeatherState { WindSpeed = 3.5f, WindDirection = 45 };
+            float dt = Time.deltaTime;
+            AdvanceSurfaceWeather(weather, dt);
             Camera camera = Camera.main;
             if (camera == null) return;
             Vector3 centre = camera.transform.position;
-            WeatherState weather = climate != null ? climate.Current : new WeatherState { WindSpeed = 3.5f, WindDirection = 45 };
-            float dt = Time.deltaTime;
-            wetness = Mathf.Clamp01(wetness + dt * (weather.Precipitation == Precipitation.Rain ? weather.Intensity * .055f : -.008f));
-            Shader.SetGlobalFloat(WetnessId, wetness);
+            UpdateTerrainWeather(centre);
 
             if (Time.unscaledTime >= next)
             {
@@ -215,6 +224,109 @@ namespace Covenant.Weathering
             airClock = 0;
             EmitAir(centre, weather, elapsed);
             EmitSettlementAir(centre, weather, elapsed);
+        }
+
+        void AdvanceSurfaceWeather(WeatherState weather, float dt)
+        {
+            float rain = weather.Precipitation == Precipitation.Rain ? Mathf.Clamp01(weather.Intensity) : 0;
+            float snow = weather.Precipitation == Precipitation.Snow ? Mathf.Clamp01(weather.Intensity) : 0;
+            // Warm air and rain thaw snow; frozen snow survives clear conditions.
+            float meltRate = weather.Temperature > 0 ? Mathf.Clamp(weather.Temperature * .003f, .001f, .04f) + rain * .025f : 0;
+            float melted = Mathf.Min(snowpack, meltRate * dt);
+            snowpack = Mathf.Clamp01(snowpack + snow * .045f * dt - melted);
+            float drying = Mathf.Lerp(.004f, .016f, Mathf.InverseLerp(0, 30, weather.Temperature));
+            wetness = Mathf.Clamp01(wetness + dt * (rain * .055f - (rain > 0 ? 0 : drying)) + melted * .85f);
+            // Standing water forms more slowly than wet surfaces and drains more slowly too.
+            puddles = Mathf.Clamp01(puddles + dt * (rain * .032f * Mathf.InverseLerp(.25f, .8f, wetness) -
+                (rain > 0 ? 0 : drying * .55f)) + melted * .45f);
+            Shader.SetGlobalFloat(WetnessId, wetness);
+            Shader.SetGlobalFloat(SnowId, snowpack);
+            Shader.SetGlobalFloat(PuddleId, puddles);
+        }
+
+        void InitializeTerrainWeather()
+        {
+            var shader = Resources.Load<Shader>("CovenantTerrainWeather");
+            if (shader == null || !shader.isSupported) return;
+            var obj = new GameObject("Terrain weather (streamed)");
+            obj.transform.SetParent(transform, false);
+            weatherMesh = Own(new Mesh { name = "Terrain weather surface", indexFormat = IndexFormat.UInt32 });
+            weatherMesh.MarkDynamic();
+            obj.AddComponent<MeshFilter>().sharedMesh = weatherMesh;
+            weatherRenderer = obj.AddComponent<MeshRenderer>();
+            weatherRenderer.sharedMaterial = Own(new Material(shader) { name = "Runtime terrain weather" });
+            weatherRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            weatherRenderer.receiveShadows = true;
+            weatherRenderer.enabled = false;
+        }
+
+        void UpdateTerrainWeather(Vector3 centre)
+        {
+            if (weatherRenderer == null) return;
+            bool visible = wetness > .001f || snowpack > .001f || puddles > .001f;
+            weatherRenderer.enabled = visible;
+            if (!visible) return;
+            int x = Mathf.FloorToInt(centre.x / WeatherCell), z = Mathf.FloorToInt(centre.z / WeatherCell);
+            if (x == weatherX && z == weatherZ) return;
+            weatherX = x; weatherZ = z;
+            RebuildTerrainWeather(new Vector3((x + .5f) * WeatherCell, 0, (z + .5f) * WeatherCell));
+        }
+
+        // Sample the existing heightfield without changing terrain layers, textures or colliders.
+        // World-anchored coverage and a distance fade hide the bounded mesh's streaming edges.
+        void RebuildTerrainWeather(Vector3 centre)
+        {
+            vertices.Clear(); weatherNormals.Clear(); colors.Clear(); triangles.Clear();
+            foreach (var terrain in terrains)
+            {
+                if (terrain == null || !terrain.isActiveAndEnabled || terrain.terrainData == null) continue;
+                var data = terrain.terrainData;
+                var origin = terrain.transform.position;
+                var size = data.size;
+                int last = data.heightmapResolution - 1;
+                if (last <= 0 || size.x <= 0 || size.z <= 0) continue;
+                float dx = size.x / last, dz = size.z / last;
+                if (centre.x + WeatherRadius < origin.x || centre.x - WeatherRadius > origin.x + size.x ||
+                    centre.z + WeatherRadius < origin.z || centre.z - WeatherRadius > origin.z + size.z) continue;
+                int x0 = Mathf.Clamp(Mathf.FloorToInt((centre.x - WeatherRadius - origin.x) / dx), 0, last);
+                int z0 = Mathf.Clamp(Mathf.FloorToInt((centre.z - WeatherRadius - origin.z) / dz), 0, last);
+                int x1 = Mathf.Clamp(Mathf.CeilToInt((centre.x + WeatherRadius - origin.x) / dx), 0, last);
+                int z1 = Mathf.Clamp(Mathf.CeilToInt((centre.z + WeatherRadius - origin.z) / dz), 0, last);
+                if (x1 <= x0 || z1 <= z0) continue;
+                // Preserve native height samples, bounded to approximately metre spacing on dense tiles.
+                int stride = Mathf.Max(1, Mathf.CeilToInt(.85f / Mathf.Min(dx, dz)));
+                int hx0 = Mathf.Max(0, x0 - stride), hz0 = Mathf.Max(0, z0 - stride);
+                int hx1 = Mathf.Min(last, x1 + stride), hz1 = Mathf.Min(last, z1 + stride);
+                var heights = data.GetHeights(hx0, hz0, hx1 - hx0 + 1, hz1 - hz0 + 1);
+                float H(int a, int b) => heights[Mathf.Clamp(b, hz0, hz1) - hz0, Mathf.Clamp(a, hx0, hx1) - hx0] * size.y;
+                int nx = (x1 - x0 + stride - 1) / stride + 1;
+                int nz = (z1 - z0 + stride - 1) / stride + 1;
+                int first = vertices.Count;
+                for (int j = 0; j < nz; j++)
+                    for (int i = 0; i < nx; i++)
+                    {
+                        int a = Mathf.Min(x1, x0 + i * stride), b = Mathf.Min(z1, z0 + j * stride);
+                        float h = H(a, b);
+                        var n = data.GetInterpolatedNormal(a / (float)last, b / (float)last);
+                        float depression = (H(a - stride, b) + H(a + stride, b) + H(a, b - stride) + H(a, b + stride)) * .25f - h;
+                        float flat = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.975f, .999f, n.y));
+                        float basin = Mathf.Clamp01(.38f + depression * 5f);
+                        float hold = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.25f, .85f, n.y));
+                        vertices.Add(transform.InverseTransformPoint(origin + new Vector3(a * dx, h + .035f, b * dz)));
+                        weatherNormals.Add(transform.InverseTransformDirection(terrain.transform.TransformDirection(n)).normalized);
+                        colors.Add(new Color(flat * basin, hold, 0, 1));
+                    }
+                for (int j = 0; j < nz - 1; j++)
+                    for (int i = 0; i < nx - 1; i++)
+                    {
+                        int a = first + j * nx + i;
+                        triangles.Add(a); triangles.Add(a + nx); triangles.Add(a + 1);
+                        triangles.Add(a + 1); triangles.Add(a + nx); triangles.Add(a + nx + 1);
+                    }
+            }
+            weatherMesh.Clear();
+            weatherMesh.SetVertices(vertices); weatherMesh.SetNormals(weatherNormals);
+            weatherMesh.SetColors(colors); weatherMesh.SetTriangles(triangles, 0); weatherMesh.RecalculateBounds();
         }
 
         struct Sample
@@ -546,6 +658,10 @@ namespace Covenant.Weathering
 
         void OnDisable()
         {
+            if (weatherRenderer != null) weatherRenderer.enabled = false;
+            Shader.SetGlobalFloat(WetnessId, 0);
+            Shader.SetGlobalFloat(SnowId, 0);
+            Shader.SetGlobalFloat(PuddleId, 0);
             RestoreFireSurfaces();
             if (fireFlames != null) fireFlames.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
             if (fireTongues != null) fireTongues.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
@@ -559,6 +675,8 @@ namespace Covenant.Weathering
             foreach(var pair in originals) if(pair.Key!=null) pair.Key.sharedMaterials=pair.Value;
             foreach(var asset in owned) if(asset!=null) Destroy(asset);
             Shader.SetGlobalFloat(WetnessId,0);
+            Shader.SetGlobalFloat(SnowId,0);
+            Shader.SetGlobalFloat(PuddleId,0);
         }
     }
 }
