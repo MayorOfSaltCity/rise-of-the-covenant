@@ -376,9 +376,10 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         var actor=GetComponent<Covenant.Combat.Combatant>();
         if(actor!=null&&!actor.Active){if(motion!=null)motion.enabled=false;animationDriver.Dispose();configured=false;return;}
         // Appearance may stream in after navigation. Missing clips do not disable an NPC's ability to route.
-        bool animated=animationDriver.Ensure(GetComponentInChildren<Animator>(),library,member.Sheet,seed,member.AvatarRevision);
-        if(!animated&&!warned&&GetComponentInChildren<Animator>()!=null)
-        {var candidate=GetComponentInChildren<Animator>();var clips=library!=null?library.For(member.Sheet):null;
+        var humanoid=System.Array.Find(GetComponentsInChildren<Animator>(true),a=>a.avatar!=null&&a.avatar.isValid&&a.avatar.isHuman);
+        bool animated=animationDriver.Ensure(humanoid,library,member.Sheet,seed,member.AvatarRevision);
+        if(!animated&&!warned&&member.HasGeneratedMesh&&member.AvatarRevision>0&&GetComponentInChildren<Animator>()!=null)
+        {var candidate=humanoid??GetComponentInChildren<Animator>();var clips=library!=null?library.For(member.Sheet):null;
             string reason=candidate.avatar==null?"avatar missing":!candidate.avatar.isValid?"avatar invalid":!candidate.avatar.isHuman?"avatar not humanoid":library==null?"Resources/PopulationAnimationLibrary missing":clips==null?"sex-specific clip set missing":clips.idle==null?"idle clip missing":clips.walk==null?"walk clip missing":!clips.idle.humanMotion?"idle clip not humanoid":!clips.walk.humanMotion?"walk clip not humanoid":"animation graph unavailable";
             Debug.LogWarning("Population animation not ready: "+reason+"; "+member.Sheet.StableId,this);warned=true;}
         if(navigation!=null&&navigation.Ready&&clock!=null&&Time.time>=retry&&(!configured||revision!=navigation.Revision))
