@@ -552,6 +552,18 @@ public sealed partial class SettlementIndustry
         if(!player.Remove(id,1)){t.Store.Take(good,1);return false;}
         t.MarketGold-=price;player.Credit(price);return true;
     }
+    public bool PlayerWellNearby(Vector3 position)
+    {
+        return stations.Values.Any(s=>s.Anchor!=null&&s.Anchor.name.IndexOf("well",StringComparison.OrdinalIgnoreCase)>=0&&s.Recipes.Contains(RecipeId.DrawWater)&&Vector3.Distance(position,s.Anchor.position)<=4f);
+    }
+    public bool PlayerDrawWater(Vector3 position,Covenant.Inventory.InventoryModel player)
+    {
+        if(player==null||!player.CanAdd("industry.Water",1))return false;
+        var station=stations.Values.Where(s=>s.Anchor!=null&&s.Anchor.name.IndexOf("well",StringComparison.OrdinalIgnoreCase)>=0&&s.Recipes.Contains(RecipeId.DrawWater)&&Vector3.Distance(position,s.Anchor.position)<=4f).OrderBy(s=>Vector3.Distance(position,s.Anchor.position)).FirstOrDefault();
+        if(station==null||!facilities.TryGetValue(station.Id,out var facility)||facility.Deposit<1)return false;
+        if(!player.Add("industry.Water",1))return false;
+        facility.Deposit--;return true;
+    }
     public int QuantityAt(string town,Good good)=>towns.TryGetValue(town,out var t)?t.Store.Get(good):0;
     public Snapshot Capture()=>new Snapshot{Hour=hour,NextCargo=nextCargo,Fabric=Fabric?.Capture(),Towns=towns.Values.OrderBy(t=>t.Id,StringComparer.Ordinal).ToArray(),
         Facilities=facilities.Values.OrderBy(f=>f.Id,StringComparer.Ordinal).ToArray(),Cargo=cargo.ToArray(),
