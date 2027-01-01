@@ -75,11 +75,41 @@ namespace Covenant.Weathering
             }
         }
 
+        public static bool IsMasonry(string name) => name is "ashlar" or "basalt" or "sandstone" or "marble" or "brick" or "ruinstone";
+        public static bool IsPlaster(string name) => name is "plaster" or "whitewash" or "ochre";
+        public static bool IsTimber(string name) => name is "timber" or "darktimber" or "charred";
+
+        public static float MasonryRelief(string name) => name switch
+        {
+            "ashlar" => .01025f, "basalt" => .011f, "sandstone" => .010f,
+            "marble" => .0058f, "brick" => .0136f, "ruinstone" => .015f, _ => 0
+        };
+
         public static bool Configure(Material material, Shader shader)
         {
             if (material == null || shader == null || !shader.isSupported || !EligibleMaterial(material.name)) return false;
             Vector3 wear = MaterialWear(material.name);
-            material.shader = shader;
+            // Keep authored textures and their metre scale through a shader change.
+            var albedo = material.HasProperty("_MainTex") ? material.GetTexture("_MainTex") : null;
+            var normal = material.HasProperty("_BumpMap") ? material.GetTexture("_BumpMap") : null;
+            var mask = material.HasProperty("_SurfaceMask") ? material.GetTexture("_SurfaceMask") : null;
+            Vector2 scale = material.HasProperty("_MainTex") ? material.GetTextureScale("_MainTex") : Vector2.one;
+            Vector2 offset = material.HasProperty("_MainTex") ? material.GetTextureOffset("_MainTex") : Vector2.zero;
+            if (material.shader != shader) material.shader = shader;
+            if (albedo != null)
+            {
+                material.SetTexture("_MainTex", albedo);
+                material.SetTextureScale("_MainTex", scale);
+                material.SetTextureOffset("_MainTex", offset);
+            }
+            if (normal != null) material.SetTexture("_BumpMap", normal);
+            if (mask != null) material.SetTexture("_SurfaceMask", mask);
+            material.SetFloat("_WallMasonry", IsMasonry(material.name) ? 1 : 0);
+            material.SetFloat("_WallPlaster", IsPlaster(material.name) ? 1 : 0);
+            material.SetFloat("_WallTimber", IsTimber(material.name) ? 1 : 0);
+            material.SetFloat("_ReliefDepth", MasonryRelief(material.name));
+            if (IsMasonry(material.name) || IsPlaster(material.name) || IsTimber(material.name))
+                material.SetFloat("_Metallic", 0);
             material.SetFloat("_Grime", wear.x);
             material.SetFloat("_Moss", wear.y);
             material.SetFloat("_Vines", wear.z);
@@ -90,7 +120,7 @@ namespace Covenant.Weathering
                 "terracotta" => .8f, "plaster" or "whitewash" or "ochre" => .91f, _ => .86f
             };
             material.SetFloat("_Roughness", roughness);
-            material.SetFloat("_MicroStrength", material.name is "marble" or "greentile" ? .22f : .55f);
+            material.SetFloat("_MicroStrength", IsPlaster(material.name) ? .28f : material.name is "marble" or "greentile" ? .22f : IsTimber(material.name) ? .65f : .55f);
             material.SetFloat("_UseSurfaceMask", material.GetTexture("_SurfaceMask") != null
                 && material.GetTexture("_SurfaceMask").name == material.name + "_pbr" ? 1 : 0);
             material.enableInstancing = true;
