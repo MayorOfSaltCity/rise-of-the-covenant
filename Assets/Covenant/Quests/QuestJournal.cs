@@ -23,6 +23,18 @@ namespace Covenant.Quests {
     yield return new CommittedCivicImpact{Receipt="quest:"+state.Id+":"+state.Outcome+":"+i,Impact=impacts[i]};
   }
  }
+ public IEnumerable<CommittedQuestTrust> TrustImpacts()
+ {
+  foreach(var state in states.Values)
+  {
+   if(state.Status!=QuestStatus.Completed&&state.Status!=QuestStatus.Failed)continue;
+   var d=Find(state.Id);if(d==null||string.IsNullOrWhiteSpace(d.GiverId))continue;
+   bool success=state.Status==QuestStatus.Completed;
+   var outcome=success?Array.Find(d.Outcomes??Array.Empty<QuestOutcome>(),o=>o!=null&&o.Id==state.Outcome):d.UnsuccessfulOutcome;
+   int delta=outcome!=null&&outcome.OverrideTrustDelta?Mathf.Clamp(outcome.TrustDelta,-100,100):success?10:-10;
+   yield return new CommittedQuestTrust{Receipt="quest-trust:"+state.Id,Giver=d.GiverId,Outcome=state.Id+": "+state.Outcome,Delta=delta};
+  }
+ }
  public string Outcome(string id)=>states.TryGetValue(id,out var s)?s.Outcome:null;
  bool Conditions(string[] required,string[] forbidden){foreach(var f in required??Array.Empty<string>())if(!flags.Contains(f))return false;foreach(var f in forbidden??Array.Empty<string>())if(flags.Contains(f))return false;return true;}
  public Func<string,int> FactionLoyalty; public Func<int> CharacterLevel;
