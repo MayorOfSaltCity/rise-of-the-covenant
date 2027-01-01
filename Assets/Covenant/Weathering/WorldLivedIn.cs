@@ -119,6 +119,7 @@ namespace Covenant.Weathering
                 ConfigureMovingParticles(flyingLeaves, sand, dust);
                 InitializeSettlementAir(particle);
             }
+            InitializeFire();
             tier = CurrentTier();
             ConfigureTier();
             ready = true;
@@ -168,6 +169,7 @@ namespace Covenant.Weathering
             SetBudget(sand, WorldWearPolicy.SandBudget(tier));
             SetBudget(dust, WorldWearPolicy.DustBudget(tier));
             ConfigureSettlementAirTier();
+            ConfigureFireTier();
         }
 
         static void SetBudget(ParticleSystem ps, int budget)
@@ -205,6 +207,7 @@ namespace Covenant.Weathering
                 }
             }
 
+            UpdateFire(centre, weather, dt);
             if (dt <= 0f) return;
             airClock += dt;
             if (airClock < .1f) return;
@@ -536,8 +539,22 @@ namespace Covenant.Weathering
             mesh.RecalculateNormals();mesh.RecalculateBounds();return mesh;
         }
 
+        void OnEnable()
+        {
+            ConfigureFireTier();
+        }
+
+        void OnDisable()
+        {
+            RestoreFireSurfaces();
+            if (fireFlames != null) fireFlames.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+            if (fireSparks != null) fireSparks.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+            if (fireSmoke != null) fireSmoke.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+        }
+
         void OnDestroy()
         {
+            RestoreFireSurfaces();
             foreach(var pair in originals) if(pair.Key!=null) pair.Key.sharedMaterials=pair.Value;
             foreach(var asset in owned) if(asset!=null) Destroy(asset);
             Shader.SetGlobalFloat(WetnessId,0);

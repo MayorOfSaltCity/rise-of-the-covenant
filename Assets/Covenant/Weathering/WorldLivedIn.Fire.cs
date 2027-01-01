@@ -1,0 +1,367 @@
+using System;
+using System.Collections.Generic;
+using Covenant.Climate;
+using Covenant.Performance;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Covenant.Weathering
+{
+    // Uses the existing world presentation lifecycle and shared particle budgets.
+    public sealed partial class WorldLivedIn
+    {
+        sealed class FireSource
+        {
+            public Bounds LocalBounds;
+            public Vector3 Origin;
+            public float Width, Depth, Height, Phase;
+            public float FlameDebt, SparkDebt, SmokeDebt;
+        }
+
+        sealed class FireSurface
+        {
+            public MeshRenderer Renderer;
+            public int[] Slots;
+            public Material[] SourceMaterials;
+            public readonly List<FireSource> Sources = new List<FireSource>();
+            public bool Active, Indoor, HasChimney;
+            public float Distance;
+        }
+
+        readonly List<FireSurface> fireSurfaces = new List<FireSurface>();
+        readonly List<FireSurface> nearbyFireSurfaces = new List<FireSurface>();
+        readonly List<FireSource> litFires = new List<FireSource>();
+        readonly Light[] fireLights = new Light[3];
+        ParticleSystem fireFlames, fireSparks, fireSmoke;
+        Material hiddenFire;
+        float nextFireSelection;
+        int activeFireLimit;
+
+        void InitializeFire()
+        {
+            var shader = Resources.Load<Shader>("CovenantFire");
+            if (shader == null || !shader.isSupported) return;
+
+            // Read the existing authored fire submeshes, not guessed building positions.
+            var boundsCache = new Dictionary<(Mesh, int), List<Bounds>>();
+            foreach (var renderer in GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (!renderer.TryGetComponent<MeshFilter>(out var filter)) continue;
+                var mesh = filter.sharedMesh;
+                var materials = renderer.sharedMaterials;
+                if (mesh == null || !mesh.isReadable || mesh.subMeshCount != materials.Length) continue;
+                var slots = new List<int>();
+                var surface = new FireSurface
+                {
+                    Renderer = renderer,
+                    Indoor = renderer.name == "Generated furnishings",
+                    HasChimney = renderer.name.StartsWith("ForgeStall", StringComparison.Ordinal)
+                        || renderer.name == "Communal furnace" || renderer.name == "Great furnace"
+                };
+                for (int slot = 0; slot < materials.Length; slot++)
+                {
+                    if (materials[slot] == null || materials[slot].name != "fire") continue;
+                    if (mesh.GetTopology(slot) != MeshTopology.Triangles) continue;
+                    if (!boundsCache.TryGetValue((mesh, slot), out var bounds))
+                    {
+                        bounds = FindFireBounds(mesh, slot);
+                        boundsCache.Add((mesh, slot), bounds);
+                    }
+                    if (bounds.Count == 0) continue;
+                    slots.Add(slot);
+                    foreach (var box in bounds)
+                        surface.Sources.Add(new FireSource { LocalBounds = box, Phase = AirRange(0, 100) });
+                }
+                if (slots.Count == 0) continue;
+                surface.Slots = slots.ToArray();
+                surface.SourceMaterials = new Material[slots.Count];
+                for (int i = 0; i < slots.Count; i++) surface.SourceMaterials[i] = materials[slots[i]];
+                fireSurfaces.Add(surface);
+            }
+            if (fireSurfaces.Count == 0) return;
+
+            var noise = Own(MakeFireNoise());
+            hiddenFire = FireMaterial(shader, noise, 3, "Hidden authored flame");
+            fireFlames = CreateParticles("Fire: turbulent flames", FireMaterial(shader, noise, 0, "Flame"), null, 400, false);
+            fireSparks = CreateParticles("Fire: rising sparks", FireMaterial(shader, noise, 1, "Sparks"), null, 96, false);
+            fireSmoke = CreateParticles("Fire: drifting smoke", FireMaterial(shader, noise, 2, "Smoke"), null, 48, false);
+            ConfigureFireEmitter(fireFlames, true);
+            ConfigureFireEmitter(fireSparks, false);
+            ConfigureFireEmitter(fireSmoke, false);
+            ConfigureNoise(fireFlames, .18f, 1.1f);
+            ConfigureNoise(fireSparks, .28f, .8f);
+            ConfigureNoise(fireSmoke, .21f, .38f);
+            Grow(fireFlames, .75f, 1.08f);
+            Grow(fireSparks, 1f, .22f);
+            Grow(fireSmoke, .6f, 1.8f);
+            for (int i = 0; i < fireLights.Length; i++)
+            {
+                var obj = new GameObject("Fire light " + (i + 1));
+                obj.transform.SetParent(transform, false);
+                var light = obj.AddComponent<Light>();
+                light.type = LightType.Point;
+                light.color = new Color(1f, .56f, .22f);
+                light.shadows = LightShadows.None;
+                light.renderMode = LightRenderMode.Auto;
+                light.enabled = false;
+                fireLights[i] = light;
+            }
+        }
+
+        // WorldShape is flat shaded: triangle vertices can be duplicated between faces.
+        // Join touching triangle bounds instead of assuming shared vertex indices.
+        static List<Bounds> FindFireBounds(Mesh mesh, int slot)
+        {
+            var result = new List<Bounds>();
+            var vertices = mesh.vertices;
+            var indices = mesh.GetTriangles(slot);
+            for (int i = 0; i + 2 < indices.Length; i += 3)
+            {
+                var box = new Bounds(vertices[indices[i]], Vector3.zero);
+                box.Encapsulate(vertices[indices[i + 1]]);
+                box.Encapsulate(vertices[indices[i + 2]]);
+                for (int j = 0; j < result.Count;)
+                {
+                    var padded = result[j];
+                    padded.Expand(.04f);
+                    if (!box.Intersects(padded)) { j++; continue; }
+                    box.Encapsulate(result[j]);
+                    result.RemoveAt(j);
+                    j = 0; // Merging can bridge a previously separate face.
+                }
+                result.Add(box);
+            }
+            return result;
+        }
+
+        static Texture2D MakeFireNoise()
+        {
+            const int size = 128;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, true, true)
+            {
+                name = "Periodic combustion noise", wrapMode = TextureWrapMode.Repeat,
+                filterMode = FilterMode.Bilinear
+            };
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float u = (float)x / size, v = (float)y / size;
+                byte broad = (byte)(255 * PeriodicFireNoise(u, v, 4, 19));
+                byte fine = (byte)(255 * PeriodicFireNoise(u, v, 11, 37));
+                pixels[y * size + x] = new Color32(broad, fine, 0, 255);
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(true, true);
+            return texture;
+        }
+
+        static float PeriodicFireNoise(float u, float v, float frequency, float seed)
+        {
+            float x = u * frequency, y = v * frequency;
+            float a = Mathf.Lerp(Mathf.PerlinNoise(seed+x, seed+y), Mathf.PerlinNoise(seed+x-frequency, seed+y), u);
+            float b = Mathf.Lerp(Mathf.PerlinNoise(seed+x, seed+y-frequency), Mathf.PerlinNoise(seed+x-frequency, seed+y-frequency), u);
+            return Mathf.Clamp01(Mathf.Lerp(a, b, v));
+        }
+
+        Material FireMaterial(Shader shader, Texture2D noise, int mode, string label)
+        {
+            var material = Own(new Material(shader) { name = label });
+            material.SetTexture("_Noise", noise);
+            material.SetFloat("_Mode", mode);
+            // Smoke composites after flames. Transparent proxy has no depth or shadow pass.
+            material.renderQueue = mode == 2 ? 3010 : 3000;
+            return material;
+        }
+
+        static void ConfigureFireEmitter(ParticleSystem system, bool upright)
+        {
+            var main = system.main;
+            main.startRotation3D = false;
+            main.startRotation = 0f;
+            main.startSize3D = true;
+            var renderer = system.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = upright ? ParticleSystemRenderMode.VerticalBillboard : ParticleSystemRenderMode.Billboard;
+            renderer.sortMode = ParticleSystemSortMode.Distance;
+            renderer.minParticleSize = 0;
+            renderer.maxParticleSize = .5f;
+        }
+
+        void ConfigureFireTier()
+        {
+            if (fireFlames == null) return;
+            activeFireLimit = tier == PerformanceTier.High ? 12 : tier == PerformanceTier.Balanced ? 7 : 3;
+            SetBudget(fireFlames, activeFireLimit * 36);
+            SetBudget(fireSparks, activeFireLimit * 8);
+            SetBudget(fireSmoke, tier == PerformanceTier.High ? 48 : tier == PerformanceTier.Balanced ? 24 : 0);
+            nextFireSelection = 0;
+        }
+
+        void SelectNearbyFires(Vector3 viewer)
+        {
+            nearbyFireSurfaces.Clear();
+            litFires.Clear();
+            float radius = tier == PerformanceTier.Low ? 24f : 45f;
+            foreach (var surface in fireSurfaces)
+            {
+                var renderer = surface.Renderer;
+                surface.Distance = float.PositiveInfinity;
+                if (renderer != null && renderer.enabled && renderer.gameObject.activeInHierarchy)
+                {
+                    var t = renderer.transform;
+                    foreach (var source in surface.Sources)
+                    {
+                        var b = source.LocalBounds;
+                        source.Origin = t.TransformPoint(new Vector3(b.center.x, b.min.y, b.center.z));
+                        source.Width = Mathf.Max(.08f, t.TransformVector(Vector3.right * b.size.x).magnitude);
+                        source.Depth = Mathf.Max(.08f, t.TransformVector(Vector3.forward * b.size.z).magnitude);
+                        float authoredHeight = t.TransformVector(Vector3.up * b.size.y).magnitude;
+                        source.Height = Mathf.Max(authoredHeight, Mathf.Max(Mathf.Max(source.Width, source.Depth) * .65f, .12f));
+                        surface.Distance = Mathf.Min(surface.Distance, (source.Origin - viewer).sqrMagnitude);
+                    }
+                }
+                if (surface.Distance <= radius * radius) nearbyFireSurfaces.Add(surface);
+            }
+            nearbyFireSurfaces.Sort((a,b) => a.Distance.CompareTo(b.Distance));
+            int remaining = activeFireLimit;
+            foreach (var surface in nearbyFireSurfaces)
+            {
+                // All visible fire slots of a renderer are replaced together or not at all.
+                if (surface.Sources.Count > remaining) continue;
+                remaining -= surface.Sources.Count;
+                litFires.AddRange(surface.Sources);
+            }
+            foreach (var surface in fireSurfaces)
+            {
+                bool selected = surface.Sources.Count > 0 && litFires.Contains(surface.Sources[0]);
+                if (selected != surface.Active) SetFireSurface(surface, selected);
+            }
+            litFires.Sort((a,b) => (a.Origin-viewer).sqrMagnitude.CompareTo((b.Origin-viewer).sqrMagnitude));
+        }
+
+        void SetFireSurface(FireSurface surface, bool active)
+        {
+            surface.Active = active;
+            if (surface.Renderer == null) return;
+            var materials = surface.Renderer.sharedMaterials;
+            for (int i = 0; i < surface.Slots.Length; i++)
+            {
+                int slot = surface.Slots[i];
+                if (slot >= materials.Length) continue;
+                if (active && materials[slot] == surface.SourceMaterials[i]) materials[slot] = hiddenFire;
+                else if (!active && materials[slot] == hiddenFire) materials[slot] = surface.SourceMaterials[i];
+            }
+            surface.Renderer.sharedMaterials = materials;
+            foreach (var source in surface.Sources)
+            {
+                source.FlameDebt = active ? 3 : 0;
+                source.SparkDebt = source.SmokeDebt = 0;
+            }
+        }
+
+        void UpdateFire(Vector3 viewer, WeatherState weather, float dt)
+        {
+            if (fireFlames == null) return;
+            if (Time.unscaledTime >= nextFireSelection)
+            {
+                nextFireSelection = Time.unscaledTime + .25f;
+                SelectNearbyFires(viewer);
+            }
+            float angle = weather.WindDirection * Mathf.Deg2Rad;
+            Vector3 wind = new Vector3(Mathf.Sin(angle), 0, Mathf.Cos(angle)) * Mathf.Clamp(weather.WindSpeed, 0, 12);
+            if (dt > 0)
+            {
+                foreach (var surface in nearbyFireSurfaces)
+                {
+                    if (!surface.Active || surface.Renderer == null || !surface.Renderer.gameObject.activeInHierarchy) continue;
+                    foreach (var source in surface.Sources)
+                        EmitFire(source, surface.Renderer.transform, surface.Indoor, surface.HasChimney, wind, Mathf.Min(dt, .1f));
+                }
+            }
+            int lightLimit = tier == PerformanceTier.Low ? 1 : tier == PerformanceTier.Balanced ? 2 : 3;
+            for (int i = 0; i < fireLights.Length; i++)
+            {
+                var light = fireLights[i];
+                light.enabled = i < lightLimit && i < litFires.Count;
+                if (!light.enabled) continue;
+                var source = litFires[i];
+                float time = Time.time;
+                float flicker = .78f + .35f * Mathf.PerlinNoise(source.Phase, time * 6f)
+                    + .12f * Mathf.PerlinNoise(source.Phase + 17, time * 15f);
+                light.transform.position = source.Origin + Vector3.up * source.Height * .55f;
+                light.range = Mathf.Clamp(2.5f + source.Height * 3f, 2.5f, 11f);
+                light.intensity = Mathf.Clamp(.65f + source.Height * .55f, .65f, 2.8f) * flicker;
+            }
+        }
+
+        void EmitFire(FireSource source, Transform anchor, bool indoor, bool chimney, Vector3 wind, float dt)
+        {
+            if (indoor || chimney) wind *= .12f;
+            float height = source.Height;
+            source.FlameDebt += dt * 26;
+            source.SparkDebt += dt * (chimney ? 1f : 5f);
+            if (!indoor && !chimney && tier != PerformanceTier.Low) source.SmokeDebt += dt * 2f;
+            int count = Mathf.Min(6, Mathf.FloorToInt(source.FlameDebt));
+            source.FlameDebt -= count;
+            for (int i = 0; i < count; i++)
+            {
+                float life = AirRange(.45f, .85f);
+                float cardHeight = height * AirRange(.65f, 1.05f);
+                float cardWidth = Mathf.Max(.07f, Mathf.Max(source.Width, source.Depth) * AirRange(.38f, .76f));
+                fireFlames.Emit(new ParticleSystem.EmitParams
+                {
+                    position = FireOffset(source, anchor) + Vector3.up * cardHeight * .36f,
+                    velocity = Vector3.up * (height * AirRange(.32f,.78f)/life) + wind * .055f,
+                    startSize3D = new Vector3(cardWidth, cardHeight, 1),
+                    startLifetime = life,
+                    startColor = new Color(AirRandom(), 1, 1, AirRange(.75f, 1))
+                }, 1);
+            }
+            count = Mathf.Min(3, Mathf.FloorToInt(source.SparkDebt));
+            source.SparkDebt -= count;
+            for (int i = 0; i < count; i++)
+            {
+                float size = Mathf.Clamp(height * AirRange(.018f,.05f), .012f,.10f);
+                fireSparks.Emit(new ParticleSystem.EmitParams
+                {
+                    position = FireOffset(source, anchor) + Vector3.up * height * .5f,
+                    velocity = Vector3.up * AirRange(.5f,1.6f) * Mathf.Sqrt(height) + wind * .13f,
+                    startSize3D = Vector3.one * size, startLifetime = AirRange(.45f,1.5f),
+                    startColor = new Color(AirRandom(),1,1,1)
+                }, 1);
+            }
+            count = Mathf.Min(2, Mathf.FloorToInt(source.SmokeDebt));
+            source.SmokeDebt -= count;
+            for (int i = 0; i < count; i++)
+            {
+                float size = Mathf.Max(.12f, height * AirRange(.35f,.65f));
+                fireSmoke.Emit(new ParticleSystem.EmitParams
+                {
+                    position = source.Origin + Vector3.up * height * .85f,
+                    velocity = Vector3.up * AirRange(.35f,.75f) + wind * .2f,
+                    startSize3D = Vector3.one * size, startLifetime = AirRange(1.8f,3f),
+                    startColor = new Color(AirRandom(),1,1,.25f)
+                }, 1);
+            }
+        }
+
+        Vector3 FireOffset(FireSource source, Transform anchor)
+        {
+            // Spread over the original local fuel bed, honoring rotated buildings.
+            var b = source.LocalBounds;
+            var p = new Vector3(b.center.x + AirRange(-.32f,.32f)*b.size.x,
+                b.min.y, b.center.z + AirRange(-.32f,.32f)*b.size.z);
+            return anchor.TransformPoint(p);
+        }
+
+        void RestoreFireSurfaces()
+        {
+            foreach (var surface in fireSurfaces)
+                if (surface.Active) SetFireSurface(surface, false);
+            foreach (var light in fireLights)
+                if (light != null) light.enabled = false;
+            litFires.Clear();
+            nextFireSelection = 0;
+        }
+    }
+}
