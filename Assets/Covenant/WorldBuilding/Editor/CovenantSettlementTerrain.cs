@@ -156,10 +156,8 @@ public static class CovenantSettlementTerrain
                 bool found=false; Bounds bounds=default;
                 foreach(var filter in filters)
                 {
-                    if(filter.sharedMesh==null) continue;
-                    string path=AssetDatabase.GetAssetPath(filter.sharedMesh);
-                    if(!path.StartsWith("Assets/World/Generated/Buildings/",StringComparison.Ordinal)) continue;
-                    var local=filter.sharedMesh.bounds;
+                    if(!CovenantStructureGeometry.TryGetAuthoredMesh(filter,out var authored))continue;
+                    var local=authored.bounds;
                     for(int c=0;c<8;c++)
                     {
                         var p=filter.transform.TransformPoint(local.center+Vector3.Scale(local.extents,
