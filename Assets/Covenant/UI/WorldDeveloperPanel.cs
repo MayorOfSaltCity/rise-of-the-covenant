@@ -1,5 +1,6 @@
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 using System;
+using System.Globalization;
 using UnityEngine;
 using Covenant.Climate;
 using Covenant.Integration;
@@ -12,7 +13,7 @@ namespace Covenant.UI
         const double SecondsPerDay = 86400d;
         private QuestWorldClock clock;
         private ClimateDirector climate;
-        private string hour = "", minute = "", status = "";
+        private string hour = "", minute = "", multiplier = "", status = "";
 
         public void Open()
         {
@@ -24,6 +25,7 @@ namespace Covenant.UI
                 var time = TimeSpan.FromSeconds(clock.WorldSeconds % SecondsPerDay);
                 hour = time.Hours.ToString("00");
                 minute = time.Minutes.ToString("00");
+                multiplier = clock.Multiplier.ToString("G", CultureInfo.InvariantCulture);
             }
         }
 
@@ -57,6 +59,24 @@ namespace Covenant.UI
             if (GUILayout.Button("Set time")) SetTime();
             GUILayout.EndHorizontal();
             GUILayout.Label("Moves forward to the next selected time.");
+            GUILayout.BeginHorizontal();
+            GUILayout.Label($"Clock speed: {clock.Multiplier:G}×");
+            multiplier = GUILayout.TextField(multiplier, 12, GUILayout.Width(85));
+            if (GUILayout.Button("Set speed")) SetMultiplier();
+            GUILayout.EndHorizontal();
+            GUILayout.Label("0× freezes automatic time; 1× is real time.");
+        }
+
+        private void SetMultiplier()
+        {
+            if (!float.TryParse(multiplier, NumberStyles.Float, CultureInfo.InvariantCulture, out float value) ||
+                !clock.TrySetMultiplier(value))
+            {
+                status = $"Enter a multiplier from 0 to {QuestWorldClock.MaximumDeveloperMultiplier:0}.";
+                return;
+            }
+            multiplier = clock.Multiplier.ToString("G", CultureInfo.InvariantCulture);
+            status = $"Clock speed set to {clock.Multiplier:G}×.";
         }
 
         private void SetTime()
