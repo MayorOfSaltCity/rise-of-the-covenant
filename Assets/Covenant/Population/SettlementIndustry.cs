@@ -398,6 +398,15 @@ public sealed partial class SettlementIndustry
                     shipment.Departed=true;
                 continue;
             }
+            // Grouped carriers travel physically; do not advance their abstract delivery
+            // until the companion and Iren have reached the same destination.
+            var companion=bodies[shipment.Carrier];
+            var life=companion.GetComponent<PopulationLife>();
+            if(life!=null&&life.InPlayerGroup)
+            {
+                var destination=Centre(shipment.Returning?shipment.Origin:shipment.Destination);
+                if(!life.GroupArrived(destination,15f))continue;
+            }
             bool returning=shipment.Returning;
             if(working)PayWork(shipment.Carrier,shipment.Origin);
             if(shipment.Advance(working,towns[shipment.Destination].Store))cargo.Remove(shipment);
