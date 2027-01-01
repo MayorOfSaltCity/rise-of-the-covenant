@@ -214,9 +214,33 @@ public sealed class IrenInteraction : MonoBehaviour
         }
         finally{if(pending==token)pending=null;token.Dispose();}
     }
+    enum MerchantSpecialty { Provisions, Drinks, Metal, Textiles, Building, General }
+    MerchantSpecialty Specialty(PopulationMember npc)
+    {
+        // Stable assignment, independent of frame order and random runtime hashes.
+        var peers=FindObjectsByType<PopulationMember>(FindObjectsInactive.Include,FindObjectsSortMode.None)
+            .Where(n=>Merchant(n)&&n.Sheet.Settlement==npc.Sheet.Settlement)
+            .OrderBy(n=>n.StableId,StringComparer.Ordinal).ToArray();
+        if(peers.Length<=1)return MerchantSpecialty.General;
+        int index=Array.IndexOf(peers,npc);
+        return index<0?MerchantSpecialty.General:(MerchantSpecialty)(index%6);
+    }
+    bool Offers(PopulationMember npc,Good good)
+    {
+        switch(Specialty(npc))
+        {
+            case MerchantSpecialty.Provisions:return good==Good.Food||good==Good.Fish||good==Good.Grain||good==Good.Honey||good==Good.Water;
+            case MerchantSpecialty.Drinks:return good==Good.Water||good==Good.Mead;
+            case MerchantSpecialty.Metal:return good==Good.Iron||good==Good.Bronze||good==Good.Ore||good==Good.CopperOre||good==Good.TinOre||good==Good.GoldOre||good==Good.Gilt||good==Good.Charcoal||good==Good.Slag;
+            case MerchantSpecialty.Textiles:return good==Good.Fiber||good==Good.Cloth;
+            case MerchantSpecialty.Building:return good!=Good.Count&&!OffersCategoryOther(good);
+            default:return good!=Good.Count;
+        }
+    }
+    bool OffersCategoryOther(Good good)=>good==Good.Food||good==Good.Fish||good==Good.Grain||good==Good.Honey||good==Good.Water||good==Good.Mead||good==Good.Iron||good==Good.Bronze||good==Good.Ore||good==Good.CopperOre||good==Good.TinOre||good==Good.GoldOre||good==Good.Gilt||good==Good.Charcoal||good==Good.Slag||good==Good.Fiber||good==Good.Cloth;
     void Trade(Good good,int price,bool buy)
     {
-        if(!Reach(partner)||!Merchant(partner)){status="Merchant unavailable.";return;}
+        if(!Reach(partner)||!Merchant(partner)||!Offers(partner,good)){status="Merchant unavailable or does not trade this good.";return;}
         if(!streamer.Industry.PlayerTrade(partner.Sheet.Settlement,good,owner.Inventory,price,buy)){status="Trade refused";return;}
         var npc=partner.GetComponent<NpcIdentity>();
         if(npc!=null)streamer.Conversations.CompleteTrade(FindFirstObjectByType<NpcWorldHost>()?.World,npc.Id,"CH001",npc.HomeSettlement,Now,good.ToString(),price,buy);
@@ -366,8 +390,8 @@ public sealed class IrenInteraction : MonoBehaviour
         }
         else if(streamer?.Industry!=null&&owner?.Inventory!=null&&partner?.Sheet!=null)
         {
-            GUILayout.Label("Gold: "+owner.Inventory.Gold);scroll=GUILayout.BeginScrollView(scroll);
-            foreach(Good good in Enum.GetValues(typeof(Good)))if(good!=Good.Count)
+            GUILayout.Label(Specialty(partner)+" merchant | Gold: "+owner.Inventory.Gold);scroll=GUILayout.BeginScrollView(scroll);
+            foreach(Good good in Enum.GetValues(typeof(Good)))if(Offers(partner,good))
             {
                 string id="industry."+good;var item=owner.Catalogue.Find(id);if(item==null)continue;
                 int stock=streamer.Industry.QuantityAt(partner.Sheet.Settlement,good);
