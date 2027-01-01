@@ -12,6 +12,7 @@ namespace Covenant.WorldBuilding
         readonly List<Vector2> uvs = new List<Vector2>();
         readonly Dictionary<string, List<int>> parts = new Dictionary<string, List<int>>();
         Matrix4x4 matrix = Matrix4x4.identity;
+        internal WorldInteriorDesign Interior { get; set; }
 
         public void At(Vector3 position, float yaw, Action build)
         {
