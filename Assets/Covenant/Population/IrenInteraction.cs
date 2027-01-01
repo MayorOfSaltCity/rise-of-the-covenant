@@ -270,11 +270,60 @@ public sealed class IrenInteraction : MonoBehaviour
         }
         GUILayout.EndHorizontal();
     }
+    Texture2D merchantIcon;
+    PopulationMember[] markedMerchants=Array.Empty<PopulationMember>();
+    float nextMerchantScan;
+    Texture2D MerchantIcon()
+    {
+        if(merchantIcon!=null)return merchantIcon;
+        const int n=64;
+        merchantIcon=new Texture2D(n,n,TextureFormat.RGBA32,false);
+        merchantIcon.name="Merchant coin purse";
+        for(int y=0;y<n;y++)for(int x=0;x<n;x++)
+        {
+            float u=(x-31.5f)/32f,v=(y-31.5f)/32f;
+            bool body=u*u/.49f+(v+.18f)*(v+.18f)/.40f<1;
+            bool neck=v>.25f&&v<.65f&&Mathf.Abs(u)<.30f+(v-.25f)*.5f;
+            bool tie=v>.20f&&v<.32f&&Mathf.Abs(u)<.40f;
+            bool coin=(u-.04f)*(u-.04f)+(v+.18f)*(v+.18f)<.075f;
+            merchantIcon.SetPixel(x,y,tie||coin?new Color(1,.82f,.32f):body||neck?new Color(.66f,.40f,.16f):Color.clear);
+        }
+        merchantIcon.Apply();return merchantIcon;
+    }
+    void DrawMerchantMarkers()
+    {
+        if(Event.current.type!=EventType.Repaint)return;
+        var cam=Camera.main;if(cam==null)return;
+        if(Time.unscaledTime>=nextMerchantScan)
+        {
+            nextMerchantScan=Time.unscaledTime+.5f;
+            markedMerchants=FindObjectsByType<PopulationMember>(FindObjectsSortMode.None).Where(Merchant).ToArray();
+        }
+        foreach(var npc in markedMerchants)
+        {
+            if(npc==null||!npc.IsPresented||!npc.isActiveAndEnabled||!Merchant(npc))continue;
+            var combat=npc.GetComponent<Combatant>();if(combat!=null&&!combat.Active)continue;
+            var pos=npc.transform.position+Vector3.up*2.15f;
+            float distance=Vector3.Distance(cam.transform.position,pos);
+            if(distance>35)continue;
+            var screen=cam.WorldToScreenPoint(pos);
+            if(screen.z<=0||screen.x<0||screen.x>Screen.width||screen.y<0||screen.y>Screen.height)continue;
+            bool blocked=false;
+            foreach(var hit in Physics.RaycastAll(cam.transform.position,(pos-cam.transform.position).normalized,distance,~0,QueryTriggerInteraction.Ignore))
+                if(!hit.collider.transform.IsChildOf(transform)&&hit.collider.GetComponentInParent<PopulationMember>()!=npc){blocked=true;break;}
+            if(blocked)continue;
+            var old=GUI.color;GUI.color=new Color(1,1,1,Mathf.Clamp01((35-distance)/10));
+            float size=Mathf.Clamp(52-distance,24,42);
+            GUI.DrawTexture(new Rect(screen.x-size/2,Screen.height-screen.y-size/2,size,size),MerchantIcon());
+            GUI.color=old;
+        }
+    }
     void OnGUI()
     {
         if(actions==null||GameLifecycle.Instance==null||!GameLifecycle.Instance.Modes.AcceptsMovement)return;
         if(!PanelOpen)
         {
+            DrawMerchantMarkers();
             GUILayout.BeginArea(new Rect(Screen.width*.34f,Screen.height-115,Screen.width*.32f,110),GUI.skin.box);
             var wildlife=streamer?.Industry?.Wildlife;
             var animal=wildlife?.NearbyTarget(transform,2.5f);
@@ -326,7 +375,7 @@ public sealed class IrenInteraction : MonoBehaviour
         if(pending==null)GUILayout.Label(status);if(GUILayout.Button("Close"))Close();GUILayout.EndArea();
     }
     void OnDisable(){Close();}
-    void OnDestroy(){if(fist!=null)Destroy(fist);foreach(var item in definitions)Destroy(item);if(catalogue!=null)Destroy(catalogue);}
+    void OnDestroy(){if(merchantIcon!=null)Destroy(merchantIcon);if(fist!=null)Destroy(fist);foreach(var item in definitions)Destroy(item);if(catalogue!=null)Destroy(catalogue);}
 }
 
 internal static class PopulationDialogueSettings
