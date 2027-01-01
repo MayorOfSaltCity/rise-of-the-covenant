@@ -327,8 +327,15 @@ public sealed class IrenInteraction : MonoBehaviour
         var life=partner!=null?partner.GetComponent<PopulationLife>():null;
         if(life==null||!Reach(partner))return;
         GUILayout.BeginHorizontal();
-        if(!life.InPlayerGroup&&life.CanJoinGroup(transform)&&GUILayout.Button("Add to group"))
-            status=life.RequestGroupOrder(transform,PopulationLife.CivilianOrder.None)?"Joined group":"Resident declines";
+        int trust=streamer?.RememberedAffinity(partner.StableId,"CH001")??0;
+        bool shared=life.TrySharedObjective(out var activity,out var destination);
+        if(!life.InPlayerGroup)
+        {
+            if(life.CanJoinGroup(transform,trust:trust)&&GUILayout.Button("Add to group"))
+                status=life.RequestGroupOrder(transform,PopulationLife.CivilianOrder.Follow,trust:trust)?"Joined group":"Resident declines";
+            else if(shared&&life.CanJoinGroup(transform,activity,destination,trust)&&GUILayout.Button("Join "+activity+" together"))
+                status=life.RequestGroupOrder(transform,PopulationLife.CivilianOrder.Follow,activity:activity,destination:destination,trust:trust)?"Joined group":"Resident declines";
+        }
         if(life.InPlayerGroup)
         {
             foreach(var order in new[]{PopulationLife.CivilianOrder.Follow,PopulationLife.CivilianOrder.Wait,PopulationLife.CivilianOrder.Hide,PopulationLife.CivilianOrder.Flee})
