@@ -219,7 +219,17 @@ public sealed partial class SettlementIndustry
     }
     bool AtStation(string id,Station station)
     {
-        var body=bodies[id];if(!body.IsPresented)return true;
+        var body=bodies[id];
+        if(!body.IsPresented)
+        {
+            // Gathering and brewing require arrival even in abstract simulation.
+            if(IsGatheringWork(id))
+            {
+                var worksite=Anchor(station);
+                return worksite!=null&&HorizontalDistance(body.transform.position,worksite.position)<=23;
+            }
+            return true;
+        }
         var life=body.GetComponent<PopulationLife>();if(life==null||life.Activity!="Work"||!life.IndustryWorking)return false;
         var anchor=Anchor(station);
         if(anchor==null)return false;
@@ -437,7 +447,7 @@ public sealed partial class SettlementIndustry
                 if(AtStation(worker.StableId,station)){Fabric.Work();PayWork(worker.StableId,Fabric.Town);}
             }
         }
-        foreach(var facility in facilities.Values.OrderByDescending(f=>f.Condition<60).ThenByDescending(f=>f.Active).ThenBy(f=>f.Id,StringComparer.Ordinal))
+        foreach(var facility in facilities.Values.OrderByDescending(f=>f.Condition<60).ThenByDescending(f=>f.Active).ThenBy(f=>f.Allowed.Contains(RecipeId.DrawWater)||f.Allowed.Contains(RecipeId.Bake)||f.Allowed.Contains(RecipeId.HarvestGrain)?0:f.Allowed.Contains(RecipeId.BrewMead)?2:1).ThenBy(f=>f.Id,StringComparer.Ordinal))
         {
             var station=stations[facility.Id];var store=towns[station.Town].Store;
             bool repair=facility.Condition<60&&store.Get(Good.Timber)>0&&store.Get(Good.Iron)>0;
