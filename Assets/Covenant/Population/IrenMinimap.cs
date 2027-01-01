@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Diagnostics;
 using UnityEngine;
 using Covenant.Core;
@@ -16,16 +17,24 @@ public sealed class IrenMinimap : MonoBehaviour
     float nextPopulationLookup;
     readonly Color water=new Color(.10f,.23f,.30f);
 
+    readonly struct Tile
+    {
+        public readonly TerrainData Data;
+        public readonly Vector3 Origin,Size;
+        public Tile(Terrain terrain){Data=terrain.terrainData;Origin=terrain.transform.position;Size=Data.size;}
+    }
     void OnEnable(){StartCoroutine(Bake());}
     IEnumerator Bake()
     {
         var terrains=Terrain.activeTerrains;
         if(terrains.Length==0)yield break;
         bool found=false;Bounds bounds=default;
+        var tiles=new List<Tile>(terrains.Length);
         foreach(var terrain in terrains)
         {
             if(terrain==null||terrain.terrainData==null)continue;
-            var b=new Bounds(terrain.transform.position+terrain.terrainData.size*.5f,terrain.terrainData.size);
+            var tile=new Tile(terrain);tiles.Add(tile);
+            var b=new Bounds(tile.Origin+tile.Size*.5f,tile.Size);
             if(!found){bounds=b;found=true;}else bounds.Encapsulate(b);
         }
         if(!found)yield break;
@@ -40,10 +49,9 @@ public sealed class IrenMinimap : MonoBehaviour
             {
                 float wx=world.xMin+(x+.5f)/Resolution*world.width;
                 Color color=water;
-                foreach(var terrain in terrains)
+                foreach(var tile in tiles)
                 {
-                    if(terrain==null||terrain.terrainData==null)continue;
-                    var origin=terrain.transform.position;var data=terrain.terrainData;var size=data.size;
+                    var origin=tile.Origin;var data=tile.Data;var size=tile.Size;
                     float u=(wx-origin.x)/size.x,v=(z-origin.z)/size.z;
                     if(u<0||v<0||u>1||v>1)continue;
                     float h=data.GetInterpolatedHeight(u,v)+origin.y;
@@ -98,9 +106,10 @@ public sealed class IrenMinimap : MonoBehaviour
         GUI.color=Color.white;GUI.Label(new Rect(rect.center.x-7,rect.y+2,20,22),"N");
         if(population!=null)foreach(var npc in population.Residents)
         {
-            if(npc==null||population.Roster==null||population.Roster.IsDead(npc.StableId)||population.Industry.IsAway(npc.StableId))continue;
+            if(npc==null)continue;
             Vector3 delta=npc.transform.position-at;
             if(Mathf.Abs(delta.x)>Range||Mathf.Abs(delta.z)>Range)continue;
+            if(population.Roster==null||population.Roster.IsDead(npc.StableId)||population.Industry.IsAway(npc.StableId))continue;
             bool quest=QuestJournal.Instance!=null&&QuestJournal.Instance.HasOffer(npc.StableId);
             GUI.color=quest?new Color(1,.8f,.2f):new Color(.85f,.85f,.8f);
             GUI.Label(new Rect(rect.center.x+delta.x/(2*Range)*size-5,rect.center.y-delta.z/(2*Range)*size-10,20,22),quest?"Q":"·");
