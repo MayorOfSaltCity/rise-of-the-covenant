@@ -125,15 +125,18 @@ internal sealed class CovenantContourLayout
     { float a=yaw*Mathf.Deg2Rad;return new Vector2(p.x*Mathf.Cos(a)+p.y*Mathf.Sin(a),-p.x*Mathf.Sin(a)+p.y*Mathf.Cos(a)); }
     internal static Vector2 Half(Bounds b)=>new Vector2(Mathf.Max(.5f,b.extents.x),Mathf.Max(.5f,b.extents.z));
     internal static Vector2 Centre(Bounds b)=>new Vector2(b.center.x,b.center.z);
-    internal bool Footprint(Vector2 at,float yaw,Bounds bounds,out float low,out float high)
+    internal bool Footprint(Vector2 at,float yaw,Bounds bounds,out float low,out float high) =>
+        Footprint(at,yaw,bounds,out low,out high,out _);
+
+    internal bool Footprint(Vector2 at,float yaw,Bounds bounds,out float low,out float high,out Vector2 rejected)
     {
-        low=float.PositiveInfinity;high=float.NegativeInfinity;
+        low=float.PositiveInfinity;high=float.NegativeInfinity;rejected=default;
         var half=Half(bounds);var local=Centre(bounds);
         int nx=Mathf.Max(2,Mathf.CeilToInt(half.x*2/.5f)),nz=Mathf.Max(2,Mathf.CeilToInt(half.y*2/.5f));
         for(int iz=0;iz<=nz;iz++)for(int ix=0;ix<=nx;ix++)
         {
             var p=at+Rotate(local+new Vector2(Mathf.Lerp(-half.x,half.x,ix/(float)nx),Mathf.Lerp(-half.y,half.y,iz/(float)nz)),yaw);
-            if(!dry(p))return false;
+            if(!dry(p)){rejected=p;return false;}
             float y=ground(p);low=Mathf.Min(low,y);high=Mathf.Max(high,y);
         }
         return true;
