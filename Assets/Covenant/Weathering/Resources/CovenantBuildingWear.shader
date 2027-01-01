@@ -9,6 +9,7 @@ Shader "Covenant/Building Wear"
   _Metallic ("Metallic", Range(0,1)) = 0
   _Glossiness ("Smoothness", Range(0,1)) = .1
   [NoScaleOffset] _SurfaceMask ("Roughness / AO / height / local medium", 2D) = "white" {}
+  _RoofSnow ("Exposed roof snow retention", Range(0,1)) = 0
   _WallMasonry ("Wall masonry response", Range(0,1)) = 0
   _ReliefDepth ("Masonry relief (texture UV)", Range(0,.04)) = .010
   _WallTimber ("Timber grain response", Range(0,1)) = 0
@@ -36,7 +37,7 @@ Shader "Covenant/Building Wear"
   half _Metallic, _Glossiness, _BumpScale, _Grime, _Moss, _Vines;
   half _UseSurfaceMask, _MicroStrength, _Roughness, _WallMasonry, _WallPlaster, _WallTimber;
   float _ReliefDepth;
-  float _CovenantWetness;
+  float _CovenantWetness, _CovenantSnow, _RoofSnow;
 
   struct Input { float2 uv_MainTex; float3 worldPos; float3 geometricNormal; float localHeight; float3 viewDir; };
   void wearVertex(inout appdata_full v, out Input o)
@@ -159,6 +160,13 @@ Shader "Covenant/Building Wear"
    half plasterSmoothness=lerp(1-roughness,.42,plasterDamp*.8)*(1-.4*vine);
    o.Smoothness=lerp(lerp(ordinarySmoothness,wallSmoothness,masonry),plasterSmoothness,plaster);
    o.Occlusion=saturate(cavity*(1-grime*.23)*lerp(1,lerp(.78,1,smoothstep(.15,.75,height)),masonry));
+   // Roof tiles and thatch retain snow on their upward-facing exterior slopes.
+   // Vertical walls and other material categories do not receive a blanket white tint.
+   half roofSnow=smoothstep(.025,.19,_CovenantSnow-(1-broad)*.66)*smoothstep(.18,.65,n.y)*_RoofSnow;
+   o.Albedo=lerp(o.Albedo,lerp(float3(.73,.80,.87),float3(.94,.96,.98),grain),roofSnow);
+   o.Normal=normalize(lerp(o.Normal,half3(0,0,1),roofSnow*.65));
+   o.Smoothness=lerp(o.Smoothness,.25,roofSnow);
+   o.Metallic=lerp(o.Metallic,0,roofSnow);
    o.Emission=o.Albedo*CovenantSurfaceBounce(i.worldPos);
    o.Alpha=1;
   }
