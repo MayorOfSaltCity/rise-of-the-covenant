@@ -76,11 +76,21 @@ public static class CovenantWorldAssembly
         var terrains = BuildTerrain();
         BuildWater();
         foreach (var site in sites) site();
+        // Plan roads on the regional surface, then build geometry against the final surface.
+        var buildings = blockers.Concat(entrances).GroupBy(b => b.building).Select(g => g.First()).ToArray();
+        var regionalRoads = roads.ToArray();
+        var regionalFootways = footways.ToArray();
+        int regionalFailures = failedRoutes;
+        ConnectEntrances();
+        CovenantSettlementTerrain.Apply(world,CovenantSettlementTerrain.RequestedSpacing,roads.Select(r=>new CovenantSettlementTerrain.Street(r.a,r.b,r.half,r.paint)),true);
+        BindFinishedTerrain(terrains, buildings);
+        roads.Clear(); roads.AddRange(regionalRoads);
+        footways.Clear(); footways.AddRange(regionalFootways);
+        failedRoutes = regionalFailures;
         ConnectEntrances();
         Bridges();
         BuildContourWorks();
         Paint(terrains);
-        CovenantSettlementTerrain.Apply(world,CovenantSettlementTerrain.RequestedSpacing,roads.Select(r=>new CovenantSettlementTerrain.Street(r.a,r.b,r.half,r.paint)),true);
         CovenantSettlementDressing.GenerateForests(scene);
         Atmosphere(scene);
 
@@ -300,7 +310,8 @@ public static class CovenantWorldAssembly
                     {
                         float x = (tx + (i + .5f) / alpha) * TileSize, z = (tz + (j + .5f) / alpha) * TileSize;
                         var p = P(x, z);
-                        float h = Ground(x, z), slope = data.GetSteepness((i + .5f) / AlphaRes, (j + .5f) / AlphaRes);
+                        float h = data.GetInterpolatedHeight((i + .5f) / alpha, (j + .5f) / alpha) + terrains[tx, tz].transform.position.y;
+                        float slope = data.GetSteepness((i + .5f) / alpha, (j + .5f) / alpha);
                         float noise = Mathf.PerlinNoise(x * .03f, z * .03f) - .5f;
                         var weight = new float[names.Count];
                         float sand = 1 - Mathf.InverseLerp(Sea + 1.5f, Sea + 5, h + noise * 3);
@@ -451,7 +462,7 @@ public static class CovenantWorldAssembly
         if(!contours.Plot(at,yaw,b,5,SupportLimit(key,b),clear,out var position,out var rotation,out float floor))return false;
         occupied.Add((position,radius));
         var obj=Spawn(key,position,rotation,floor);
-        if(key=="Field"){AdaptField(obj,b);blockers.Add((obj.transform,key,b));}
+        if(key=="Field")blockers.Add((obj.transform,key,b)); // Keep the original field mesh until terrain refinement.
         else RegisterBuilding(obj,key,b);
         return true;
     }
@@ -1016,12 +1027,12 @@ public static class CovenantWorldAssembly
 
     static void ConnectEntrances()
     {
-        // Local town spines follow the contours between the actual front doors. A town
-        // without a cross-country road still has a local pedestrian network.
+        // Local town spines use measured doorway positions, not roof bounds.
         foreach(var town in entrances.GroupBy(e=>e.building.parent))
         {
-            var nodes=town.Select(e=>Turn(P(e.building.position.x,e.building.position.z),e.building.eulerAngles.y,
-                e.bounds.center.x,e.bounds.max.z+1.3f)).Where(p=>Dry(p)&&!OnBuilding(p,null)).ToList();
+            var nodes=town.SelectMany(e=>CovenantStructureGeometry.Entrances(e.building))
+                .Select(d=>P(d.threshold.x,d.threshold.z)+P(d.forward.x,d.forward.z)*1.3f)
+                .Where(p=>Dry(p)&&!OnBuilding(p,null)).Distinct().ToList();
             if(nodes.Count<2)continue;
             var centre=P(nodes.Average(p=>p.x),nodes.Average(p=>p.y));
             var connected=new List<Vector2>{nodes.OrderBy(p=>Vector2.Distance(p,centre)).First()};
@@ -1116,6 +1127,27 @@ public static class CovenantWorldAssembly
         patches.Add((centre,P(bounds.extents.x,bounds.extents.z),"soil"));
     }
 
+    // Both assembly and refit rebuild supports, fields and entrance geometry from the
+    // finished TerrainData. Keep horizontal placement and the authored floor/door offsets.
+    static void BindFinishedTerrain(Terrain[,] terrains, IEnumerable<(Transform building,string key,Bounds bounds)> buildings)
+    {
+        finishedTerrain=terrains.Cast<Terrain>().ToArray();
+        support=new CovenantContourLayout.Geometry(); steps=new CovenantContourLayout.Geometry();
+        entrances.Clear(); blockers.Clear(); indexedBlockerCount=-1;
+        foreach(var b in buildings)
+        {
+            var point=P(b.building.position.x,b.building.position.z);
+            if(!contours.Footprint(point,b.building.eulerAngles.y,b.bounds,out float low,out float high))
+                throw new InvalidOperationException("Final terrain footprint invalid: "+b.building.parent.name+"/"+b.building.name+" at "+point);
+            var position=b.building.position;
+            position.y=b.key=="GateArch"?Ground(point):high+.035f;
+            b.building.position=position;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(b.building);
+            if(b.key=="Field"){AdaptField(b.building.gameObject,b.bounds);blockers.Add((b.building,b.key,b.bounds));}
+            else RegisterBuilding(b.building.gameObject,b.key,b.bounds);
+        }
+    }
+
     // ---- Existing scene: keep its identities, replace its flat-earth construction ----
 
     [MenuItem("Covenant/World/Refit Settlements to Landscape")]
@@ -1127,10 +1159,13 @@ public static class CovenantWorldAssembly
         world=scene.GetRootGameObjects().Single(g=>g.name==WorldName).transform;
         refitting=true;ResetLayout();LoadHeights();worksFolder=null;
         var terrains=new Terrain[TilesX,TilesZ];var oldHeight=new float[GridW,GridH];
-        foreach(var terrain in world.Find("Terrain").GetComponentsInChildren<Terrain>(true))
+        var regionalTiles=world.Find("Terrain").GetComponentsInChildren<Terrain>(true);
+        if(regionalTiles.Length!=TilesX*TilesZ)
+            throw new InvalidOperationException($"Regional grid expects {TilesX} x {TilesZ} terrain objects ({TilesX*TilesZ}), found {regionalTiles.Length}. Check scene tile layout before refitting.");
+        foreach(var terrain in regionalTiles)
         {
             int x=Mathf.RoundToInt(terrain.transform.position.x/TileSize),z=Mathf.RoundToInt(terrain.transform.position.z/TileSize);
-            if(x<0||x>=TilesX||z<0||z>=TilesZ||terrains[x,z]!=null||(terrain.terrainData.heightmapResolution!=257&&terrain.terrainData.heightmapResolution!=1025&&terrain.terrainData.heightmapResolution!=2049)||
+            if(x<0||x>=TilesX||z<0||z>=TilesZ||terrains[x,z]!=null||terrain.terrainData==null||(terrain.terrainData.heightmapResolution!=257&&terrain.terrainData.heightmapResolution!=1025&&terrain.terrainData.heightmapResolution!=2049)||
                 (terrain.terrainData.size-new Vector3(TileSize,MaxHeight,TileSize)).sqrMagnitude>.01f)
                 throw new InvalidOperationException("Unexpected terrain layout: "+terrain.name);
             if((terrain.terrainData.alphamapResolution!=AlphaRes&&terrain.terrainData.alphamapResolution!=1024&&terrain.terrainData.alphamapResolution!=2048)||
@@ -1143,6 +1178,8 @@ public static class CovenantWorldAssembly
             for(int j=0;j<TileRes;j++)for(int i=0;i<TileRes;i++)oldHeight[x*256+i,z*256+j]=h[j*stride,i*stride]*MaxHeight;
         }
         if(terrains.Cast<Terrain>().Any(t=>t==null))throw new InvalidOperationException("Missing terrain tiles");
+        if(regionalTiles.Select(t=>t.terrainData).Distinct().Count()!=regionalTiles.Length)
+            throw new InvalidOperationException("Regional tiles share TerrainData; refit would overwrite another tile.");
         // Preserve the actual existing water surface and small channel/bank corridor, not the
         // city pads, the obsolete roads or the broad old river valley.
         var channel=world.Find("River");
@@ -1190,12 +1227,6 @@ public static class CovenantWorldAssembly
             var p=P(b.obj.position.x,b.obj.position.z);float yaw=b.obj.eulerAngles.y;
             float reserve=Mathf.Max(1,Mathf.Max(b.bounds.extents.x,b.bounds.extents.z)*.83f);
             if(fixedWater.Contains(b.key))continue;
-            bool wall=b.key=="CityWall"||b.key=="Palisade";
-            float search=wall?34:Mathf.Clamp(reserve*3.4f,38,112);
-            // Separate plot collision from the road network: the latter is routed around built
-            // structures in the approach pass. Never discard a building to make a route fit.
-            bool Clear(Vector2 at,float angle)=>wall||!placement.Any(o=>o.obj.parent==b.obj.parent&&o.key!="CityWall"&&o.key!="Palisade"&&
-                Vector2.Distance(P(o.position.x,o.position.z),at)<(o.reserve+reserve)*.78f);
             Vector2 at;float rotation,floor;
             if(!contours.Footprint(p,yaw,b.bounds,out float lower,out float upper))
                 throw new InvalidOperationException("Unsuitable existing footprint: "+b.obj.parent.name+"/"+b.obj.name+" at "+p);
@@ -1216,7 +1247,7 @@ public static class CovenantWorldAssembly
             foreach(var b in placement)
             {
                 b.obj.SetPositionAndRotation(b.position,Quaternion.Euler(0,b.yaw,0));
-                if(b.key=="Field"){AdaptField(b.obj.gameObject,b.bounds);blockers.Add((b.obj,b.key,b.bounds));}
+                if(b.key=="Field")blockers.Add((b.obj,b.key,b.bounds));
                 else RegisterBuilding(b.obj.gameObject,b.key,b.bounds);
                 if(b.key.StartsWith("BurnedHouse"))patches.Add((P(b.position.x,b.position.z),P(7,7),"ash"));
             }
@@ -1232,21 +1263,7 @@ public static class CovenantWorldAssembly
                 data.SetHeights(0,0,samples);terrain.Flush();EditorUtility.SetDirty(data);
             }
             CovenantSettlementTerrain.Apply(world,CovenantSettlementTerrain.RequestedSpacing,roads.Select(r=>new CovenantSettlementTerrain.Street(r.a,r.b,r.half,r.paint)),true);
-            finishedTerrain=terrains.Cast<Terrain>().ToArray();
-            support=new CovenantContourLayout.Geometry();steps=new CovenantContourLayout.Geometry();
-            entrances.Clear();blockers.Clear();indexedBlockerCount=-1;
-            foreach(var b in placement)
-            {
-                var point=P(b.obj.position.x,b.obj.position.z);
-                if(!contours.Footprint(point,b.obj.eulerAngles.y,b.bounds,out float low,out float high))
-                    throw new InvalidOperationException("Final terrain footprint invalid: "+b.obj.parent.name+"/"+b.obj.name+" at "+point);
-                var doors=CovenantStructureGeometry.Entrances(b.obj);
-                float threshold=doors.Count>0?doors.Min(d=>d.threshold.y-b.obj.position.y):0;
-                var position=b.obj.position;position.y=b.key=="GateArch"?Ground(point):high+.035f-threshold;b.obj.position=position;
-                PrefabUtility.RecordPrefabInstancePropertyModifications(b.obj);
-                if(b.key=="Field"){AdaptField(b.obj.gameObject,b.bounds);blockers.Add((b.obj,b.key,b.bounds));}
-                else RegisterBuilding(b.obj.gameObject,b.key,b.bounds);
-            }
+            BindFinishedTerrain(terrains, placement.Select(b=>(b.obj,b.key,b.bounds)));
             ConnectEntrances();BuildContourWorks();
             Paint(terrains);
             // The dressing pass can regenerate these props later; resnap the existing ones so
