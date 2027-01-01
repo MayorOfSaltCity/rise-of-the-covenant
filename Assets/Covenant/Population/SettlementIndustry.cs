@@ -21,7 +21,7 @@ public sealed partial class SettlementIndustry
         public long Hour=-1,NextCargo;
         public Town[] Towns=Array.Empty<Town>();public Facility[] Facilities=Array.Empty<Facility>();
         public HearthspireFabric.State Fabric;
-        public Cargo[] Cargo=Array.Empty<Cargo>();public Experience[] Skills=Array.Empty<Experience>();public SurvivalAccount[] Survival;
+        public Cargo[] Cargo=Array.Empty<Cargo>();public Experience[] Skills=Array.Empty<Experience>();public SurvivalAccount[] Survival;public WildlifeSimulation.Snapshot Wildlife;
     }
     sealed class Station
     {
@@ -47,6 +47,7 @@ public sealed partial class SettlementIndustry
     readonly Dictionary<string,RecipeId> goals=new(StringComparer.Ordinal);
     long hour=-1,nextCargo;
     public HearthspireFabric Fabric {get;private set;}
+    public WildlifeSimulation Wildlife {get;private set;}
 
     public SettlementIndustry(PopulationRoster roster,FreeWillController will,SettlementConstruction construction,PopulationNavigation navigation,Transform world,PopulationMember[] members)
     {
@@ -72,6 +73,9 @@ public sealed partial class SettlementIndustry
         Link("Free Hearth crossroads","Fishing village");Link("Hearthspire (Ember city)","Waterfall monastery");
         Link("Eastern harbour","Celestial capital");Link("Celestial capital","Border court town");
         Link("Border court town","Cliff refuge");Link("Border court town","Eastern fishing village");
+        Wildlife=new WildlifeSimulation(navigation.transform,world,stations.Values
+            .Where(s=>s.Id.EndsWith(":grain",StringComparison.Ordinal))
+            .ToDictionary(s=>s.Town,s=>s.Anchor,StringComparer.Ordinal));
         Reset();
     }
     void Link(string a,string b)
@@ -147,6 +151,7 @@ public sealed partial class SettlementIndustry
             int reserve=Math.Min(800,residents*2);if(reserve>0){town.Store.Add(Good.Food,reserve);town.Store.Add(Good.Water,reserve);}
         }
         ResetSurvival();
+        Wildlife?.Reset();
         foreach(var station in stations.Values)
             facilities.Add(station.Id,new Facility{Id=station.Id,Town=station.Town,Deposit=station.Deposit,
                 InitialDeposit=station.Deposit,Allowed=(RecipeId[])station.Recipes.Clone()});
@@ -391,6 +396,22 @@ public sealed partial class SettlementIndustry
         foreach(var item in requests.ToArray())Request(item.Key.Item1,item.Key.Item2,item.Value);
         var oldAssignments=new Dictionary<string,Station>(assignments,StringComparer.Ordinal);
         assignments.Clear();
+        // Give a real farmer a farm assignment; milk, eggs and managed slaughter feed the shared market.
+        if(Wildlife!=null)
+        foreach(var farm in stations.Values.Where(s=>s.Id.EndsWith(":grain",StringComparison.Ordinal)))
+        {
+            if(!Wildlife.CanHarvest(farm.Town,hour/24))continue;
+            var worker=roster.Sheets.Where(s=>s.Settlement==farm.Town&&Available(s.StableId)&&
+                !s.StoryProtected&&roster.OccupationOf(s.StableId)==PopulationOccupation.Farmer)
+                .OrderBy(s=>s.StableId,StringComparer.Ordinal).FirstOrDefault();
+            if(worker==null)continue;
+            assignments[worker.StableId]=farm;used.Add(worker.StableId);
+            if(!AtStation(worker.StableId,farm))continue;
+            var store=towns[farm.Town].Store;
+            int shortage=Math.Max(0,Requested(farm.Town,Good.Food)-store.Get(Good.Food));
+            if(Wildlife.Harvest(farm.Town,hour/24,shortage,n=>store.Add(Good.Food,n))>0)
+                PayWork(worker.StableId,farm.Town);
+        }
         if(Fabric!=null&&Fabric.Worksite() is Transform project)
         {
             var worker=roster.Sheets.Where(s=>s.Settlement==Fabric.Town&&!s.StoryProtected&&Available(s.StableId)&&
@@ -469,7 +490,7 @@ public sealed partial class SettlementIndustry
         var stock=Enum.GetValues(typeof(Good)).Cast<Good>().Where(g=>g!=Good.Count&&t.Store.Get(g)>0).Select(g=>g+"="+t.Store.Get(g));
         var work=facilities.Values.Where(f=>f.Town==town).Select(f=>f.Id.Substring(town.Length+1)+":"+(f.Active?f.Order.ToString():"idle")+"/"+f.Condition+"%");
         return town+" stock ["+string.Join(", ",stock)+"] stations ["+string.Join(", ",work)+"] food deficit="+t.FoodShortfall+" water deficit="+t.WaterShortfall+
-            " incoming="+cargo.Count(c=>c.Destination==town&&!c.Returning);
+            " incoming="+cargo.Count(c=>c.Destination==town&&!c.Returning)+(Wildlife==null?"":" wildlife ["+Wildlife.Report(town)+"]");
     }
     public bool PlayerTrade(string town,Good good,Covenant.Inventory.InventoryModel player,int price,bool buy)
     {
@@ -487,7 +508,7 @@ public sealed partial class SettlementIndustry
     public int QuantityAt(string town,Good good)=>towns.TryGetValue(town,out var t)?t.Store.Get(good):0;
     public Snapshot Capture()=>new Snapshot{Hour=hour,NextCargo=nextCargo,Fabric=Fabric?.Capture(),Towns=towns.Values.OrderBy(t=>t.Id,StringComparer.Ordinal).ToArray(),
         Facilities=facilities.Values.OrderBy(f=>f.Id,StringComparer.Ordinal).ToArray(),Cargo=cargo.ToArray(),
-        Skills=skills.Values.OrderBy(x=>x.Resident,StringComparer.Ordinal).ThenBy(x=>x.Recipe).ToArray(),Survival=CaptureSurvival()};
+        Skills=skills.Values.OrderBy(x=>x.Resident,StringComparer.Ordinal).ThenBy(x=>x.Recipe).ToArray(),Survival=CaptureSurvival(),Wildlife=Wildlife?.Capture()};
     public void Validate(Snapshot snapshot,Func<string,string> residence=null)
     {
         if(snapshot==null)return;
@@ -527,6 +548,7 @@ public sealed partial class SettlementIndustry
                 if(!roads.TryGetValue(shipment.Route[i-1],out var links)||!links.Contains(shipment.Route[i]))throw new ArgumentException("Invalid trade road");
         }
         ValidateSurvival(snapshot.Survival,residence,carriers);
+        Wildlife?.Validate(snapshot.Wildlife);
     }
     public void Restore(Snapshot snapshot)
     {
@@ -544,6 +566,7 @@ public sealed partial class SettlementIndustry
             Fabric?.Restore(snapshot.Fabric);
             cargo.AddRange(snapshot.Cargo);
             RestoreSurvival(snapshot.Survival);
+            Wildlife?.Restore(snapshot.Wildlife);
             foreach(var skill in snapshot.Skills??Array.Empty<Experience>())skills.Add((skill.Resident,skill.Recipe),skill);
         }
         foreach(var f in facilities.Values)UpdateTrees(f);
