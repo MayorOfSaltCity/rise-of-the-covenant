@@ -18,7 +18,7 @@ public sealed class PopulationHousing
 
     public Residence[] Capture()
     {
-        if(revision!=roster.Revision)Refresh();
+        Refresh(); // also release buildings removed by world construction since the last roster revision
         return assigned.OrderBy(p=>p.Key,StringComparer.Ordinal).Select(p=>new Residence
         {
             Resident=p.Key,Settlement=roster.SheetOf(p.Key).Settlement,
@@ -53,7 +53,7 @@ public sealed class PopulationHousing
 
     public bool TryHome(string id,out BuildingInterior home,out int bed)
     {
-        if(revision!=roster.Revision)Refresh();
+        if(revision!=roster.Revision||(assigned.TryGetValue(id,out var existing)&&existing.home==null))Refresh();
         if(assigned.TryGetValue(id,out var assignment)&&assignment.home!=null)
         {home=assignment.home;bed=assignment.bed;return true;}
         home=null;bed=-1;return false;
