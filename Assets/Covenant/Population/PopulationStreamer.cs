@@ -416,7 +416,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         Vector3 predicted=eye+eyeVelocity*2f;
         Vector3 player=playerTransform!=null?playerTransform.position:eye;
         var tier=WorldMeshRelevance.Tier(performance);
-        int visibleCap=members.Count; // Never evict a visible resident to satisfy a presentation budget.
+        int visibleCap=members.Length; // Never evict a visible resident to satisfy a presentation budget.
         int reserve=WorldMeshRelevance.PreparedBudget(tier),totalCap=visibleCap+reserve;
         var candidates=new List<(PopulationMember member,WorldMeshRelevance.Demand demand,bool pinned)>();
         foreach(var member in members)
