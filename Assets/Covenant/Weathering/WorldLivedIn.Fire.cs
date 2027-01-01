@@ -154,6 +154,8 @@ namespace Covenant.Weathering
             tex.wrapMode=TextureWrapMode.Clamp;
             tex.filterMode=FilterMode.Bilinear;
             var pixels=new Color[size*size];
+            var heights=new float[5];var widths=new float[5];
+            for(int k=0;k<5;k++){heights[k]=.58f+.40f*Mathf.PerlinNoise(seed+k*13,3);widths[k]=.24f+.09f*Mathf.PerlinNoise(seed,k);}
             for(int y=0;y<size;y++)
             for(int x=0;x<size;x++)
             {
@@ -161,11 +163,11 @@ namespace Covenant.Weathering
                 float heat=0, alpha=0;
                 for(int k=0;k<5;k++)
                 {
-                    float h=.58f+.40f*Mathf.PerlinNoise(seed+k*13,3);
+                    float h=heights[k];
                     float t=v/h;
                     if(t>=1)continue;
                     float center=(k-2)*.19f*(1-t)+.22f*Mathf.Sin(t*7+k*2+seed)*t;
-                    float width=(.24f+.09f*Mathf.PerlinNoise(seed,k))*Mathf.Pow(1-t,.65f);
+                    float width=widths[k]*Mathf.Pow(1-t,.65f);
                     float n=Mathf.PerlinNoise(seed+k*7+u*5,v*9);
                     float edge=1-Mathf.Abs(u-center)/Mathf.Max(.01f,width)+(n-.5f)*.65f;
                     float a=Mathf.SmoothStep(0,1,Mathf.Clamp01(edge*2))*Mathf.SmoothStep(0,1,v*18);
@@ -259,7 +261,9 @@ namespace Covenant.Weathering
                 surface.Distance = float.PositiveInfinity;
                 if (renderer != null && renderer.enabled && renderer.gameObject.activeInHierarchy)
                 {
+                    if(renderer.bounds.SqrDistance(viewer)>radius*radius)continue;
                     var t = renderer.transform;
+                    var rotation=Quaternion.Euler(0,t.eulerAngles.y,0);
                     foreach (var source in surface.Sources)
                     {
                         var b = source.LocalBounds;
@@ -268,7 +272,7 @@ namespace Covenant.Weathering
                         source.Depth = Mathf.Max(.08f, t.TransformVector(Vector3.forward * b.size.z).magnitude);
                         float authoredHeight = t.TransformVector(Vector3.up * b.size.y).magnitude;
                         source.Height = Mathf.Max(authoredHeight * .74f, Mathf.Max(Mathf.Max(source.Width, source.Depth) * .75f, .12f));
-                        source.Rotation = Quaternion.Euler(0, t.eulerAngles.y, 0);
+                        source.Rotation = rotation;
                         source.Sheltered = surface.Indoor || surface.HasChimney;
                         surface.Distance = Mathf.Min(surface.Distance, (source.Origin - viewer).sqrMagnitude);
                     }
@@ -340,8 +344,9 @@ namespace Covenant.Weathering
             for (int i = 0; i < fireLights.Length; i++)
             {
                 var light = fireLights[i];
-                light.enabled = i < lightLimit && i < litFires.Count;
-                if (!light.enabled) continue;
+                bool enabled = i < lightLimit && i < litFires.Count;
+                if(light.enabled!=enabled)light.enabled=enabled;
+                if (!enabled) continue;
                 var source = litFires[i];
                 float time = Time.time;
                 float flicker = .78f + .35f * Mathf.PerlinNoise(source.Phase, time * 6f)
