@@ -105,6 +105,10 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     {
         activity=sharedActivity;destination=sharedDestination;
         if(!string.IsNullOrEmpty(activity)&&!string.IsNullOrEmpty(destination))return true;
+        var travel=industry?.TravelObjective(member.StableId);
+        if(!string.IsNullOrEmpty(travel)){activity="travel";destination=travel;return true;}
+        var quest=Covenant.Quests.QuestJournal.Instance?.SharedObjectiveFor(member.StableId);
+        if(!string.IsNullOrEmpty(quest)){activity="quest";destination=quest;return true;}
         if(industry!=null&&industry.IsHunting(member.StableId)){activity="hunting";destination=member.Sheet.Settlement;return true;}
         if(workingLandmark!=null&&(current==NpcActivity.Work||current==NpcActivity.Travel)&&workingLandmark.name.IndexOf("fish",StringComparison.OrdinalIgnoreCase)>=0)
         {activity="fishing";destination=workingLandmark.name;return true;}
