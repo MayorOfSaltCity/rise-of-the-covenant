@@ -56,7 +56,7 @@ namespace Covenant.WorldBuilding
             Surface(root, "bronze", 2f, .6f, .5f, Grain(Hex("9a6b35"), Hex("5d4a2c"), 6, 19), .8f);
             Surface(root, "gilt", 2f, .75f, .3f, Grain(Hex("d7ae4a"), Hex("a67f2c"), 6, 20), .9f);
             Surface(root, "iron", 2f, .45f, .8f, Grain(Hex("3c3c3e"), Hex("232325"), 16, 21), .7f);
-            Surface(root, "glass", 2f, .8f, .2f, Grain(Hex("1b2730"), Hex("10181f"), 4, 22));
+            WorldWearPolicy.ConfigureWindowGlass(Surface(root, "glass", 2f, .8f, .2f, Grain(Hex("d7e3e6"), Hex("a6bbc1"), 4, 22)));
             Surface(root, "crops", 4f, .02f, 3f, Furrows(Hex("7a5c38"), Hex("7f9a3a"), 23));
             Surface(root, "cloth_red", 2f, .05f, .7f, Weave(Hex("8c2a24"), 24));
             Surface(root, "cloth_blue", 2f, .05f, .7f, Weave(Hex("2c5d7c"), 25));
@@ -246,27 +246,48 @@ namespace Covenant.WorldBuilding
             Debug.Log("Covenant wall materials rebuilt in place. Pavement, roofs, timber and geometry unchanged.");
         }
 
-        // Render plaster as a continuous porous coat, not as blocks or stone joints.
+        // Worn hand-applied plaster: porous stucco, branching fractures and exposed undercoat.
         static void BakePlasterMaterials(string root,Shader shader)
         {
             folder=root+"/Textures";
-            BakePlaster(root,shader,"plaster",Hex("c3ad88"),Hex("a48d69"),8,.0028f,.00075f,.91f,.85f);
-            BakePlaster(root,shader,"whitewash",Hex("e4ded0"),Hex("c4bcaa"),9,.0015f,.00040f,.94f,.72f);
-            BakePlaster(root,shader,"ochre",Hex("b98a4e"),Hex("936b3a"),10,.0022f,.00060f,.88f,.79f);
+            BakePlaster(root,shader,"plaster",Hex("c3ad88"),Hex("a48d69"),8,.0045f,.0032f,.91f,.85f);
+            BakePlaster(root,shader,"whitewash",Hex("e4ded0"),Hex("c4bcaa"),9,.0031f,.0020f,.94f,.72f);
+            BakePlaster(root,shader,"ochre",Hex("b98a4e"),Hex("936b3a"),10,.0038f,.0027f,.88f,.79f);
         }
 
-        static float PlasterCrack(float u,float v,int seed)
+        static (float crack,float spall) PlasterDamage(float u,float v,int seed)
         {
-            // Two sparse, warped hairline families; integer winding makes both tileable.
-            float n=Noise(u,v,11,11,seed+501);
-            float a=u+v+.11f*Noise(u,v,5,5,seed+502)+.027f*n;
-            float b=u-2*v+.09f*Noise(u,v,6,6,seed+503)-.021f*n;
-            float da=Mathf.Abs(a-Mathf.Round(a)),db=Mathf.Abs(b-Mathf.Round(b));
-            float aa=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.00035f,.0021f,da));
-            float bb=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.0003f,.0017f,db));
-            float gateA=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.44f,.72f,Fbm(u,v,5,seed+504)));
-            float gateB=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.55f,.80f,Fbm(u,v,6,seed+505)));
-            return Mathf.Max(aa*gateA,bb*gateB*.75f);
+            // A warped periodic cell network gives irregular junctions and branching faults,
+            // unlike parallel diagonal hairlines. Gate the edges to leave intact expanses.
+            const int cells=7;
+            float x=u*cells+(Noise(u,v,7,7,seed+501)-.5f)*.56f+(Noise(u,v,43,43,seed+502)-.5f)*.12f;
+            float y=v*cells+(Noise(u,v,8,8,seed+503)-.5f)*.56f+(Noise(u,v,41,41,seed+504)-.5f)*.12f;
+            int ix=Mathf.FloorToInt(x),iy=Mathf.FloorToInt(y);
+            float nearest=100,second=100;
+            Vector2 firstPoint=Vector2.zero,secondPoint=Vector2.zero;
+            for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++)
+            {
+                int cx=ix+i,cy=iy+j;
+                int wx=Wrap(cx,cells),wy=Wrap(cy,cells);
+                var point=new Vector2(cx+.14f+Hash(wx,wy,seed+505)*.72f,
+                    cy+.14f+Hash(wx,wy,seed+506)*.72f);
+                float d=(point-new Vector2(x,y)).sqrMagnitude;
+                if(d<nearest){second=nearest;secondPoint=firstPoint;nearest=d;firstPoint=point;}
+                else if(d<second){second=d;secondPoint=point;}
+            }
+            float edge=(second-nearest)/(2*Mathf.Max(.001f,Vector2.Distance(firstPoint,secondPoint))*cells);
+            float local=Noise(u,v,13,13,seed+507);
+            float gate=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.33f,.58f,local));
+            float width=Mathf.Lerp(.00085f,.0033f,Noise(u,v,24,24,seed+508));
+            float crack=(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(width*.28f,width,edge)))*gate;
+
+            // Isolated irregular patches and flakes along fault edges reveal the coat beneath.
+            float damage=Noise(u,v,8,9,seed+520)*.56f+Noise(u,v,25,22,seed+521)*.30f
+                +Noise(u,v,69,69,seed+522)*.14f;
+            float island=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.66f,.71f,damage));
+            float faultFlake=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.53f,.68f,damage))*
+                (1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.007f,.024f,edge)))*gate;
+            return (crack,Mathf.Max(island,faultFlake));
         }
 
         static void BakePlaster(string root,Shader shader,string key,Color light,Color dark,int seed,
@@ -281,32 +302,40 @@ namespace Covenant.WorldBuilding
             var heights=new float[size*size];
             var normals=new Color[size*size];
             var masks=new Color[size*size];
-            float peakCrack=0,minAbsorption=1,maxAbsorption=0;
+            Color substrateDark=Color.Lerp(dark,Hex("62594d"),.68f);
+            Color substrateLight=Color.Lerp(dark,Hex("a39680"),.44f);
+            float peakCrack=0,minAbsorption=1,maxAbsorption=0,peakSpall=0;
             for(int y=0;y<size;y++) for(int x=0;x<size;x++)
             {
                 int i=y*size+x;
                 float u=(x+.5f)/size,v=(y+.5f)/size;
                 float coarse=Fbm(u,v,5,seed+510);
-                float grain=Noise(u,v,236,236,seed+511);
-                float fine=Hash(x,y,seed+512);
-                float stroke=Mathf.Sin(2*Mathf.PI*(6*v+.22f*Mathf.Sin(2*Mathf.PI*u)
-                    +.45f*Noise(u,v,3,9,seed+513)))*.5f;
-                float crack=PlasterCrack(u,v,seed);
-                float pit=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.66f,.97f,grain*.7f+fine*.3f));
+                float grain=Noise(u,v,185,185,seed+511);
+                float fine=Noise(u,v,367,367,seed+512);
+                float stroke=Noise(u,v,5,13,seed+513)*.68f+Noise(u,v,19,31,seed+515)*.32f-.5f;
+                var (crack,spall)=PlasterDamage(u,v,seed);
+                float pit=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.62f,.91f,Noise(u,v,121,121,seed+516)*.7f+fine*.3f));
                 float streak=Noise(u,v,14,4,seed+514);
-                float absorption=Mathf.Clamp01(porosity*(.22f+.64f*coarse+.32f*streak)+crack*.20f+pit*.12f);
+                float absorption=Mathf.Clamp01(porosity*(.22f+.64f*coarse+.32f*streak)+crack*.20f+pit*.12f+spall*.25f);
                 minAbsorption=Mathf.Min(minAbsorption,absorption);
                 maxAbsorption=Mathf.Max(maxAbsorption,absorption);
                 peakCrack=Mathf.Max(peakCrack,crack);
+                peakSpall=Mathf.Max(peakSpall,spall);
+                float aggregate=Mathf.Pow(grain,1.6f);
                 Color c=Color.Lerp(dark,light,Mathf.SmoothStep(0,1,Mathf.InverseLerp(.10f,.89f,coarse)));
-                c=Shade(c,(.94f+.12f*grain+(fine-.5f)*.12f)*(1-.28f*crack-.07f*pit));
-                colors[i]=c;
-                float h=trowelDepth*stroke+grainDepth*(grain-.5f+(fine-.5f)*.45f-pit*.55f)
-                    -crack*.0018f;
+                c=Shade(c,(.86f+.23f*grain+(fine-.5f)*.18f)*(1-.58f*crack-.14f*pit));
+                Color substrate=Shade(Color.Lerp(substrateDark,substrateLight,grain),.82f+.32f*fine);
+                c=Color.Lerp(c,substrate,spall);
+                // Broken edges expose pale plaster; their actual shadow is in the normal/AO maps.
+                float rim=4*spall*(1-spall);
+                colors[i]=Color.Lerp(c,Shade(light,1.04f),rim*.24f);
+                float coat=trowelDepth*stroke+grainDepth*(aggregate-.45f+(fine-.5f)*.68f-pit*.72f)-crack*.007f;
+                float backing=-.014f+grainDepth*(grain-.5f)*1.15f+(fine-.5f)*.0015f;
+                float h=Mathf.Lerp(coat,backing,spall);
                 heights[i]=h;
-                float rough=Mathf.Clamp01(baseRoughness+(grain-.5f)*.12f+pit*.04f-crack*.04f);
-                masks[i]=new Color(rough,Mathf.Clamp01(1-crack*.34f-pit*.13f),
-                    Mathf.Clamp01(.5f+h/.012f),absorption);
+                float rough=Mathf.Clamp01(Mathf.Lerp(baseRoughness+(grain-.5f)*.14f+pit*.06f,.98f,spall));
+                masks[i]=new Color(rough,Mathf.Clamp01(1-crack*.53f*(1-spall)-pit*.18f-spall*.24f-rim*.21f),
+                    Mathf.Clamp01(.72f+h/.026f),absorption);
             }
             float step=metres/size;
             for(int y=0;y<size;y++) for(int x=0;x<size;x++)
@@ -325,9 +354,10 @@ namespace Covenant.WorldBuilding
             material.SetFloat("_UseSurfaceMask",1);
             material.SetFloat("_WallPlaster",1);
             material.SetFloat("_Metallic",0);
-            material.SetFloat("_MicroStrength",.18f);
+            material.SetFloat("_MicroStrength",.28f);
+            material.SetFloat("_BumpScale",1.25f);
             EditorUtility.SetDirty(material);
-            Debug.Log($"COVENANT_PLASTER_MATERIAL {key}: absorption={minAbsorption:F2}..{maxAbsorption:F2} peakCrack={peakCrack:F2}");
+            Debug.Log($"COVENANT_PLASTER_MATERIAL {key}: absorption={minAbsorption:F2}..{maxAbsorption:F2} peakCrack={peakCrack:F2} peakSpall={peakSpall:F2}");
         }
 
         [MenuItem("Covenant/World/Rebuild Plaster Materials")]
