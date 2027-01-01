@@ -78,6 +78,20 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         InPlayerGroup=joined;GroupOrder=joined?order:CivilianOrder.None;
         groupLeader=joined?leader:null;groupDestination=destination;groupAnchor=null;groupRetry=0;
     }
+    public CivilianRescueEvidence RescueEvidence=new CivilianRescueEvidence();
+    public event Action<PopulationLife,CivilianRescueEvidence> Rescued;
+    void ObserveRescue()
+    {
+        var actor=GetComponent<Combatant>();
+        if(actor==null||!actor.Active)return;
+        bool threatened=freeWill?.Get(member.StableId)?.Action==FreeWillController.Intent.Fight;
+        foreach(var zone in CivilianDangerZone.ActiveZones)
+            if(RescueEvidence.Observe(zone,transform.position,InPlayerGroup,true,threatened,Time.deltaTime))
+            {
+                Rescued?.Invoke(this,RescueEvidence);
+                break;
+            }
+    }
     Transform groupLeader;
     Vector3 groupDestination;
     float groupRetry;
@@ -104,10 +118,13 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
             if(groupAnchor==null&&Time.time>=groupRetry)
             {
                 groupRetry=Time.time+1;
-                for(int i=0;i<12;i++)
+                if(GroupOrder==CivilianOrder.Flee&&CivilianDangerZone.TryFindEscape(transform.position,candidate=>navigation.TryReachable(transform.position,candidate,out var point)?(Vector3?)point:null,out var escape))
+                    groupAnchor=Anchor("CivilianGroup",escape);
+                for(int i=0;groupAnchor==null&&i<12;i++)
                 {
                     float a=i*Mathf.PI/6;
                     Vector3 candidate=transform.position+new Vector3(Mathf.Cos(a),0,Mathf.Sin(a))*(GroupOrder==CivilianOrder.Hide?6:18);
+                    if(GroupOrder==CivilianOrder.Flee&&CivilianDangerZone.Unsafe(candidate))continue;
                     if(GroupOrder==CivilianOrder.Hide&&!Physics.Linecast(groupLeader.position+Vector3.up,candidate+Vector3.up,~0,QueryTriggerInteraction.Ignore))continue;
                     if(navigation.TryReachable(transform.position,candidate,out var safe)){groupAnchor=Anchor("CivilianGroup",safe);break;}
                 }
@@ -355,6 +372,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     void Update()
     {
         if(member==null||!member.IsPresented||roster.IsDead(member.Sheet.StableId))return;
+        ObserveRescue();
         var actor=GetComponent<Covenant.Combat.Combatant>();
         if(actor!=null&&!actor.Active){if(motion!=null)motion.enabled=false;animation.Dispose();configured=false;return;}
         // Appearance may stream in after navigation. Missing clips do not disable an NPC's ability to route.
