@@ -25,10 +25,10 @@ namespace Covenant.WorldBuilding
 
         static void Plinth(WorldShape s, string material, float w, float d) => s.Box(material, 0, -4, 0, w + .4f, 4.35f, d + .4f);
 
-        static void Window(WorldShape s, float x, float y, float z, float yaw, float w = .9f, float h = 1.2f, string glass = "glass") =>
+        static void Window(WorldShape s, float x, float y, float z, float yaw, float w = .9f, float h = 1.2f) =>
             s.At(V(x, y, z), yaw, () =>
             {
-                s.Box(glass, 0, 0, .03f, w, h, .06f);
+                s.Box("glass", 0, 0, .03f, w, h, .06f);
                 s.Box("darktimber", 0, -.12f, .1f, w + .3f, .12f, .24f);
                 s.Box("darktimber", 0, h, .08f, w + .3f, .14f, .18f);
                 foreach (var side in new[] { -w / 2, 0, w / 2 }) s.Box("darktimber", side, 0, .08f, .09f, h, .08f);
@@ -117,7 +117,7 @@ namespace Covenant.WorldBuilding
             RoomWalls(s,"ashlar",w,d,.3f,ground,doorX,.3f,1.8f,2.3f);
             Door(s,doorX,.3f,d/2,0,1.8f,2.3f,true);
             s.Interior=WorldInteriorDesign.Residence(w,d,.35f,doorX);
-            Window(s, 0, 1.3f, d / 2, 0, 1.2f, 1.1f, "lamp");
+            Window(s, 0, 1.3f, d / 2, 0, 1.2f, 1.1f);
             Windows(s, w, d, 1.3f, false);
             float top = .3f + ground;
             if (upper > 0)
@@ -187,7 +187,7 @@ namespace Covenant.WorldBuilding
             s.Box("ashlar", 0, 11, 6.5f, 24, 1.4f, 8);
             s.At(V(0, 0, 8.5f), 0, () => s.Gable("bronze", "ashlar", 0, 12.4f, 0, 23, 4, 3.4f, .3f));
             Door(s, 0, 3, 6, 0, 3.4f, 5);
-            foreach (var x in new[] { -8f, -4.5f, 4.5f, 8f }) Window(s, x, 5.5f, 6, 0, 1.3f, 3.2f, "lamp");
+            foreach (var x in new[] { -8f, -4.5f, 4.5f, 8f }) Window(s, x, 5.5f, 6, 0, 1.3f, 3.2f);
             foreach (var z in new[] { -7f, -3f, 1f })
             {
                 Window(s, 12, 5.5f, z, 90, 1.3f, 3.2f);
@@ -446,7 +446,7 @@ namespace Covenant.WorldBuilding
             s.Box("darktimber", 0, 5.3f, -.5f, 20.4f, .5f, 14.4f);
             s.Gable("greentile", "whitewash", 0, 5.8f, -.5f, 20, 14, 5.5f, 1.2f);
             Door(s, 0, .3f, 4, 0, 3, 3.6f);
-            foreach (var x in new[] { -5.5f, 5.5f }) { Window(s, x, 1.8f, 4, 0, 1.6f, 2, "lamp"); s.Banner("banner_river", x * 1.5f, 5.1f, 6.5f, 1.4f, 3.4f); }
+            foreach (var x in new[] { -5.5f, 5.5f }) { Window(s, x, 1.8f, 4, 0, 1.6f, 2); s.Banner("banner_river", x * 1.5f, 5.1f, 6.5f, 1.4f, 3.4f); }
             Steps(s, "ashlar", 8, 6.4f, .3f, 3);
         }
 
@@ -628,7 +628,7 @@ namespace Covenant.WorldBuilding
             Steps(s, "marble", 20, 21, 3, 10);
             s.Box("marble", 0, 3, -6, 36, 13, 20);
             foreach (var y in new[] { 5f, 10.5f })
-                for (float x = -15; x <= 15; x += 3.75f) Window(s, x, y, 4, 0, 1.5f, 3, y < 8 ? "lamp" : "glass");
+                for (float x = -15; x <= 15; x += 3.75f) Window(s, x, y, 4, 0, 1.5f, 3);
             for (float x = -16; x <= 16; x += 4) Column(s, "marble", x, 3, 8, 10, .7f);
             s.Box("marble", 0, 13, 6, 35, 1.6f, 6);
             s.At(V(0, 0, 6), 0, () => s.Gable("blueslate", "marble", 0, 14.6f, 0, 20, 6, 4.6f, .4f));
@@ -708,7 +708,7 @@ namespace Covenant.WorldBuilding
             s.Interior=WorldInteriorDesign.Residence(w,d,.35f,-1.2f);
             foreach (var x in new[] { -w / 2, w / 2 }) foreach (var z in new[] { -d / 2, d / 2 }) s.Box("timber", x, 1.9f, z, .25f, 2, .25f);
             Door(s,-1.2f,.3f,d/2,0,1.8f,2.3f,true);
-            Window(s, 1.6f, 1.9f, d / 2, 0, .9f, 1, "lamp");
+            Window(s, 1.6f, 1.9f, d / 2, 0, .9f, 1);
             Windows(s, w, d, 1.9f, false);
             s.Gable(r.Next(2) == 0 ? "thatch" : "terracotta", "ochre", 0, 3.9f, 0, w, d, w * .4f, .7f);
             s.Box("ruinstone", w * .28f, 3.6f, -1.5f, .8f, w * .4f + .8f, .8f);
@@ -720,7 +720,7 @@ namespace Covenant.WorldBuilding
             s.Prism("ruinstone", 0, -4, 0, 12, 12, 4.4f, 12);
             s.Prism("ochre", 0, .4f, 0, 9, 9, 4.6f, 12);
             for (int i = 0; i < 12; i++) s.At(Vector3.zero, i * 30, () => Column(s, "marble", 0, .4f, 10.8f, 4.8f, .35f));
-            for (int i = 1; i < 12; i++) s.At(Vector3.zero, i * 30, () => Window(s, 0, 2, 8.75f, 0, 1.4f, 1.8f, "lamp"));
+            for (int i = 1; i < 12; i++) s.At(Vector3.zero, i * 30, () => Window(s, 0, 2, 8.75f, 0, 1.4f, 1.8f));
             Door(s, 0, .4f, 8.72f, 0, 2.8f, 3.4f);
             s.Prism("timber", 0, 5, 0, 12.2f, 12.2f, .5f, 12);
             s.Prism("thatch", 0, 5.5f, 0, 12.6f, 2.4f, 5.5f, 12);
