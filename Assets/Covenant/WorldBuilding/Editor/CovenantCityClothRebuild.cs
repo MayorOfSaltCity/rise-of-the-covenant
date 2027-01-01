@@ -22,8 +22,11 @@ public static class CovenantCityClothRebuild
     }
 
     [MenuItem("Covenant/World/Rebuild City Cloth")]
-    public static void Rebuild()
+    public static void Rebuild()=>RebuildSelected(null);
+
+    internal static void RebuildSelected(ISet<string> keys)
     {
+        if(keys!=null&&keys.Count==0)return;
         if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Exit Play mode before rebuilding city cloth.");
         CovenantPrefabLibraryAudit.RequireIdle();
         if(!AssetDatabase.IsValidFolder(Buildings))throw new InvalidOperationException("Assemble the cities first.");
@@ -46,6 +49,7 @@ public static class CovenantCityClothRebuild
             for(int p=0;p<paths.Length;p++)
             {
                 string path=paths[p],key=System.IO.Path.GetFileNameWithoutExtension(path);
+                if(keys!=null&&!keys.Contains(key))continue;
                 if(key=="Ship"||key=="ShipFrame"||key=="Lighthouse")continue; // not city awnings/flags
                 var source=AssetDatabase.LoadAssetAtPath<Mesh>(Buildings+"/"+key+".asset");
                 if(source==null||!source.isReadable)continue;
@@ -118,8 +122,8 @@ public static class CovenantCityClothRebuild
                 finally{PrefabUtility.UnloadPrefabContents(prefab);}
             }
             AssetDatabase.SaveAssets();
-            RetrofitLoadedCityInstances();
-            if(awnings==0||flags==0)throw new InvalidOperationException("Expected both awnings and banners; found "+awnings+" and "+flags);
+            RetrofitLoadedCityInstances(keys);
+            if(keys==null&&(awnings==0||flags==0))throw new InvalidOperationException("Expected both awnings and banners; found "+awnings+" and "+flags);
             Debug.Log($"COVENANT_CITY_CLOTH_REBUILT prefabs={prefabs} awnings={awnings} banners={flags}. Original geometry and terrain unchanged.");
         }
         finally{EditorUtility.ClearProgressBar();}
@@ -191,11 +195,11 @@ public static class CovenantCityClothRebuild
 
     // Generated prefab propagation usually handles this. Also fix any loaded city instance
     // whose old rigid mesh override or missing generated child would otherwise hide a flag.
-    static void RetrofitLoadedCityInstances()
+    static void RetrofitLoadedCityInstances(ISet<string> keys)
     {
         var world=GameObject.Find("Trivium World");
         if(world==null){Debug.Log("Open GameWorld to inspect updated city prefab instances.");return;}
-        int changed=Covenant.WorldBuilding.CovenantBuildingSurfaceRepair.RepairLoadedMeshes();
+        int changed=Covenant.WorldBuilding.CovenantBuildingSurfaceRepair.RepairLoadedMeshes(keys);
         foreach(var filter in world.GetComponentsInChildren<MeshFilter>(true))
         {
             if(filter==null||filter.sharedMesh==null)continue;
@@ -204,6 +208,7 @@ public static class CovenantCityClothRebuild
             else if(path.StartsWith(Output+"/",StringComparison.Ordinal)&&(path.EndsWith("_Rigid.asset",StringComparison.Ordinal)||path.EndsWith("_RigidV2.asset",StringComparison.Ordinal)))
                 key=System.IO.Path.GetFileNameWithoutExtension(path).Replace("_RigidV2","").Replace("_Rigid","");
             else continue;
+            if(keys!=null&&!keys.Contains(key))continue;
             var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(Buildings+"/"+key+".prefab");
             var body=prefab!=null?prefab.GetComponent<MeshFilter>()?.sharedMesh:null;
             var originalContainer=prefab!=null?prefab.transform.Find(Container):null;
