@@ -187,6 +187,15 @@ public sealed partial class SettlementIndustry
         point=anchor.position+dir.normalized*radius;return true;
     }
     public bool BusyThisHour(string id)=>used.Contains(id)||IsCarrier(id)||IsHunting(id)||SurvivalActivity(id)!=SurvivalAction.None;
+    bool TryBuildingWorkPoint(string id,Station station,out Vector3 point)
+    {
+        point=default;
+        // Tree cutting and other resource nodes are exterior jobs, not shop counters.
+        if(station==null||station.Trees.Length>0)return false;
+        var interior=BuildingInterior.On(Anchor(station));
+        return interior!=null&&interior.TryPoint(BuildingInterior.Activity.Work,id,out point);
+    }
+    public bool UsesBuildingWorkPoint(string id)=>assignments.TryGetValue(id,out var station)&&TryBuildingWorkPoint(id,station,out _);
     public bool TryGetWorksite(string id,out Vector3 point,out Vector3 target)
     {
         point=target=default;
@@ -194,6 +203,7 @@ public sealed partial class SettlementIndustry
         if(!assignments.TryGetValue(id,out var station)||!Duty(id)||IsCarrier(id))return false;
         var anchor=Anchor(station);if(anchor==null)return false;
         target=anchor.position;
+        if(TryBuildingWorkPoint(id,station,out point))return true;
         Vector3 direction=bodies[id].transform.position-target;direction.y=0;
         if(direction.sqrMagnitude<.01f)direction=Vector3.forward;
         var rs=anchor.GetComponentsInChildren<Renderer>();
@@ -220,6 +230,13 @@ public sealed partial class SettlementIndustry
     bool AtStation(string id,Station station)
     {
         var body=bodies[id];
+        if(TryBuildingWorkPoint(id,station,out var workplace))
+        {
+            if(Vector3.Distance(body.transform.position,workplace)>1.6f)return false;
+            if(!body.IsPresented)return true;
+            var worker=body.GetComponent<PopulationLife>();
+            return worker!=null&&worker.Activity=="Work"&&worker.IndustryWorking;
+        }
         if(!body.IsPresented)
         {
             // Gathering and brewing require arrival even in abstract simulation.
