@@ -228,9 +228,11 @@ public static class CovenantSettlementDressing
             // The vendor models can contain falling-leaf emitters. Terrain trees need meshes only.
             foreach(var particle in model.GetComponentsInChildren<ParticleSystem>(true))
             {
+                particle.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+                var main=particle.main;main.playOnAwake=false;main.prewarm=false;
+                var emission=particle.emission;emission.enabled=false;
                 var renderer=particle.GetComponent<ParticleSystemRenderer>();
-                if(renderer!=null)UnityEngine.Object.DestroyImmediate(renderer);
-                UnityEngine.Object.DestroyImmediate(particle);
+                if(renderer!=null)renderer.enabled=false;
             }
             foreach(var collider in model.GetComponentsInChildren<Collider>(true))UnityEngine.Object.DestroyImmediate(collider);
 
