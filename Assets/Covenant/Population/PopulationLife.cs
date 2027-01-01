@@ -271,7 +271,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     public MilitaryStandingOrder StandingOrder=>order;
     PopulationRoster.Vacancy duty;
     PopulationAnimationLibrary library;
-    readonly PopulationAnimationDriver animation=new PopulationAnimationDriver();
+    readonly PopulationAnimationDriver animationDriver=new PopulationAnimationDriver();
     Transform points;
     CharacterMotion motion;
     CharacterActions actions;
@@ -285,7 +285,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     float nextActivityMove;
     Transform workingLandmark;
     Vector3 workBase, socialBase;
-    public bool HasLocomotion => animation.Ready;
+    public bool HasLocomotion => animationDriver.Ready;
     public bool HasRoutine => configured;
     public string Activity => current.ToString();
 
@@ -304,7 +304,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         currentResidence=member.Sheet.Settlement;
         home=currentResidence==member.Sheet.AuthoredSettlement?authoredHome:industry?.ResidencePoint(currentResidence)??transform.position;
         landmark=currentResidence==member.Sheet.AuthoredSettlement?member.Sheet.HomeLandmark:null;orderRevision=-1;
-        if(motion!=null)motion.enabled=false;animation.Dispose();configured=false;retry=0;nextSurvivalRoute=0;survivalRouteValid=false;
+        if(motion!=null)motion.enabled=false;animationDriver.Dispose();configured=false;retry=0;nextSurvivalRoute=0;survivalRouteValid=false;
     }
     public void RefreshDuty()
     {
@@ -318,11 +318,11 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         order=serving?government?.OrderFor(member.Sheet.Settlement)??MilitaryStandingOrder.RoutinePatrol:MilitaryStandingOrder.RoutinePatrol;
         landmark=duty?.Landmark??(member.Sheet.Settlement==member.Sheet.AuthoredSettlement?member.Sheet.HomeLandmark:null);
         if(motion!=null)motion.enabled=false;
-        animation.Dispose();configured=false;retry=0;current=NpcActivity.Idle;
+        animationDriver.Dispose();configured=false;retry=0;current=NpcActivity.Idle;
     }
 
     public bool ConversationHeld=>playerContact!=null&&(playerContact.HasIncoming(member)||playerContact.IsConversingWith(member));
-    public void PausePresentation(){if(motion!=null)motion.enabled=false;animation.Dispose();configured=false;}
+    public void PausePresentation(){if(motion!=null)motion.enabled=false;animationDriver.Dispose();configured=false;}
     public void ResumePresentation(){configured=false;retry=0;previousPosition=transform.position;lastPositionTime=Time.time;}
     // The abstract resident follows the same authored home / work / public destinations. Physical
     // pathfinding begins only when the body is materialised; no offscreen NavMesh is allocated.
@@ -374,9 +374,9 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         if(member==null||!member.IsPresented||roster.IsDead(member.Sheet.StableId))return;
         ObserveRescue();
         var actor=GetComponent<Covenant.Combat.Combatant>();
-        if(actor!=null&&!actor.Active){if(motion!=null)motion.enabled=false;animation.Dispose();configured=false;return;}
+        if(actor!=null&&!actor.Active){if(motion!=null)motion.enabled=false;animationDriver.Dispose();configured=false;return;}
         // Appearance may stream in after navigation. Missing clips do not disable an NPC's ability to route.
-        bool animated=animation.Ensure(GetComponentInChildren<Animator>(),library,member.Sheet,seed,member.AvatarRevision);
+        bool animated=animationDriver.Ensure(GetComponentInChildren<Animator>(),library,member.Sheet,seed,member.AvatarRevision);
         if(!animated&&!warned&&GetComponentInChildren<Animator>()!=null)
         {Debug.LogWarning("Population humanoid/clip library not ready: "+member.Sheet.StableId,this);warned=true;}
         if(navigation!=null&&navigation.Ready&&clock!=null&&Time.time>=retry&&(!configured||revision!=navigation.Revision))
@@ -385,7 +385,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         }
         var velocity=motion!=null&&motion.enabled?motion.Velocity:Vector3.zero;velocity.y=0;
         speed=Mathf.Lerp(speed,velocity.magnitude,1-Mathf.Exp(-Time.deltaTime*9));
-        if(animated)animation.Tick(speed,Task(),Time.deltaTime);
+        if(animated)animationDriver.Tick(speed,Task(),Time.deltaTime);
         if(motion!=null&&Time.time-lastPositionTime>5f)
         {
             if(configured&&speed<.03f&&current==NpcActivity.Travel&&(transform.position-previousPosition).sqrMagnitude<.03f)
@@ -740,6 +740,6 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         if(value==NpcActivity.Sleep || value==NpcActivity.Rest)actions.Cancel();
         current=NpcActivity.Travel;
     }
-    void OnDisable(){if(playerContact!=null)playerContact.CancelNpcConversation(member);playerContact=null;playerContactAnchor=null;if(motion!=null)motion.enabled=false;animation.Dispose();configured=false;}
-    void OnDestroy(){if(fist!=null)Destroy(fist);if(armedStrike!=null)Destroy(armedStrike);if(points!=null)Destroy(points.gameObject);animation.Dispose();}
+    void OnDisable(){if(playerContact!=null)playerContact.CancelNpcConversation(member);playerContact=null;playerContactAnchor=null;if(motion!=null)motion.enabled=false;animationDriver.Dispose();configured=false;}
+    void OnDestroy(){if(fist!=null)Destroy(fist);if(armedStrike!=null)Destroy(armedStrike);if(points!=null)Destroy(points.gameObject);animationDriver.Dispose();}
 }
