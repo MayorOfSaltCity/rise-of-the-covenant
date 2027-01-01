@@ -189,6 +189,8 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             var view=Camera.main;
             if(view!=null)
             {
+                // Frustum culling is native; enable the scene's baked occlusion data on the actual gameplay camera.
+                if(!view.useOcclusionCulling)view.useOcclusionCulling=true;
                 UpdateVegetation();
                 var mode=Covenant.Core.GameLifecycle.Instance;
                 if(mode==null||mode.Modes.AcceptsMovement)
