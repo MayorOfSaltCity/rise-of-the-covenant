@@ -13,7 +13,7 @@ namespace Covenant.Climate
         [SerializeField] AnimationCurve daylight = AnimationCurve.Linear(0, 0, 1, 1);
         [SerializeField, Min(0)] float maxParticles = 300;
 
-        ParticleSystem runtimeRain, runtimeSnow;
+        ParticleSystem runtimeRain, runtimeFineRain, runtimeSnow;
         Material precipitationMaterial;
         Material rainMaterial;
         Texture2D precipitationTexture, rainTexture;
@@ -25,6 +25,8 @@ namespace Covenant.Climate
             if (climate != null) climate.Updated -= Apply;
             climate = director;
             if (rain == null) rain = runtimeRain = CreateEmitter(false);
+            if (runtimeRain != null && rain == runtimeRain && runtimeFineRain == null)
+                runtimeFineRain = CreateEmitter(false, true);
             if (snow == null) snow = runtimeSnow = CreateEmitter(true);
             if (isActiveAndEnabled && climate != null)
             {
@@ -44,12 +46,14 @@ namespace Covenant.Climate
         {
             if (climate != null) climate.Updated -= Apply;
             Set(rain, 0, runtimeRain != null && rain == runtimeRain, false);
+            Set(runtimeFineRain, 0, true, false);
             Set(snow, 0, runtimeSnow != null && snow == runtimeSnow, true);
         }
 
         void OnDestroy()
         {
             if (runtimeRain != null) Destroy(runtimeRain.gameObject);
+            if (runtimeFineRain != null) Destroy(runtimeFineRain.gameObject);
             if (runtimeSnow != null) Destroy(runtimeSnow.gameObject);
             if (precipitationMaterial != null) Destroy(precipitationMaterial);
             if (rainMaterial != null) Destroy(rainMaterial);
@@ -69,10 +73,13 @@ namespace Covenant.Climate
 
             var camera = Camera.main;
             UpdateRuntimeEmitter(runtimeRain, camera, w, false);
+            UpdateRuntimeEmitter(runtimeFineRain, camera, w, false);
             UpdateRuntimeEmitter(runtimeSnow, camera, w, true);
             bool generatedRain = runtimeRain != null && rain == runtimeRain;
             bool generatedSnow = runtimeSnow != null && snow == runtimeSnow;
-            Set(rain, w.Precipitation == Precipitation.Rain && (!generatedRain || camera != null) ? w.Intensity : 0, generatedRain, false);
+            float rainIntensity = w.Precipitation == Precipitation.Rain && (!generatedRain || camera != null) ? w.Intensity : 0;
+            Set(rain, rainIntensity, generatedRain, false, runtimeFineRain != null ? 540f : 1500f);
+            Set(runtimeFineRain, generatedRain ? rainIntensity : 0, true, false, 960f);
             Set(snow, w.Precipitation == Precipitation.Snow && (!generatedSnow || camera != null) ? w.Intensity : 0, generatedSnow, true);
 
             if (wind != null)
@@ -88,6 +95,7 @@ namespace Covenant.Climate
             var camera = Camera.main;
             if (camera == null) return;
             if (runtimeRain != null) runtimeRain.transform.position = camera.transform.position + Vector3.up * 8f;
+            if (runtimeFineRain != null) runtimeFineRain.transform.position = camera.transform.position + Vector3.up * 8f;
             if (runtimeSnow != null) runtimeSnow.transform.position = camera.transform.position + Vector3.up * 5f;
         }
 
@@ -103,11 +111,11 @@ namespace Covenant.Climate
             velocity.z = new ParticleSystem.MinMaxCurve(z - .25f, z + .25f);
         }
 
-        ParticleSystem CreateEmitter(bool isSnow)
+        ParticleSystem CreateEmitter(bool isSnow, bool fineRain = false)
         {
             if (isSnow ? !EnsureParticleMaterial() : !EnsureRainMaterial()) return null;
 
-            var obj = new GameObject(isSnow ? "Climate snow (runtime)" : "Climate rain (runtime)");
+            var obj = new GameObject(isSnow ? "Climate snow (runtime)" : fineRain ? "Climate fine rain (runtime)" : "Climate rain (runtime)");
             obj.transform.SetParent(transform, false);
             obj.transform.rotation = Quaternion.identity;
             var system = obj.AddComponent<ParticleSystem>();
@@ -117,7 +125,7 @@ namespace Covenant.Climate
             main.loop = true;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.startSpeed = 0;
-            main.startLifetime = isSnow ? new ParticleSystem.MinMaxCurve(4f, 6f) : new ParticleSystem.MinMaxCurve(1.1f, 1.5f);
+            main.startLifetime = isSnow ? new ParticleSystem.MinMaxCurve(4f, 6f) : fineRain ? new ParticleSystem.MinMaxCurve(1.8f, 2.2f) : new ParticleSystem.MinMaxCurve(1.1f, 1.5f);
             if (isSnow)
             {
                 main.startSize = new ParticleSystem.MinMaxCurve(.035f, .095f);
@@ -125,13 +133,13 @@ namespace Covenant.Climate
             }
             else
             {
-                // Keep ordinary billboards large enough to resolve the narrow droplet silhouette.
-                // Texture proportions supply the taper; no velocity stretch or 3D size streams.
-                main.startSize = new ParticleSystem.MinMaxCurve(.15f, .24f);
-                main.startColor = new Color(.94f, .98f, 1f, .70f);
+                // Two mass bands of flat sprites: fine droplets are smaller and fall more slowly.
+                // No stretched billboards or rain meshes.
+                main.startSize = fineRain ? new ParticleSystem.MinMaxCurve(.045f, .07f) : new ParticleSystem.MinMaxCurve(.075f, .115f);
+                main.startColor = new Color(.94f, .98f, 1f, fineRain ? .60f : .70f);
             }
             main.gravityModifier = 0;
-            main.maxParticles = isSnow ? 2200 : 2600;
+            main.maxParticles = isSnow ? 2200 : fineRain ? 2200 : 1000;
             main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
 
             var shape = system.shape;
@@ -145,7 +153,7 @@ namespace Covenant.Climate
             var velocity = system.velocityOverLifetime;
             velocity.enabled = true;
             velocity.space = ParticleSystemSimulationSpace.World;
-            velocity.y = isSnow ? new ParticleSystem.MinMaxCurve(-2.4f, -1.4f) : new ParticleSystem.MinMaxCurve(-16f, -11f);
+            velocity.y = isSnow ? new ParticleSystem.MinMaxCurve(-2.4f, -1.4f) : fineRain ? new ParticleSystem.MinMaxCurve(-9f, -6f) : new ParticleSystem.MinMaxCurve(-15f, -11f);
 
             var fade = system.colorOverLifetime;
             fade.enabled = true;
@@ -224,12 +232,12 @@ namespace Covenant.Climate
             return true;
         }
 
-        void Set(ParticleSystem system, float intensity, bool generated, bool isSnow)
+        void Set(ParticleSystem system, float intensity, bool generated, bool isSnow, float generatedRainRate = 1500f)
         {
             if (system == null) return;
             var emission = system.emission;
             // Preserve authored emission budgets; the camera-local fallback has its own bounded density.
-            emission.rateOverTime = (generated ? (isSnow ? 325f : 1500f) : maxParticles) * Mathf.Clamp01(intensity);
+            emission.rateOverTime = (generated ? (isSnow ? 325f : generatedRainRate) : maxParticles) * Mathf.Clamp01(intensity);
             if (intensity > 0 && !system.isPlaying) system.Play(!generated);
             else if (intensity <= 0 && system.isPlaying) system.Stop(!generated, ParticleSystemStopBehavior.StopEmitting);
         }
