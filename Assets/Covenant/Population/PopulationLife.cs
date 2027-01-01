@@ -72,6 +72,12 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     public enum CivilianOrder { None, Follow, Wait, Hide, Flee }
     public bool InPlayerGroup { get; private set; }
     public CivilianOrder GroupOrder { get; private set; }
+    public Vector3 GroupDestination=>groupDestination;
+    public void RestoreGroup(Transform leader,bool joined,CivilianOrder order,Vector3 destination)
+    {
+        InPlayerGroup=joined;GroupOrder=joined?order:CivilianOrder.None;
+        groupLeader=joined?leader:null;groupDestination=destination;groupAnchor=null;groupRetry=0;
+    }
     Transform groupLeader;
     Vector3 groupDestination;
     float groupRetry;
@@ -308,6 +314,8 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     {
         interior=false;
         var intent=freeWill?.Get(member.Sheet.StableId)?.Action??FreeWillController.Intent.Duty;
+        if(InPlayerGroup&&groupLeader!=null&&intent!=FreeWillController.Intent.Survival&&intent!=FreeWillController.Intent.Fight&&GroupOrder!=CivilianOrder.None)
+        {resting=GroupOrder!=CivilianOrder.Follow;return GroupOrder==CivilianOrder.Follow?groupLeader.position:transform.position;}
         if(intent==FreeWillController.Intent.Survival)
         {
             resting=false;
