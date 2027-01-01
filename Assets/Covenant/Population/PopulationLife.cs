@@ -516,7 +516,15 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         if(value==NpcActivity.Rest || value==NpcActivity.Sleep)actions.Rest(value==NpcActivity.Sleep);
     }
     bool HoldsPost => (order==MilitaryStandingOrder.HoldCheckpoints||order==MilitaryStandingOrder.ProtectAssembly)&&Mathf.Abs(seed%4)==0;
-    const float PatrolCrowdRadius=8f;
+    const float PatrolCrowdRadius=40f;
+    bool CanSeePatrol(PopulationLife other)
+    {
+        var origin=transform.position+Vector3.up*1.5f;
+        var delta=other.transform.position+Vector3.up*1.5f-origin;
+        foreach(var hit in Physics.RaycastAll(origin,delta.normalized,delta.magnitude,~0,QueryTriggerInteraction.Ignore))
+            if(!hit.transform.IsChildOf(transform)&&!hit.transform.IsChildOf(other.transform))return false;
+        return true;
+    }
     float separationUntil, nextCrowdCheck;
     Transform separationAnchor;
     bool ServingWatch => role==PopulationOccupation.Guard||PopulationMilitaryPolicy.IsService(role);
@@ -530,10 +538,10 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         {
             var other=collider.GetComponentInParent<PopulationLife>();
             if(other==null||other.member==null||!other.configured||other.member.Sheet.Settlement!=member.Sheet.Settlement)continue;
-            if(other.Fighting)return false; // allow reinforcement around an active fight
-            if(other.ServingWatch&&other.current==NpcActivity.Guard&&Time.time>=other.separationUntil&&!nearby.Contains(other))nearby.Add(other);
+            if(other.Fighting&&CanSeePatrol(other))return false; // allow reinforcement around an active fight
+            if(other.ServingWatch&&other.current==NpcActivity.Guard&&Time.time>=other.separationUntil&&!nearby.Contains(other)&&CanSeePatrol(other))nearby.Add(other);
         }
-        if(nearby.Count<4)return false;
+        if(nearby.Count<3)return false;
         nearby.Sort((a,b)=>string.CompareOrdinal(a.member.StableId,b.member.StableId));
         if(nearby[0]!=this)return false;
         var first=nearby[nearby.Count-2];var second=nearby[nearby.Count-1];
@@ -542,11 +550,11 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         {
             float angle=(seed%360+i*137.5f)*Mathf.Deg2Rad;
             var direction=new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
-            var desired=centre+direction*18;
+            var desired=centre+direction*(PatrolCrowdRadius+5);
             var lateral=Vector3.Cross(Vector3.up,direction)*1.2f;
             if(!first.navigation.TryReachable(first.transform.position,desired+lateral,out var a)||
                !second.navigation.TryReachable(second.transform.position,desired-lateral,out var b))continue;
-            if((a-centre).sqrMagnitude<100||(b-centre).sqrMagnitude<100||(a-b).sqrMagnitude>16)continue;
+            if((a-centre).sqrMagnitude<900||(b-centre).sqrMagnitude<900||(a-b).sqrMagnitude>16)continue;
             bool occupied=false;
             foreach(var c in Physics.OverlapSphere((a+b)*.5f,PatrolCrowdRadius,~0,QueryTriggerInteraction.Ignore))
             {
@@ -556,7 +564,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
             if(occupied)continue;
             first.separationAnchor=first.Anchor("PatrolSeparation",a);
             second.separationAnchor=second.Anchor("PatrolSeparation",b);
-            first.separationUntil=second.separationUntil=Time.time+45;
+            first.separationUntil=second.separationUntil=Time.time+90;
             return true;
         }
         return false;
