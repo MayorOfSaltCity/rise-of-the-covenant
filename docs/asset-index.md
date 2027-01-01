@@ -2,16 +2,13 @@
 
 Asset payloads live on Paul's local machine. Game source remains tracked. Preserve original .meta files locally. A fresh clone needs the local asset library; never regenerate authored terrain or scenes to fill missing content.
 
-This inventory records paths and sizes at removal. Blob IDs describe the previously committed version, which can differ from local edits. Blob IDs are not Unity GUIDs. Local-only imports are not included in this tracked-file inventory.
+The previously tracked asset inventory records paths and sizes at removal. Blob IDs describe the previously committed version, which can differ from local edits. Blob IDs are not Unity GUIDs.
 
 Removal affects future commits, not historical Git objects. Other machines must back up their assets before syncing tracked deletions and restore them afterward. Online agents must request relevant local serialized content or metadata when needed.
 
 ## Local-only imports
 
-- `Assets/ObjectiveEnvironment_Assets/Realistic Terrain Textures Lite/`:
-  terrain textures and maps, terrain layers, materials, sample scenes and terrain
-  data, plus HDRP and URP packages. Restore the directory and its `.meta` files
-  separately on a fresh checkout.
+- [Realistic Terrain Textures Lite](asset-index/assets-039.md) (118 files, including the folder `.meta` file). Restore the directory and its `.meta` files separately on a fresh checkout.
 
 ## Previously tracked assets
 
