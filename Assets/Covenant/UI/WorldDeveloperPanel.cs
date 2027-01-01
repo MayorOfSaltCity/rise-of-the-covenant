@@ -107,32 +107,53 @@ namespace Covenant.UI
         private void DrawWeather()
         {
             GUILayout.Label("Weather");
-            if (climate == null)
+            if (climate == null || !climate.isActiveAndEnabled)
+                climate = UnityEngine.Object.FindFirstObjectByType<ClimateDirector>();
+            if (climate == null || !climate.isActiveAndEnabled)
             {
                 GUILayout.Label("Climate controller unavailable");
                 return;
             }
 
             WeatherState weather = climate.Current;
-            string condition = weather.Precipitation != Precipitation.None
-                ? weather.Precipitation.ToString()
-                : weather.CloudCover >= .65f ? "Overcast" : "Clear";
-            GUILayout.Label($"Current: {condition} | {weather.Temperature:0.0} °C");
+            bool manual = climate.TryGetOverride(out WeatherState forced);
+            string selected = manual ? DescribeWeather(forced) : "Auto";
+
+            GUILayout.Label($"Mode: {(manual ? "Manual" : "Automatic")} | Selected: {selected}");
+            GUILayout.Label($"Active: {DescribeWeather(weather)} | {weather.Temperature:0.0} °C");
             GUILayout.Label($"Cloud {weather.CloudCover:P0} | Wind {weather.WindSpeed:0.0} | Intensity {weather.Intensity:P0}");
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Clear")) SetWeather(Precipitation.None, .05f, 0, "Clear");
-            if (GUILayout.Button("Overcast")) SetWeather(Precipitation.None, .95f, 0, "Overcast");
+            if (WeatherButton("Clear", selected)) SetWeather(Precipitation.None, .05f, 0, "Clear");
+            if (WeatherButton("Overcast", selected)) SetWeather(Precipitation.None, .95f, 0, "Overcast");
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Rain")) SetWeather(Precipitation.Rain, .95f, .8f, "Rain");
-            if (GUILayout.Button("Snow")) SetWeather(Precipitation.Snow, .9f, .75f, "Snow");
+            if (WeatherButton("Rain", selected)) SetWeather(Precipitation.Rain, .95f, .8f, "Rain");
+            if (WeatherButton("Snow", selected)) SetWeather(Precipitation.Snow, .9f, .75f, "Snow");
             GUILayout.EndHorizontal();
-            if (GUILayout.Button("Automatic weather"))
+            if (WeatherButton("Auto", selected))
             {
-                climate.ClearOverride();
-                status = "Automatic climate restored on resume.";
+                climate.ClearOverride(true);
+                status = "Automatic climate restored.";
             }
-            GUILayout.Label("Weather overrides last 24 game hours and transition on resume.");
+            GUILayout.Label("Manual weather stays active until Auto is selected.");
+        }
+
+        private static string DescribeWeather(WeatherState weather)
+        {
+            if (weather.Precipitation != Precipitation.None)
+                return weather.Precipitation.ToString();
+            if (weather.CloudCover >= .65f) return "Overcast";
+            return weather.CloudCover <= .25f ? "Clear" : "Partly cloudy";
+        }
+
+        private static bool WeatherButton(string label, string selected)
+        {
+            bool active = label == selected;
+            Color previous = GUI.backgroundColor;
+            if (active) GUI.backgroundColor = new Color(.35f, .8f, 1f);
+            bool clicked = GUILayout.Button(active ? "✓ " + label : label);
+            GUI.backgroundColor = previous;
+            return clicked;
         }
 
         private void SetWeather(Precipitation precipitation, float cloud, float intensity, string label)
@@ -143,8 +164,8 @@ namespace Covenant.UI
             weather.Intensity = intensity;
             if (precipitation == Precipitation.Snow) weather.Temperature = Mathf.Min(weather.Temperature, -1f);
             if (precipitation == Precipitation.Rain) weather.Temperature = Mathf.Max(weather.Temperature, 1f);
-            status = climate.Force(weather, SecondsPerDay)
-                ? label + " selected; resume to see the transition."
+            status = climate.Force(weather)
+                ? label + " applied. Select Auto to restore automatic climate."
                 : "Climate controller could not apply the override.";
         }
     }
