@@ -68,7 +68,7 @@ public static class CovenantTerrainUpgrade
                 (d.size - new Vector3(Tile, MaxHeight, Tile)).sqrMagnitude > .01f ||
                 (t.transform.position - new Vector3(x * Tile, 0, z * Tile)).sqrMagnitude > .01f)
                 throw new InvalidOperationException("Unexpected terrain layout: " + t.name);
-            if (d.terrainLayers.Length != Layers.Length || !Layers.All(name => d.terrainLayers.Count(l => l != null && l.name == name) == 1))
+            if ((d.terrainLayers.Length != Layers.Length && (d.terrainLayers.Length != Layers.Length+1 || d.terrainLayers.Count(l=>l!=null&&l.name=="forest_grass")!=1)) || !Layers.All(name => d.terrainLayers.Count(l => l != null && l.name == name) == 1))
                 throw new InvalidOperationException("Unexpected terrain paint layer configuration: " + t.name);
             if (string.IsNullOrEmpty(AssetDatabase.GetAssetPath(d)))
                 throw new InvalidOperationException("Terrain data is not saved as an asset: " + t.name);
