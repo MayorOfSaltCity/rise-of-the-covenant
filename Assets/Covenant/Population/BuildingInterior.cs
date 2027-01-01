@@ -30,7 +30,16 @@ public sealed class BuildingInterior : MonoBehaviour
         if(candidates.Length==0)return false;
         uint hash=2166136261;unchecked{foreach(char c in resident??"")hash=(hash^c)*16777619;}
         int index=slot>=0?slot%candidates.Length:(int)(hash%(uint)candidates.Length);
-        point=transform.TransformPoint(candidates[index]);return true;
+        point=transform.TransformPoint(candidates[index]);
+        // Open stalls and forge shelters use the existing terrain rather than a raised floor.
+        if(use==Use.Shop||use==Use.Workshop)
+            foreach(var terrain in Terrain.activeTerrains)
+            {
+                var o=terrain.transform.position;var size=terrain.terrainData.size;
+                if(point.x>=o.x&&point.x<=o.x+size.x&&point.z>=o.z&&point.z<=o.z+size.z)
+                {point.y=terrain.SampleHeight(point)+o.y;break;}
+            }
+        return true;
     }
 
     public static BuildingInterior On(Transform building)=>building==null?null:building.GetComponent<BuildingInterior>();
