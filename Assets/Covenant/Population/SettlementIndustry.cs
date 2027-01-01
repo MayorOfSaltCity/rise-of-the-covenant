@@ -172,6 +172,11 @@ public sealed partial class SettlementIndustry
         role==PopulationOccupation.DockWorker||role==PopulationOccupation.Miner||role==PopulationOccupation.Smith||
         role==PopulationOccupation.Repairer||role==PopulationOccupation.Farmer||role==PopulationOccupation.Engineer;
     bool Available(string id)=>Duty(id)&&!used.Contains(id)&&!IsCarrier(id)&&!IsHunting(id)&&!construction.CanWork(id);
+    public string TravelObjective(string id)
+    {
+        var trip=cargo.FirstOrDefault(c=>c.Carrier==id);
+        return trip==null?null:trip.Returning?trip.Origin:trip.Destination;
+    }
     public bool IsCarrier(string id)=>cargo.Any(c=>c.Carrier==id);
     public bool IsAway(string id)=>cargo.Any(c=>c.Carrier==id&&c.Departed)||IsMigrating(id);
     public bool TryGetDeparture(string id,out Vector3 point)
