@@ -30,6 +30,20 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         var interior=BuildingInterior.On(anchor);
         return interior!=null&&interior.TryPoint(BuildingInterior.Activity.Work,member.StableId,out point);
     }
+    // Used when presentation streams out or a save captures an indoor resident.
+    public bool AtBuildingPoint()
+    {
+        bool Near(Vector3 point)=>Vector3.Distance(transform.position,point)<=1.4f;
+        if(TryHomePoint(BuildingInterior.Activity.Sleep,out var bed)&&Near(bed))return true;
+        if(TryHomePoint(BuildingInterior.Activity.Eat,out var meal)&&Near(meal))return true;
+        if(industry!=null)
+        {
+            if(industry.UsesBuildingWorkPoint(member.StableId)&&industry.TryGetWorksite(member.StableId,out var work,out _)&&Near(work))return true;
+            if(industry.TryTaproomPoint(member.StableId,out var tavern)&&Near(tavern))return true;
+            if(industry.SurvivalUsesBuildingPoint(member.StableId)&&industry.TrySurvivalTarget(member.StableId,out var shop)&&Near(shop))return true;
+        }
+        return TryWorkPoint(workingLandmark,out var station)&&Near(station);
+    }
     bool Evening=>clock!=null&&clock.Hour>=18&&clock.Hour<21;
     Transform SocialPoint()=>points.Find(Evening?"Evening":"Public")??points.Find("Public");
     bool industryWorking;
