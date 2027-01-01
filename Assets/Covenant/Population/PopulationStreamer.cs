@@ -13,7 +13,6 @@ using UnityEngine;
 public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
 {
     [SerializeField, Min(10)] float radius = 70;
-    [SerializeField, Min(1)] int maxActive = 30;
     [SerializeField, Min(1)] int buildsPerTick = 2;
     [SerializeField] PopulationAnimationLibrary animationLibrary;
     PopulationMember[] members;
@@ -26,6 +25,10 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         public CombatOutcome Outcome;
         public double LastWorld,NextTarget;
         public bool Resting,InteriorDestination;
+        public bool InPlayerGroup;
+        public PopulationLife.CivilianOrder GroupOrder;
+        public Vector3 GroupDestination;
+        public CivilianRescueEvidence Rescue;
         public bool AtInterior=>InteriorDestination&&(Position-Destination).sqrMagnitude<.15f*.15f;
     }
     sealed class Residency
@@ -133,6 +136,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             if(!member.TryGetComponent<PopulationLife>(out var life))life=member.gameObject.AddComponent<PopulationLife>();
             life.Initialize(member,navigation,clock,Roster,animationLibrary,Government);
             life.SetFreeWill(FreeWill);
+            life.Rescued+=RecordCivilianRescue;
             life.SetConstruction(Construction);
             life.SetIndustry(Industry);
             life.SetHousing(Housing);
@@ -286,6 +290,15 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         host.World.Memory.Add(new Memory(Guid.NewGuid(),builder,builder,project.Settlement,
             DateTimeOffset.UnixEpoch.AddSeconds(clock.WorldSeconds),"Completed a workshop at "+project.Settlement));
     }
+    void RecordCivilianRescue(PopulationLife life,CivilianRescueEvidence evidence)
+    {
+        var member=life.GetComponent<PopulationMember>();
+        if(member==null||Roster.IsDead(member.StableId))return;
+        Conversations.Remember(host?.World,member.StableId,"CH001",member.Sheet.Settlement,clock.WorldSeconds,
+            "Escape danger","Rescued",5,"Iren helped me escape danger.");
+        if(!string.IsNullOrWhiteSpace(evidence.QuestTarget))
+            Covenant.Quests.QuestEventBridge.Instance?.WorldEvent("rescue:"+evidence.ZoneId+":"+member.StableId,evidence.QuestTarget);
+    }
     void RememberCareer(PopulationRoster.CareerEvent change)
     {
         // A career event is personal knowledge, not a replacement personality or another NPC's history.
@@ -403,7 +416,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         Vector3 predicted=eye+eyeVelocity*2f;
         Vector3 player=playerTransform!=null?playerTransform.position:eye;
         var tier=WorldMeshRelevance.Tier(performance);
-        int visibleCap=members.Count; // Never evict a visible resident to satisfy a presentation budget.
+        int visibleCap=members.Length; // Never evict a visible resident to satisfy a presentation budget.
         int reserve=WorldMeshRelevance.PreparedBudget(tier),totalCap=visibleCap+reserve;
         var candidates=new List<(PopulationMember member,WorldMeshRelevance.Demand demand,bool pinned)>();
         foreach(var member in members)
@@ -496,6 +509,11 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             var actor=member.GetComponent<Combatant>();var c=actor.Actions.Condition;
             st.Health=c.Health;st.Stamina=c.Stamina;st.Hunger=c.Hunger;st.Thirst=c.Thirst;st.Fatigue=c.Fatigue;
             st.Outcome=actor.Outcome;st.Injury=actor.Injury;
+            var life=member.GetComponent<PopulationLife>();
+            st.InPlayerGroup=life!=null&&life.InPlayerGroup;
+            st.GroupOrder=life!=null?life.GroupOrder:PopulationLife.CivilianOrder.None;
+            st.GroupDestination=life!=null?life.GroupDestination:Vector3.zero;
+            st.Rescue=life!=null?life.RescueEvidence:null;
         }
         return residency.Values.Select(x=>x.State).OrderBy(x=>x.Id,StringComparer.Ordinal).ToArray();
     }
@@ -514,6 +532,9 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         if(state.Residents!=null)
         {
             if(state.Residents.Length!=residency.Count||state.Residents.Any(x=>x==null||!residency.ContainsKey(x.Id)||
+                !Enum.IsDefined(typeof(PopulationLife.CivilianOrder),x.GroupOrder)||
+                float.IsNaN(x.GroupDestination.x)||float.IsNaN(x.GroupDestination.y)||float.IsNaN(x.GroupDestination.z)||
+                float.IsInfinity(x.GroupDestination.x)||float.IsInfinity(x.GroupDestination.y)||float.IsInfinity(x.GroupDestination.z)||
                 double.IsNaN(x.LastWorld)||double.IsInfinity(x.LastWorld)||float.IsNaN(x.Position.x)||float.IsNaN(x.Position.y)||float.IsNaN(x.Position.z)||
                 float.IsInfinity(x.Position.x)||float.IsInfinity(x.Position.y)||float.IsInfinity(x.Position.z))||
                 state.Residents.Select(x=>x.Id).Distinct().Count()!=residency.Count)throw new ArgumentException("Invalid logical resident state");
@@ -544,6 +565,10 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
                 actor.RestoreOutcome(saved.Outcome,saved.Injury);
             }
             else residency[member.StableId].State.LastWorld=clock.WorldSeconds;
+            var groupState=residency[member.StableId].State;
+            member.GetComponent<PopulationLife>()?.RestoreGroup(playerTransform,!dead&&restoredResidents!=null&&groupState.InPlayerGroup,groupState.GroupOrder,groupState.GroupDestination);
+            var rescueLife=member.GetComponent<PopulationLife>();
+            if(rescueLife!=null)rescueLife.RescueEvidence=restoredResidents!=null?groupState.Rescue??new CivilianRescueEvidence():new CivilianRescueEvidence();
             if(dead)
             {
                 actor.Actions.Condition.Damage(actor.Health);

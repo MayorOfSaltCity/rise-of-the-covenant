@@ -23,7 +23,8 @@ public sealed class PopulationConversations : MonoBehaviour
     int activeConversations;
     CancellationTokenSource lifetime, background;
     Task warmup;
-    [Serializable] sealed class WarmupRequest { public string model; public bool stream=false; public string keep_alive="10m"; }
+    float nextModelRefresh;
+    [Serializable] sealed class WarmupRequest { public string model; public bool stream=false; public int keep_alive=-1; }
     static readonly HttpClient http=new HttpClient{Timeout=TimeSpan.FromSeconds(60)};
     double nextScan,nextPlayerScan,approachUntil;
     float nextApproachPath;
@@ -33,6 +34,7 @@ public sealed class PopulationConversations : MonoBehaviour
     {
         world=owner;host=mind;residents=people;lifetime=new CancellationTokenSource();
         warmup=WarmLocalModel(lifetime.Token);
+        nextModelRefresh=Time.realtimeSinceStartup+120;
     }
     async Task WarmLocalModel(CancellationToken ct)
     {
@@ -132,6 +134,11 @@ public sealed class PopulationConversations : MonoBehaviour
         if(world==null||lifetime==null)return;
         var mode=Covenant.Core.GameLifecycle.Instance;
         if(mode==null||!mode.Modes.AcceptsMovement){CancelApproach();return;}
+        if(Time.realtimeSinceStartup>=nextModelRefresh&&activeConversations==0&&player?.PanelOpen!=true&&(warmup==null||warmup.IsCompleted))
+        {
+            nextModelRefresh=Time.realtimeSinceStartup+120;
+            warmup=WarmLocalModel(lifetime.Token);
+        }
         UpdatePlayerEncounter();
         // Do not queue new background inference while the player is speaking.
         if(approaching!=null||player?.PanelOpen==true||Now<nextScan||activeConversations>=1||(warmup!=null&&!warmup.IsCompleted))return;

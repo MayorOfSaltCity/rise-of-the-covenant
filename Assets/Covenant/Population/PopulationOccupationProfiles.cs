@@ -31,7 +31,7 @@ public static class PopulationOccupationProfiles
         {PopulationOccupation.Miner,new PopulationOccupationProfile(new[]{"mine","ore","smelter"},PopulationMotionTask.Mining,new[]{"mine","ore"})},
         {PopulationOccupation.Farmer,new PopulationOccupationProfile(new[]{"farm","field","mill"},PopulationMotionTask.Plowing,new[]{"farm","field"})},
         {PopulationOccupation.Fisher,new PopulationOccupationProfile(new[]{"pier","dock","shore","harbour","fishing"},PopulationMotionTask.Fishing,new[]{"pier","dock","shore","harbour"})},
-        {PopulationOccupation.Merchant,new PopulationOccupationProfile(new[]{"market","warehouse","stall","well"},PopulationMotionTask.Observe)},
+        {PopulationOccupation.Merchant,new PopulationOccupationProfile(new[]{"marketstall","market stall","stall","market","warehouse","well"},PopulationMotionTask.Observe)},
         {PopulationOccupation.CityWatch,new PopulationOccupationProfile(new[]{"gate","watchtower","guard","detention","market"},PopulationMotionTask.Observe,patrol:true)},
         {PopulationOccupation.Soldier,new PopulationOccupationProfile(new[]{"gate","watchtower","garrison","academy","arsenal","fort","court"},PopulationMotionTask.Observe,patrol:true)},
         {PopulationOccupation.Guard,new PopulationOccupationProfile(new[]{"gate","watchtower","guard"},PopulationMotionTask.Observe,patrol:true)},

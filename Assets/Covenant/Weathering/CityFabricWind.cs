@@ -74,6 +74,8 @@ namespace Covenant.Weathering
             }
             // A local normal deformation remains even for distant panels, and a small visual
             // flutter supplements the physically solved cloth without moving its anchors.
+            if(skin==null)return;
+            if(propertyBlock==null)propertyBlock=new MaterialPropertyBlock();
             skin.GetPropertyBlock(propertyBlock);
             Vector3 tangent=transform.InverseTransformDirection(worldWind.normalized);
             propertyBlock.SetVector("_FabricWind",new Vector4(tangent.x,tangent.y,tangent.z,Mathf.Clamp01(speed/5)*(counted ? .30f : 1)));

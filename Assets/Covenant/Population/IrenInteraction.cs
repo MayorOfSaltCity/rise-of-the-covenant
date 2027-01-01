@@ -29,6 +29,11 @@ public sealed class IrenInteraction : MonoBehaviour
     string[] playerChoices=Array.Empty<string>();
     string failedMessage="";
     PopulationMember incoming;
+    CancellationTokenSource invitationToken;
+    System.Threading.Tasks.Task<GeneratedDialogue> invitation;
+    ConversationSession invitationSession;
+    string invitationPreview="";
+    string liveReply="";
     public bool IsConversingWith(PopulationMember npc)=>PanelOpen&&panel=="Talk"&&partner==npc;
     public bool HasIncoming(PopulationMember npc)=>incoming==npc&&!PanelOpen;
     public bool CanReceiveNpcConversation=>!PanelOpen&&incoming==null&&actions!=null&&actions.Condition.Conscious&&GameLifecycle.Instance!=null&&GameLifecycle.Instance.Modes.AcceptsMovement;
@@ -56,7 +61,7 @@ public sealed class IrenInteraction : MonoBehaviour
                 var item=ScriptableObject.CreateInstance<ItemDefinition>();item.Id="industry."+good;item.DisplayName=good.ToString();
                 item.MaxStack=20;item.Weight=1;item.BaseValue=5;item.Kind=ItemKind.Material;if(good==Good.Food||good==Good.Fish||good==Good.Water){item.Kind=ItemKind.Consumable;item.Food=good==Good.Water?0:40;item.Water=good==Good.Water?60:0;}else if(good==Good.Mead){item.Kind=ItemKind.Consumable;item.Food=0;item.Water=10;item.BaseValue=8;}definitions.Add(item);
             }
-            catalogue.Configure(definitions.ToArray());owner.ConfigureRuntime("CH001",catalogue);owner.Inventory.Credit(25);
+            catalogue.Configure(definitions.ToArray());owner.ConfigureRuntime("CH001",catalogue);owner.Inventory.Credit(25);owner.Inventory.Add("industry.Food",2);owner.Inventory.Add("industry.Water",2);
         }
         var consumable=GetComponent<InventoryConsumable>();if(consumable==null)consumable=gameObject.AddComponent<InventoryConsumable>();consumable.Configure(owner);
     }
@@ -89,7 +94,8 @@ public sealed class IrenInteraction : MonoBehaviour
         // The NPC's social controller requests a specific encounter. Nearest-resident scanning is only for manual actions.
         if(Input.GetKeyDown(KeyCode.E))
         {
-            if(!CollectWildlife())Open("Talk");
+            if(incoming!=null&&Reach(incoming)){OpenFor("Talk",incoming,true);}
+            else if(!CollectWildlife()&&!DrawWellWater())Open("Talk");
         }
         if(Input.GetKeyDown(KeyCode.T))Open("Trade");
         if(Input.GetKeyDown(KeyCode.F))Attack();
@@ -98,13 +104,13 @@ public sealed class IrenInteraction : MonoBehaviour
     public bool ReserveNpcConversation(PopulationMember npc)
     {
         if(!CanReceiveNpcConversation||npc==null||!npc.isActiveAndEnabled)return false;
-        incoming=npc;return true;
+        incoming=npc;invitationPreview="";invitationToken=new CancellationTokenSource();invitationSession=new ConversationSession();invitation=PrepareInvitation(npc,invitationSession,invitationToken.Token);return true;
     }
-    public void CancelNpcConversation(PopulationMember npc){if(incoming==npc)incoming=null;}
+    public void CancelNpcConversation(PopulationMember npc){if(incoming==npc){incoming=null;invitationToken?.Cancel();invitationToken?.Dispose();invitationToken=null;invitation=null;invitationSession=null;}}
     public bool ReceiveNpcConversation(PopulationMember npc)
     {
         if(!HasIncoming(npc)||!Reach(npc)||GameLifecycle.Instance==null||!GameLifecycle.Instance.Modes.AcceptsMovement)return false;
-        return OpenFor("Talk",npc,true);
+        return false; // Arrival is an invitation, never automatic acceptance.
     }
     void Open(string kind)=>OpenFor(kind,target,false);
     bool OpenFor(string kind,PopulationMember requested,bool initiated)
@@ -115,17 +121,55 @@ public sealed class IrenInteraction : MonoBehaviour
         if(kind=="Talk")streamer?.Social?.PauseForPlayer();
         if(kind=="Talk"&&streamer?.Conversations==null){Debug.LogWarning("Dialogue world memory unavailable.");status="Conversation unavailable.";return false;}
         if(incoming!=null&&incoming!=requested)incoming.GetComponent<PopulationLife>()?.EndPlayerConversation(this);
-        incoming=null;
+        var prepared=initiated&&incoming==requested?invitation:null;
+        var preparedSession=invitationSession;var preparedToken=invitationToken;
+        if(!initiated&&incoming!=null)CancelNpcConversation(incoming);
+        incoming=null;invitation=null;invitationSession=null;invitationToken=null;
         partner=requested;turns=0;panel=kind;PlayerInteractionState.PanelOpen=true;status="";reply="";playerChoices=Array.Empty<string>();session=new ConversationSession();
         conversationId=Guid.NewGuid();npcInitiated=initiated;hasRetry=false;
         if(kind=="Talk")
         {
             partner.GetComponent<PopulationLife>()?.HoldPlayerConversation(this);
             streamer.Conversations.MarkEncounter(partner.StableId,"CH001",Now);
-            if(initiated)Speak("",true);
+            if(initiated&&prepared!=null){session=preparedSession;AcceptInvitation(prepared,preparedToken,requested,conversationId);}
+            else if(initiated)Speak("",true);
             else Speak("",true,choicesOnly:true); // generate openings; none are spoken until selected
         }
         return true;
+    }
+    async System.Threading.Tasks.Task<GeneratedDialogue> PrepareInvitation(PopulationMember resident,ConversationSession preparedSession,CancellationToken ct)
+    {
+        try
+        {
+            var npc=resident.GetComponent<NpcIdentity>();var host=FindFirstObjectByType<NpcWorldHost>();
+            if(npc==null||host==null)return null;
+            using var deadline=CancellationTokenSource.CreateLinkedTokenSource(ct);
+            deadline.CancelAfter(TimeSpan.FromSeconds(45));
+            if(streamer.Social!=null){streamer.Social.PauseForPlayer();await streamer.Social.WaitForPlayerInference(deadline.Token);}
+            var settings=PopulationDialogueSettings.Read();
+            var model=new LocalLanguageModel(http,settings.endpoint,settings.model,()=>deadline.CancelAfter(TimeSpan.FromSeconds(45)),text=>{if(!ct.IsCancellationRequested&&text!=null){invitationPreview=text;if(partner==resident&&npcInitiated&&PanelOpen)liveReply=text;}});
+            var request=new DialogueRequest(npc.Id,"CH001",npc.Occupation,new EnvironmentContext(npc.HomeSettlement,"","",QuestWorldClock.SimulationTimestamp.ToString("HH:mm"),resident.GetComponent<PopulationLife>()?.Activity??""),npc.Personality,npc.Emotion,host.World.RelationshipsOf(npc.Id),Intent.Greeting,"",Array.Empty<QuestContext>(),new[]{"CH001",npc.HomeSettlement})
+            {SpeakerName=npc.DisplayName,SpeakerBiography=npc.Biography,ConversationInitiator=npc.Id,OfferPlayerChoices=true,SurvivalContext=streamer.Industry?.DescribeSurvival(resident.StableId)};
+            return await new DialogueEngine(host.World.Memory,model).SpeakAsync(request,preparedSession,deadline.Token);
+        }
+        catch(Exception){return null;}
+    }
+    async void AcceptInvitation(System.Threading.Tasks.Task<GeneratedDialogue> prepared,CancellationTokenSource token,PopulationMember resident,Guid id)
+    {
+        pending=token;liveReply=invitationPreview;
+        try
+        {
+            var response=await prepared;
+            if(token.IsCancellationRequested||pending!=token||conversationId!=id||partner!=resident)return;
+            pending=null;
+            if(response==null){session=new ConversationSession();Speak("",true);return;}
+            if(response.Silence){Close();return;}
+            var npc=resident.GetComponent<NpcIdentity>();var host=FindFirstObjectByType<NpcWorldHost>();
+            if(npc==null||host==null){Close();return;}
+            liveReply="";reply=response.Text;playerChoices=response.PlayerReplies??Array.Empty<string>();
+            streamer.Conversations.RecordDialogueTurn(host.World,id,npc.Id,"CH001",npc.HomeSettlement,Now,npc.Id,reply);
+        }
+        finally{if(pending==token)pending=null;token.Dispose();}
     }
     double Now=>QuestWorldClock.SimulationTimestamp.ToUnixTimeSeconds();
     bool Permit(NpcIdentity npc,string message)
@@ -158,9 +202,9 @@ public sealed class IrenInteraction : MonoBehaviour
         // The speaking player was physically present and heard. Store the statement as an utterance,
         // not as a verified world fact, even if inference fails. Retrying must not record it twice.
         if(!choicesOnly&&!opening&&!retry)mind.RecordDialogueTurn(host.World,id,npc.Id,"CH001",npc.HomeSettlement,Now,"CH001",message);
-        var token=new CancellationTokenSource();pending=token;hasRetry=false;
+        var token=new CancellationTokenSource();pending=token;hasRetry=false;liveReply="";
         using var deadline=CancellationTokenSource.CreateLinkedTokenSource(token.Token);
-        deadline.CancelAfter(TimeSpan.FromSeconds(45)); // real I/O deadline, never advances the world clock
+        deadline.CancelAfter(TimeSpan.FromSeconds(45)); // rolling inactivity deadline, never advances the world clock
         status="";
         try
         {
@@ -173,7 +217,8 @@ public sealed class IrenInteraction : MonoBehaviour
             // Deliberately keep inference phases out of the player's dialogue.
             var settings=PopulationDialogueSettings.Read();
             mind.Reinforce(npc.Id,"CH001",host.World);
-            var model=new LocalLanguageModel(http,settings.endpoint,settings.model);
+            deadline.CancelAfter(TimeSpan.FromSeconds(45));
+            var model=new LocalLanguageModel(http,settings.endpoint,settings.model,()=>deadline.CancelAfter(TimeSpan.FromSeconds(45)),text=>{if(!choicesOnly&&!token.IsCancellationRequested&&pending==token&&conversationId==id&&text!=null)liveReply=text;});
             if(choicesOnly)
             {
                 var generated=await PlayerResponseChoices.OpeningAsync(model,"Iren",npc.DisplayName,npc.HomeSettlement,npc.Occupation,deadline.Token);
@@ -213,9 +258,33 @@ public sealed class IrenInteraction : MonoBehaviour
         }
         finally{if(pending==token)pending=null;token.Dispose();}
     }
+    enum MerchantSpecialty { Provisions, Drinks, Metal, Textiles, Building, General }
+    MerchantSpecialty Specialty(PopulationMember npc)
+    {
+        // Stable assignment, independent of frame order and random runtime hashes.
+        var peers=FindObjectsByType<PopulationMember>(FindObjectsInactive.Include,FindObjectsSortMode.None)
+            .Where(n=>Merchant(n)&&n.Sheet.Settlement==npc.Sheet.Settlement)
+            .OrderBy(n=>n.StableId,StringComparer.Ordinal).ToArray();
+        if(peers.Length<=1)return MerchantSpecialty.General;
+        int index=Array.IndexOf(peers,npc);
+        return index<0?MerchantSpecialty.General:(MerchantSpecialty)(index%6);
+    }
+    bool Offers(PopulationMember npc,Good good)
+    {
+        switch(Specialty(npc))
+        {
+            case MerchantSpecialty.Provisions:return good==Good.Food||good==Good.Fish||good==Good.Grain||good==Good.Honey||good==Good.Water;
+            case MerchantSpecialty.Drinks:return good==Good.Water||good==Good.Mead;
+            case MerchantSpecialty.Metal:return good==Good.Iron||good==Good.Bronze||good==Good.Ore||good==Good.CopperOre||good==Good.TinOre||good==Good.GoldOre||good==Good.Gilt||good==Good.Charcoal||good==Good.Slag;
+            case MerchantSpecialty.Textiles:return good==Good.Fiber||good==Good.Cloth;
+            case MerchantSpecialty.Building:return good!=Good.Count&&!OffersCategoryOther(good);
+            default:return good!=Good.Count;
+        }
+    }
+    bool OffersCategoryOther(Good good)=>good==Good.Food||good==Good.Fish||good==Good.Grain||good==Good.Honey||good==Good.Water||good==Good.Mead||good==Good.Iron||good==Good.Bronze||good==Good.Ore||good==Good.CopperOre||good==Good.TinOre||good==Good.GoldOre||good==Good.Gilt||good==Good.Charcoal||good==Good.Slag||good==Good.Fiber||good==Good.Cloth;
     void Trade(Good good,int price,bool buy)
     {
-        if(!Reach(partner)||!Merchant(partner)){status="Merchant unavailable.";return;}
+        if(!Reach(partner)||!Merchant(partner)||!Offers(partner,good)){status="Merchant unavailable or does not trade this good.";return;}
         if(!streamer.Industry.PlayerTrade(partner.Sheet.Settlement,good,owner.Inventory,price,buy)){status="Trade refused";return;}
         var npc=partner.GetComponent<NpcIdentity>();
         if(npc!=null)streamer.Conversations.CompleteTrade(FindFirstObjectByType<NpcWorldHost>()?.World,npc.Id,"CH001",npc.HomeSettlement,Now,good.ToString(),price,buy);
@@ -251,13 +320,114 @@ public sealed class IrenInteraction : MonoBehaviour
             streamer?.Conversations?.MarkEncounter(partner.StableId,"CH001",Now);
             partner.GetComponent<PopulationLife>()?.EndPlayerConversation(this);
         }
-        pending?.Cancel();pending=null;panel="";partner=null;hasRetry=false;playerChoices=Array.Empty<string>();PlayerInteractionState.PanelOpen=false;
+        pending?.Cancel();pending=null;liveReply="";panel="";partner=null;hasRetry=false;playerChoices=Array.Empty<string>();PlayerInteractionState.PanelOpen=false;
+    }
+    void CivilianCommands()
+    {
+        var life=partner!=null?partner.GetComponent<PopulationLife>():null;
+        if(life==null||!Reach(partner))return;
+        GUILayout.BeginHorizontal();
+        if(!life.InPlayerGroup&&GUILayout.Button("Add to group"))
+            status=life.RequestGroupOrder(transform,PopulationLife.CivilianOrder.None)?"Joined group":"Resident declines";
+        if(life.InPlayerGroup)
+        {
+            foreach(var order in new[]{PopulationLife.CivilianOrder.Follow,PopulationLife.CivilianOrder.Wait,PopulationLife.CivilianOrder.Hide,PopulationLife.CivilianOrder.Flee})
+                if(GUILayout.Button(order==PopulationLife.CivilianOrder.Wait?"Wait here":order==PopulationLife.CivilianOrder.Hide?"Hide here":order==PopulationLife.CivilianOrder.Follow?"Follow me":"Flee"))
+                {if(life.RequestGroupOrder(transform,order)){Close();status="Instruction accepted";}else status="Resident declines";break;}
+            if(PanelOpen&&GUILayout.Button("Release from group")){life.RequestGroupOrder(transform,PopulationLife.CivilianOrder.None,true);status="Released";}
+        }
+        GUILayout.EndHorizontal();
+    }
+    bool DrawWellWater()
+    {
+        if(streamer?.Industry==null||!streamer.Industry.PlayerWellNearby(transform.position))return false;
+        status=streamer.Industry.PlayerDrawWater(transform.position,owner?.Inventory)?"Collected water":"Well depleted or inventory full";
+        return true;
+    }
+    readonly Dictionary<MerchantSpecialty,Texture2D> merchantIcons=new();
+    PopulationMember[] markedMerchants=Array.Empty<PopulationMember>();
+    float nextMerchantScan;
+    Texture2D MerchantIcon(MerchantSpecialty specialty)
+    {
+        if(merchantIcons.TryGetValue(specialty,out var cached)&&cached!=null)return cached;
+        const int n=96;
+        var icon=new Texture2D(n,n,TextureFormat.RGBA32,false);
+        icon.name="Merchant "+specialty;icon.filterMode=FilterMode.Bilinear;
+        Color gold=new Color(1,.82f,.42f),dark=new Color(.23f,.15f,.09f),light=new Color(.95f,.89f,.72f);
+        for(int y=0;y<n;y++)for(int x=0;x<n;x++)
+        {
+            float u=(x-47.5f)/48f,v=(y-47.5f)/48f;
+            bool Box(float a,float b,float w,float h)=>Mathf.Abs(u-a)<w&&Mathf.Abs(v-b)<h;
+            bool Oval(float a,float b,float w,float h)=>Mathf.Pow((u-a)/w,2)+Mathf.Pow((v-b)/h,2)<1;
+            float radius=u*u+v*v;
+            Color pixel=radius<.90f?dark:Color.clear;
+            if(radius<.90f&&radius>.76f)pixel=gold;
+            switch(specialty)
+            {
+                case MerchantSpecialty.Provisions:
+                    if(Oval(0,-.04f,.68f,.37f))pixel=new Color(.87f,.55f,.23f);
+                    for(int i=-1;i<=1;i++)if(Oval(i*.30f+v*.35f,.10f,.055f,.17f))pixel=light;
+                    break;
+                case MerchantSpecialty.Drinks:
+                    if(Oval(.36f,.03f,.28f,.31f)&&!Oval(.36f,.03f,.15f,.19f))pixel=gold;
+                    if(Box(-.12f,-.08f,.35f,.40f))pixel=new Color(.65f,.39f,.17f);
+                    if(Box(-.12f,.25f,.37f,.09f)||Box(-.12f,-.39f,.37f,.07f))pixel=gold;
+                    if(Oval(-.12f,.35f,.37f,.13f))pixel=light;
+                    break;
+                case MerchantSpecialty.Metal:
+                    if(Box(.03f,.19f,.46f,.15f)||Box(.03f,-.02f,.23f,.19f)||Box(.03f,-.28f,.40f,.10f)||(u<-.35f&&u>-.69f&&v>.08f&&v<.32f+(u+.35f)*.65f))pixel=new Color(.72f,.78f,.80f);
+                    break;
+                case MerchantSpecialty.Textiles:
+                    if(Box(0,0,.44f,.48f))pixel=new Color(.56f,.24f,.28f);
+                    if(Box(0,.39f,.44f,.08f)||Box(0,-.39f,.44f,.08f)||Box(-.28f,0,.035f,.40f)||Box(.28f,0,.035f,.40f))pixel=gold;
+                    break;
+                case MerchantSpecialty.Building:
+                    for(int row=0;row<3;row++)for(int col=0;col<2;col++)
+                        if(Box((col-.5f)*.52f+(row%2==1?.10f:0),(row-1)*.29f,.24f,.12f))pixel=new Color(.78f,.42f,.28f);
+                    break;
+                default:
+                    if(Oval(0,-.18f,.57f,.46f)||Box(0,.39f,.26f,.20f))pixel=new Color(.66f,.40f,.16f);
+                    if(Box(0,.23f,.34f,.06f)||Oval(0,-.18f,.21f,.21f))pixel=gold;
+                    break;
+            }
+            icon.SetPixel(x,y,pixel);
+        }
+        icon.Apply();merchantIcons[specialty]=icon;return icon;
+    }
+    void DrawMerchantMarkers()
+    {
+        if(Event.current.type!=EventType.Repaint)return;
+        var cam=Camera.main;if(cam==null)return;
+        if(Time.unscaledTime>=nextMerchantScan)
+        {
+            nextMerchantScan=Time.unscaledTime+.5f;
+            markedMerchants=FindObjectsByType<PopulationMember>(FindObjectsSortMode.None).Where(Merchant).ToArray();
+        }
+        foreach(var npc in markedMerchants)
+        {
+            if(npc==null||!npc.IsPresented||!npc.isActiveAndEnabled||!Merchant(npc))continue;
+            var combat=npc.GetComponent<Combatant>();if(combat!=null&&!combat.Active)continue;
+            var pos=npc.transform.position+Vector3.up*2.15f;
+            float distance=Vector3.Distance(cam.transform.position,pos);
+            if(distance>35)continue;
+            var screen=cam.WorldToScreenPoint(pos);
+            if(screen.z<=0||screen.x<0||screen.x>Screen.width||screen.y<0||screen.y>Screen.height)continue;
+            bool blocked=false;
+            foreach(var hit in Physics.RaycastAll(cam.transform.position,(pos-cam.transform.position).normalized,distance,~0,QueryTriggerInteraction.Ignore))
+                if(!hit.collider.transform.IsChildOf(transform)&&hit.collider.GetComponentInParent<PopulationMember>()!=npc){blocked=true;break;}
+            if(blocked)continue;
+            var old=GUI.color;GUI.color=new Color(1,1,1,Mathf.Clamp01((35-distance)/10));
+            float size=Mathf.Clamp(52-distance,24,42);
+            GUI.DrawTexture(new Rect(screen.x-size/2,Screen.height-screen.y-size/2,size,size),MerchantIcon(Specialty(npc)));
+            GUI.color=old;
+        }
     }
     void OnGUI()
     {
         if(actions==null||GameLifecycle.Instance==null||!GameLifecycle.Instance.Modes.AcceptsMovement)return;
         if(!PanelOpen)
         {
+            DrawMerchantMarkers();
             GUILayout.BeginArea(new Rect(Screen.width*.34f,Screen.height-115,Screen.width*.32f,110),GUI.skin.box);
             var wildlife=streamer?.Industry?.Wildlife;
             var animal=wildlife?.NearbyTarget(transform,2.5f);
@@ -266,13 +436,16 @@ public sealed class IrenInteraction : MonoBehaviour
             if(target!=null){GUILayout.BeginHorizontal();if(GUILayout.Button("Talk [E]"))Open("Talk");if(GUILayout.Button("Trade [T]"))Open("Trade");if(GUILayout.Button("Attack [F]"))Attack();GUILayout.EndHorizontal();}
             if(target==null&&animal!=null&&GUILayout.Button("Hunt [F]"))Attack();
             if(corpse&&GUILayout.Button("Collect meat [E]"))CollectWildlife();
+            if(streamer?.Industry?.PlayerWellNearby(transform.position)==true&&GUILayout.Button("Draw water [E]"))DrawWellWater();
+            if(incoming!=null&&Reach(incoming)&&GUILayout.Button(incoming.DisplayName+" wants to talk [E]"))OpenFor("Talk",incoming,true);
             GUILayout.Label(status);GUILayout.EndArea();return;
         }
         GUILayout.BeginArea(new Rect(Screen.width*.2f,Screen.height*.15f,Screen.width*.6f,Screen.height*.7f),GUI.skin.box);
         GUILayout.Label(partner!=null?partner.DisplayName:"Resident");
         if(panel=="Talk")
         {
-            GUILayout.Label(reply);
+            GUILayout.Label(pending!=null&&!string.IsNullOrEmpty(liveReply)?liveReply:reply);
+            CivilianCommands();
             // The four options are actual model-produced lines, ordered by tone.
             if(pending==null&&playerChoices.Length==4)
             {
@@ -292,8 +465,8 @@ public sealed class IrenInteraction : MonoBehaviour
         }
         else if(streamer?.Industry!=null&&owner?.Inventory!=null&&partner?.Sheet!=null)
         {
-            GUILayout.Label("Gold: "+owner.Inventory.Gold);scroll=GUILayout.BeginScrollView(scroll);
-            foreach(Good good in Enum.GetValues(typeof(Good)))if(good!=Good.Count)
+            GUILayout.Label(Specialty(partner)+" merchant | Gold: "+owner.Inventory.Gold);scroll=GUILayout.BeginScrollView(scroll);
+            foreach(Good good in Enum.GetValues(typeof(Good)))if(Offers(partner,good))
             {
                 string id="industry."+good;var item=owner.Catalogue.Find(id);if(item==null)continue;
                 int stock=streamer.Industry.QuantityAt(partner.Sheet.Settlement,good);
@@ -307,8 +480,8 @@ public sealed class IrenInteraction : MonoBehaviour
         }
         if(pending==null)GUILayout.Label(status);if(GUILayout.Button("Close"))Close();GUILayout.EndArea();
     }
-    void OnDisable(){Close();}
-    void OnDestroy(){if(fist!=null)Destroy(fist);foreach(var item in definitions)Destroy(item);if(catalogue!=null)Destroy(catalogue);}
+    void OnDisable(){if(incoming!=null)CancelNpcConversation(incoming);Close();}
+    void OnDestroy(){foreach(var icon in merchantIcons.Values)if(icon!=null)Destroy(icon);merchantIcons.Clear();if(fist!=null)Destroy(fist);foreach(var item in definitions)Destroy(item);if(catalogue!=null)Destroy(catalogue);}
 }
 
 internal static class PopulationDialogueSettings
