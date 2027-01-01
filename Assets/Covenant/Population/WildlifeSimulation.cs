@@ -58,7 +58,6 @@ public sealed class WildlifeSimulation : IDisposable
         this.parent = parent;
         this.world = world;
         this.farms = new Dictionary<string, Transform>(farms, StringComparer.Ordinal);
-        Reset();
     }
 
     static float MaxHealth(Species kind) => kind switch
@@ -229,6 +228,8 @@ public sealed class WildlifeSimulation : IDisposable
             return;
         }
         // Never simulate offline time or repeat an already completed step.
+        // A large clock jump is not permission to simulate hours of unattended catch-up.
+        if(target-step>288){step=target;return;}
         while(step<target)SimulateStep(++step);
     }
 
@@ -258,7 +259,11 @@ public sealed class WildlifeSimulation : IDisposable
         part.name=name;part.transform.SetParent(root,false);
         part.transform.localPosition=position;part.transform.localScale=size;
         part.GetComponent<Collider>().enabled=false;
-        // Unity primitive's shared default grey material; no animation, mesh or asset lookup.
+        var properties=new MaterialPropertyBlock();
+        var grey=new Color(.48f,.48f,.48f,1);
+        properties.SetColor("_BaseColor",grey);properties.SetColor("_Color",grey);
+        part.GetComponent<Renderer>().SetPropertyBlock(properties);
+        // No animation, mesh or external material asset lookup.
     }
 
     View BuildView(Animal animal)
@@ -271,9 +276,9 @@ public sealed class WildlifeSimulation : IDisposable
         bool chicken=animal.Kind==Species.Chicken;
         float s=animal.Kind==Species.Cow?1.35f:animal.Kind==Species.Sheep?.85f:animal.Kind==Species.Wolf?.75f:.42f;
         float bodyY=chicken?.65f:.83f;
-        Block(geometry,"Body",new Vector3(0,bodyY,0)*s,new Vector3(.66f,.65f,chicken?.75f:1.25f)*s);
+        Block(geometry,"Body",new Vector3(0,bodyY,0)*s,new Vector3(animal.Kind==Species.Wolf?.44f:.66f,.65f,chicken?.75f:1.25f)*s);
         Block(geometry,"Head",new Vector3(0,bodyY+.18f,.67f)*s,new Vector3(.42f,.48f,.43f)*s);
-        Block(geometry,chicken?"Beak":"Muzzle",new Vector3(0,bodyY+.1f,.95f)*s,new Vector3(.23f,.22f,.24f)*s);
+        Block(geometry,chicken?"Beak":"Muzzle",new Vector3(0,bodyY+.1f,.95f)*s,new Vector3(.23f,.22f,animal.Kind==Species.Wolf?.52f:.24f)*s);
         foreach(float x in new[]{-.25f,.25f})
         {
             Block(geometry,"Front leg",new Vector3(x,.25f,.42f)*s,new Vector3(.16f,.5f,.16f)*s);
@@ -305,7 +310,7 @@ public sealed class WildlifeSimulation : IDisposable
         if(!Mathf.Approximately(view.Combat.Health,animal.Health))
             view.Combat.Actions.Condition.Restore(animal.Health,100,0,0,0);
         view.Combat.Actions.enabled=animal.Health>0;
-        if(animal.Health<=0&&view.Combat.Active)view.Combat.RestoreOutcome(CombatOutcome.Defeated,0);
+        if(animal.Health<=0&&view.Combat.Outcome==CombatOutcome.Active)view.Combat.RestoreOutcome(CombatOutcome.Defeated,0);
         view.Geometry.localRotation=animal.Health>0?Quaternion.identity:Quaternion.Euler(0,0,90);
         view.Collider.enabled=animal.Health>0;
     }
@@ -344,6 +349,9 @@ public sealed class WildlifeSimulation : IDisposable
         .Where(v=>v.Combat.Active&&WithinReach(player,v,range))
         .OrderBy(v=>Vector3.Distance(player.position,v.Root.transform.position)).Select(v=>v.Combat).FirstOrDefault();
 
+    public bool HasCarcass(Transform player) => animals.Values.Any(a=>a.Health<=0&&a.Meat>0&&
+        views.TryGetValue(a.Id,out var view)&&WithinReach(player,view,2.5f));
+
     public int CollectMeat(Transform player,InventoryModel inventory)
     {
         if(inventory==null)return 0;
@@ -378,9 +386,8 @@ public sealed class WildlifeSimulation : IDisposable
     public void Restore(Snapshot saved)
     {
         Validate(saved);
-        Reset();
-        if(saved==null)return; // one-time legacy world initialization
-        animals.Clear();farmStates.Clear();
+        if(saved==null){Reset();return;} // one-time legacy world initialization
+        Dispose();animals.Clear();farmStates.Clear();
         nextId=saved.NextId;step=saved.Step;
         foreach(var animal in saved.Animals)animals.Add(animal.Id,animal);
         foreach(var farm in saved.Farms)farmStates.Add(farm.Town,farm);
