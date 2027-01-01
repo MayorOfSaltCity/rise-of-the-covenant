@@ -24,9 +24,9 @@ namespace Covenant.WorldBuilding {
  var heights=new float[Resolution,Resolution];
  for(int j=0;j<Resolution;j++)for(int i=0;i<Resolution;i++)heights[j,i]=source[z*256+j,x*256+i];
  data.SetHeights(0,0,heights);AssetDatabase.CreateAsset(data,AssetDatabase.GenerateUniqueAssetPath(folder+"/Terrain_"+x+"_"+z+".asset"));
- var obj=Terrain.CreateTerrainGameObject(data);obj.name="Terrain_"+x+"_"+z;obj.transform.position=new Vector3(x*TileSize,0,z*TileSize);terrains[x,z]=obj.GetComponent<Terrain>();terrains[x,z].heightmapPixelError=8;
+ var obj=Terrain.CreateTerrainGameObject(data);obj.name="Terrain_"+x+"_"+z;obj.transform.position=new Vector3(x*TileSize,0,z*TileSize);terrains[x,z]=obj.GetComponent<Terrain>();terrains[x,z].allowAutoConnect=false;terrains[x,z].heightmapPixelError=8;
  }
- for(int z=0;z<TilesZ;z++)for(int x=0;x<TilesX;x++)terrains[x,z].SetNeighbors(x>0?terrains[x-1,z]:null,z+1<TilesZ?terrains[x,z+1]:null,x+1<TilesX?terrains[x+1,z]:null,z>0?terrains[x,z-1]:null);
+ for(int z=0;z<TilesZ;z++)for(int x=0;x<TilesX;x++)terrains[x,z].SetNeighbors(null,null,null,null);
  var water=GameObject.CreatePrimitive(PrimitiveType.Plane);water.name="Sea level reference";water.transform.position=new Vector3(TilesX*TileSize/2,Sea,TilesZ*TileSize/2);water.transform.localScale=new Vector3(TilesX*TileSize/10,1,TilesZ*TileSize/10);Object.DestroyImmediate(water.GetComponent<Collider>());
  EditorSceneManager.SaveScene(scene,AssetDatabase.GenerateUniqueAssetPath(folder+"/Geography.unity"));AssetDatabase.SaveAssets();
  }
