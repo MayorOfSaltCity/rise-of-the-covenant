@@ -327,7 +327,7 @@ public sealed class IrenInteraction : MonoBehaviour
         var life=partner!=null?partner.GetComponent<PopulationLife>():null;
         if(life==null||!Reach(partner))return;
         GUILayout.BeginHorizontal();
-        if(!life.InPlayerGroup&&GUILayout.Button("Add to group"))
+        if(!life.InPlayerGroup&&life.CanJoinGroup(transform)&&GUILayout.Button("Add to group"))
             status=life.RequestGroupOrder(transform,PopulationLife.CivilianOrder.None)?"Joined group":"Resident declines";
         if(life.InPlayerGroup)
         {
