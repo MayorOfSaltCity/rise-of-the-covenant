@@ -101,12 +101,21 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     string sharedActivity,sharedDestination;
     public void SetSharedObjective(string activity,string destination)
     {sharedActivity=activity;sharedDestination=destination;}
+    public bool TrySharedObjective(out string activity,out string destination)
+    {
+        activity=sharedActivity;destination=sharedDestination;
+        if(!string.IsNullOrEmpty(activity)&&!string.IsNullOrEmpty(destination))return true;
+        if(industry!=null&&industry.IsHunting(member.StableId)){activity="hunting";destination=member.Sheet.Settlement;return true;}
+        if(workingLandmark!=null&&(current==NpcActivity.Work||current==NpcActivity.Travel)&&workingLandmark.name.IndexOf("fish",StringComparison.OrdinalIgnoreCase)>=0)
+        {activity="fishing";destination=workingLandmark.name;return true;}
+        return false;
+    }
     public bool CanJoinGroup(Transform leader,string activity=null,string destination=null,int trust=0)
     {
         if(!configured||leader==null||member==null||freeWill?.Get(member.StableId)?.Action==FreeWillController.Intent.Fight)return false;
         if(ServingWatch)return government!=null&&government.Charters.Any(c=>c.Seat==member.Sheet.Settlement&&government.Holder(c.Id)=="CH001");
         bool rescue=CivilianDangerZone.Unsafe(transform.position);
-        bool shared=!string.IsNullOrWhiteSpace(activity)&&!string.IsNullOrWhiteSpace(destination)&&string.Equals(sharedActivity,activity,StringComparison.OrdinalIgnoreCase)&&string.Equals(sharedDestination,destination,StringComparison.Ordinal);
+        bool shared=!string.IsNullOrWhiteSpace(activity)&&!string.IsNullOrWhiteSpace(destination)&&TrySharedObjective(out var actualActivity,out var actualDestination)&&string.Equals(actualActivity,activity,StringComparison.OrdinalIgnoreCase)&&string.Equals(actualDestination,destination,StringComparison.Ordinal);
         if(!rescue&&!shared)return false;
         return freeWill!=null&&freeWill.SharedActivityWillingness(member.StableId,"CH001",rescue?"rescue":activity,trust,rescue ? .2f : 0f)>=0;
     }
