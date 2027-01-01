@@ -85,6 +85,8 @@ public sealed class PopulationNavigation : MonoBehaviour
     public bool TryMaterialize(Vector3 logical,out Vector3 point)
     {
         point=default;if(!Ready)return false;
+        if(NavMesh.SamplePosition(logical,out var exact,.65f,NavMesh.AllAreas)&&Mathf.Abs(exact.position.y-logical.y)<.45f)
+        {point=exact.position;return true;}
         float y=logical.y;
         foreach(var terrain in Terrain.activeTerrains)
         {
