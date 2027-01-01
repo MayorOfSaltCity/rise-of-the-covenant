@@ -1,0 +1,13 @@
+# Livestock and wolves
+
+The existing field/farm/barn landmarks that provide grain stations host a small starting herd. Each suitable farm attempts to place four cows, six sheep, eight chickens and one wolf on actual walkable terrain; blocked, steep or submerged placements are skipped. No terrain, buildings, third-party meshes, character rigs or animation assets are changed. The grey cubes have different body, head, leg and tail arrangements and species-specific size.
+
+Animals have stable IDs, position, health, species, meat remaining and wolf hunting timers. They progress in five-minute game-time steps, independent of the camera, using the authoritative world clock. Nearby block geometry is materialized and moves between logical positions; moving away removes the views, not the animals. Ground samples and obstacle checks prevent obvious terrain intersections, but this is simple waypoint steering rather than full animal NavMesh pathfinding.
+
+- Cows and chickens supply finite daily milk/egg portions through the farm's existing farmer assignment; the products enter the shared `Good.Food` stock. The farmer must attend the farm worksite (streamed-out workers use the existing abstract industry attendance contract). When the market has a shortage, a surplus sheep can be slaughtered, retaining two adults. Milk, egg and meat are intentionally represented as existing generic food portions for now.
+- A surviving herd with at least two adults can add one animal per species every three game days, up to the initial herd size. This is simplified grazing/breeding, not individual mating, age or pasture depletion. Dead animals are not respawned.
+- A wolf has a two-game-day initial hunting delay, then pursues living livestock and consumes a killed animal rather than creating a harvestable carcass. It rests from hunting for two game days after a successful kill. Livestock move away from hunting wolves. Wolves currently hunt livestock, not humans.
+- Iren can hunt with the existing F attack control when an animal is the nearest reachable opponent; E collects remaining meat from a carcass into existing food inventory, respecting inventory capacity. Hunting a farm animal is not yet governed by ownership or theft rules.
+- Animal state and farm production dates are included in the existing industry save. Older saves without wildlife get the one-time starting population; existing wildlife saves preserve animal deaths and depleted carcasses.
+
+The industry report includes living animal counts per settlement. No new animations, sound assets, farm buildings or animal prefabs are required. Values and food amounts are first-pass gameplay defaults.
