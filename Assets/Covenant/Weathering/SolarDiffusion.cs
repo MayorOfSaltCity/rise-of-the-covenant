@@ -44,6 +44,7 @@ namespace Covenant.Weathering
         void RejectMaterial(string reason)
         {
             Debug.LogWarning(reason,this);
+            ReleaseMedium();
             if(material!=null)Destroy(material);material=null;
             field?.Dispose();field=null;
             if(depthChanged&&view!=null)view.depthTextureMode=previousDepth;
@@ -63,13 +64,6 @@ namespace Covenant.Weathering
                 field.Rebuild(view.transform.position);
                 next=Time.unscaledTime+(tier==PerformanceTier.Low?1f:tier==PerformanceTier.Balanced?.66f:.5f);
             }
-            material.SetTexture("_RegionField",field.Texture);
-            material.SetVector("_RegionOrigin",field.Origin);
-            material.SetVector("_RegionSize",RegionalAtmosphereField.Size);
-            material.SetVector("_CameraWorld",view.transform.position);
-            material.SetMatrix("_CovenantCameraToWorld",view.cameraToWorldMatrix);
-            material.SetMatrix("_InverseProjection",GL.GetGPUProjectionMatrix(view.projectionMatrix,true).inverse);
-            material.SetFloat("_MaxSteps",tier==PerformanceTier.Low?8:tier==PerformanceTier.Balanced?12:16);
             int divisor=tier==PerformanceTier.Low?4:tier==PerformanceTier.Balanced?3:2;
             var format=SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBHalf)?RenderTextureFormat.ARGBHalf:RenderTextureFormat.ARGB32;
             int width=Mathf.Max(1,source.width/divisor),height=Mathf.Max(1,source.height/divisor);
@@ -83,12 +77,20 @@ namespace Covenant.Weathering
             }
             // A cached view is only reused while its projection and pose match. Turning or moving
             // immediately refreshes transport rather than dragging stale fog across silhouettes.
-            bool changed=lastView!=view.worldToCameraMatrix||lastProjection!=view.projectionMatrix;
+            var currentView=view.worldToCameraMatrix;var currentProjection=view.projectionMatrix;
+            bool changed=lastView!=currentView||lastProjection!=currentProjection;
             if(resized||rebuilt||changed||lastTier!=tier||Time.unscaledTime>=nextTransport)
             {
+                material.SetTexture("_RegionField",field.Texture);
+                material.SetVector("_RegionOrigin",field.Origin);
+                material.SetVector("_RegionSize",RegionalAtmosphereField.Size);
+                material.SetVector("_CameraWorld",view.transform.position);
+                material.SetMatrix("_CovenantCameraToWorld",view.cameraToWorldMatrix);
+                material.SetMatrix("_InverseProjection",GL.GetGPUProjectionMatrix(currentProjection,true).inverse);
+                material.SetFloat("_MaxSteps",tier==PerformanceTier.Low?8:tier==PerformanceTier.Balanced?12:16);
                 if(!material.SetPass(transportPass)){RejectMaterial("Regional transport pass unavailable; bypassing atmosphere.");Graphics.Blit(source,destination);return;}
                 Graphics.Blit(source,medium,material,transportPass);
-                lastView=view.worldToCameraMatrix;lastProjection=view.projectionMatrix;lastTier=tier;
+                lastView=currentView;lastProjection=currentProjection;lastTier=tier;
                 nextTransport=Time.unscaledTime+(tier==PerformanceTier.Low?.1f:tier==PerformanceTier.Balanced?1f/15f:.05f);
             }
             material.SetTexture("_MediumTex",medium);
