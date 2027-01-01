@@ -275,7 +275,13 @@ namespace Covenant.WorldBuilding
                         var source=filter.sharedMesh;
                         string sourcePath=AssetDatabase.GetAssetPath(source);
                         if(sourcePath.StartsWith(Output+"/",StringComparison.Ordinal))
-                            source=collider!=null?collider.sharedMesh:null;
+                            {
+                            // Cloth-bearing prefabs must never fall back to the authored
+                            // full mesh: it contains the roof and flag already rendered by cloth.
+                            var rigid=AssetDatabase.LoadAssetAtPath<Mesh>(Cloth+"/"+key+"_RigidV2.asset");
+                            bool hasCloth=prefab.GetComponentsInChildren<UnityEngine.Cloth>(true).Length>0;
+                            source=hasCloth?rigid:(collider!=null?collider.sharedMesh:null);
+                        }
                         if(source==null)continue;
                         sourcePath=AssetDatabase.GetAssetPath(source);
                         if(!sourcePath.StartsWith(Buildings+"/",StringComparison.Ordinal)&&!sourcePath.StartsWith(Cloth+"/",StringComparison.Ordinal))continue;
