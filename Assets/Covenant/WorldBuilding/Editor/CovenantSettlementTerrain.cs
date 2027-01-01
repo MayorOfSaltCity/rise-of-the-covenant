@@ -21,7 +21,29 @@ public static class CovenantSettlementTerrain
         internal Street(Vector2 a, Vector2 b, float half,string paint="dirt") { this.a=a; this.b=b; this.half=half;this.paint=paint; }
     }
 
-    [Serializable] sealed class StreetData { public Street[] streets; }
+    [Serializable] sealed class StreetData { public Street[] streets; public Street[] pedestrian; }
+
+    // Keep the regional road plan independent of the derived entrance links. A refit
+    // may regenerate local approaches but must not reroute an already saved trade network.
+    internal static bool TryReadRegionalNetwork(out Street[] streets,out Street[] pedestrian)
+    {
+        streets=Array.Empty<Street>(); pedestrian=Array.Empty<Street>();
+        string path=Folder+"/regional-streets.json";
+        if(!File.Exists(path))return false;
+        var data=JsonUtility.FromJson<StreetData>(File.ReadAllText(path));
+        if(data==null||data.streets==null||data.streets.Length==0||data.pedestrian==null||
+            data.streets.Any(s=>s.half<=0||string.IsNullOrEmpty(s.paint)))
+            throw new InvalidOperationException("Saved regional street network is invalid: "+path);
+        streets=data.streets; pedestrian=data.pedestrian; return true;
+    }
+
+    internal static void SaveRegionalNetwork(IEnumerable<Street> streets,IEnumerable<Street> pedestrian)
+    {
+        Directory.CreateDirectory(Folder);
+        File.WriteAllText(Folder+"/regional-streets.json",JsonUtility.ToJson(
+            new StreetData{streets=streets.ToArray(),pedestrian=pedestrian.ToArray()},true));
+        AssetDatabase.Refresh();
+    }
 
     [MenuItem("Covenant/World/Generate Settlement Terrain (0.5 m)")]
     public static void Generate() => GenerateScene(.5f);
@@ -54,7 +76,10 @@ public static class CovenantSettlementTerrain
         if(spacing!=.5f && spacing!=.25f) throw new ArgumentOutOfRangeException(nameof(spacing));
         Directory.CreateDirectory(Folder); AssetDatabase.Refresh();
         var terrains=root.Find("Terrain").GetComponentsInChildren<Terrain>(true).OrderBy(Key).ToArray();
-        if(terrains.Length!=24) throw new InvalidOperationException("Expected 24 regional terrain tiles");
+        if(terrains.Length!=24) throw new InvalidOperationException("Expected the authored 6 x 4 regional terrain grid (24 tiles), found "+terrains.Length);
+        if(terrains.Select(Key).Distinct().Count()!=terrains.Length||
+            terrains.Select(t=>t.terrainData).Distinct().Count()!=terrains.Length)
+            throw new InvalidOperationException("Regional terrain tiles have duplicate positions or shared TerrainData.");
         var plots=new List<Bounds>();
         foreach(Transform civ in root)
         {
