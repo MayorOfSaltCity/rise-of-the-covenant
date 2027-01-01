@@ -99,6 +99,9 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     Transform groupAnchor;
     // Shared objectives must be supplied by the actual activity/quest system, not inferred from proximity.
     string sharedActivity,sharedDestination;
+    string groupActivity,groupObjective;
+    bool groupRescue;
+    float groupSafeSince=-1;
     public void SetSharedObjective(string activity,string destination)
     {sharedActivity=activity;sharedDestination=destination;}
     public bool TrySharedObjective(out string activity,out string destination)
@@ -125,15 +128,32 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     }
     public bool RequestGroupOrder(Transform leader, CivilianOrder order, bool release=false,string activity=null,string destination=null,int trust=0)
     {
-        if(release){InPlayerGroup=false;GroupOrder=CivilianOrder.None;groupLeader=null;groupAnchor=null;return true;}
+        if(release){InPlayerGroup=false;GroupOrder=CivilianOrder.None;groupLeader=null;groupAnchor=null;groupActivity=groupObjective=null;groupRescue=false;groupSafeSince=-1;return true;}
         if(!configured||leader==null||freeWill?.Get(member.StableId)?.Action==FreeWillController.Intent.Fight)return false;
         if((!InPlayerGroup||ServingWatch)&&!CanJoinGroup(leader,activity,destination,trust))return false;
+        if(!InPlayerGroup){groupActivity=activity;groupObjective=destination;groupRescue=!ServingWatch&&CivilianDangerZone.Unsafe(transform.position);groupSafeSince=-1;}
         InPlayerGroup=true;groupLeader=leader;GroupOrder=order;groupDestination=transform.position;groupAnchor=null;groupRetry=0;
         return true;
     }
     RoutineSlot GroupDuty(RoutineSlot fallback)
     {
-        if(!InPlayerGroup||groupLeader==null||GroupOrder==CivilianOrder.None)return fallback;
+        if(!InPlayerGroup)return fallback;
+        bool finished=groupLeader==null;
+        if(groupRescue)
+        {
+            if(CivilianDangerZone.Unsafe(transform.position))groupSafeSince=-1;
+            else if(groupSafeSince<0)groupSafeSince=Time.time;
+            else if(Time.time-groupSafeSince>=5)finished=true;
+        }
+        else if(!string.IsNullOrEmpty(groupActivity))
+        {
+            if(!TrySharedObjective(out var activity,out var destination)||activity!=groupActivity||destination!=groupObjective)finished=true;
+        }
+        if(ServingWatch&&!CanJoinGroup(groupLeader))finished=true;
+        if(finished){RequestGroupOrder(groupLeader,CivilianOrder.None,true);return fallback;}
+        if(GroupOrder==CivilianOrder.None)return fallback;
+        // Companions retain their real work/travel itinerary; Iren accompanies them rather than diverting their task.
+        if(GroupOrder==CivilianOrder.Follow&&!groupRescue&&!string.IsNullOrEmpty(groupActivity))return fallback;
         if(GroupOrder==CivilianOrder.Wait)return new RoutineSlot{Activity=NpcActivity.Idle};
         Vector3 desired=groupDestination;
         if(GroupOrder==CivilianOrder.Follow)
@@ -228,7 +248,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
             return new RoutineSlot{Activity=NpcActivity.Idle};
         }
         survivalRouteValid=false;
-        if(InPlayerGroup&&p.Action!=FreeWillController.Intent.Fight&&GroupOrder!=CivilianOrder.None)return GroupDuty(slot);
+        if(InPlayerGroup&&p.Action!=FreeWillController.Intent.Fight){var groupSlot=GroupDuty(slot);if(!ReferenceEquals(groupSlot,slot))return groupSlot;}
         if(ServingWatch&&!Fighting&&separationAnchor!=null&&Time.time<separationUntil)
             return new RoutineSlot{Activity=NpcActivity.Guard,Destination=separationAnchor};
         switch(p.Action)
