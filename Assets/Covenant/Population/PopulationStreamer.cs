@@ -164,8 +164,14 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             // Death, employment and memory are world-state decisions, not visibility decisions.
             ObserveDeaths();
             Government.AdvanceTo((long)(clock.WorldSeconds/3600d));
-            FreeWill.AdvanceTo((long)(clock.WorldSeconds/3600d),RememberedAffinity);
             var journal=Covenant.Quests.QuestJournal.Instance;
+            if(journal!=null)foreach(var impact in journal.TrustImpacts())
+            {
+                var giver=Roster.Sheets.FirstOrDefault(person=>person.StableId==impact.Giver);
+                if(giver!=null&&!Roster.IsDead(impact.Giver))
+                    Conversations.RecordTrust(host.World,impact.Giver,"CH001",giver.Settlement,QuestWorldClock.SimulationTimestamp.ToUnixTimeSeconds(),impact.Delta,"Quest outcome: "+impact.Outcome,impact.Receipt);
+            }
+            FreeWill.AdvanceTo((long)(clock.WorldSeconds/3600d),RememberedAffinity);
             if(journal!=null)foreach(var committed in journal.CivicImpacts())
             {
                 var impact=committed.Impact;
@@ -218,11 +224,11 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         actor.Resolve(CombatOutcome.Defeated);Deactivate(member);return true;
     }
 
-    int RememberedAffinity(string voter,string candidate)
+    public int RememberedAffinity(string voter,string candidate)
     {
         if(host==null||!host.World.IsRegistered(voter))return 0;
-        return Mathf.RoundToInt(host.World.Infer(voter,candidate).Sum(f=>
-            f.Kind==FactKind.Aid?20*f.Severity:f.Kind==FactKind.Harm||f.Kind==FactKind.Betrayal?-20*f.Severity:0));
+        return Mathf.Clamp(Conversations.TrustOf(voter,candidate)+Mathf.RoundToInt(host.World.Infer(voter,candidate).Sum(f=>
+            f.Kind==FactKind.Aid?20*f.Severity:f.Kind==FactKind.Harm||f.Kind==FactKind.Betrayal?-20*f.Severity:0)),-100,100);
     }
     static bool LineOfSight(PopulationMember witness,Combatant attacker,Combatant victim)
     {
@@ -422,7 +428,8 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         foreach(var member in members)
         {
             var entry=residency[member.StableId];
-            if(Roster.IsDead(member.StableId)||Industry.IsAway(member.StableId))
+            bool grouped=member.GetComponent<PopulationLife>()?.InPlayerGroup==true;
+            if(Roster.IsDead(member.StableId)||(Industry.IsAway(member.StableId)&&!grouped))
             {if(member.Presentation!=PopulationMember.MeshState.MemoryOnly)Deactivate(member);continue;}
             Vector3 pos=member.IsPresented?member.transform.position:entry.State.Position;
             var demand=WorldMeshRelevance.Evaluate(view,pos,player,predicted,radius);
@@ -431,7 +438,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             float keepRange=Mathf.Max(radius,200f);
             if((pos-player).sqrMagnitude<=keepRange*keepRange)
                 demand=new WorldMeshRelevance.Demand(true,true,0,demand.Priority);
-            bool pinned=member.IsPresented&&(member.GetComponent<PopulationLife>()?.ConversationHeld==true||Social?.Busy(member.StableId)==true);
+            bool pinned=grouped||member.IsPresented&&(member.GetComponent<PopulationLife>()?.ConversationHeld==true||Social?.Busy(member.StableId)==true);
             if(demand.Prepare||pinned)entry.LastDemand=t;
             candidates.Add((member,demand,pinned));
         }
@@ -581,7 +588,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
                 actor.Actions.Condition.Restore(100,100,0,0,0);
                 actor.RestoreOutcome(CombatOutcome.Active,0);
             }
-            if(Industry.IsAway(member.Sheet.StableId)&&member.gameObject.activeSelf)Deactivate(member);
+            if(Industry.IsAway(member.Sheet.StableId)&&member.gameObject.activeSelf&&member.GetComponent<PopulationLife>()?.InPlayerGroup!=true)Deactivate(member);
         }
         resumeLogicalClock=true;reflectedRevision=-1;reflectedGovernment=-1;successionRevision=-1;ReflectAssignments();
     }

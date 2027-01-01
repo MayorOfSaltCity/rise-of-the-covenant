@@ -172,6 +172,11 @@ public sealed partial class SettlementIndustry
         role==PopulationOccupation.DockWorker||role==PopulationOccupation.Miner||role==PopulationOccupation.Smith||
         role==PopulationOccupation.Repairer||role==PopulationOccupation.Farmer||role==PopulationOccupation.Engineer;
     bool Available(string id)=>Duty(id)&&!used.Contains(id)&&!IsCarrier(id)&&!IsHunting(id)&&!construction.CanWork(id);
+    public string TravelObjective(string id)
+    {
+        var trip=cargo.FirstOrDefault(c=>c.Carrier==id);
+        return trip==null?null:trip.Returning?trip.Origin:trip.Destination;
+    }
     public bool IsCarrier(string id)=>cargo.Any(c=>c.Carrier==id);
     public bool IsAway(string id)=>cargo.Any(c=>c.Carrier==id&&c.Departed)||IsMigrating(id);
     public bool TryGetDeparture(string id,out Vector3 point)
@@ -392,6 +397,15 @@ public sealed partial class SettlementIndustry
                     TryGetDeparture(shipment.Carrier,out var dispatch)&&HorizontalDistance(body.transform.position,dispatch)<2.5f))
                     shipment.Departed=true;
                 continue;
+            }
+            // Grouped carriers travel physically; do not advance their abstract delivery
+            // until the companion and Iren have reached the same destination.
+            var companion=bodies[shipment.Carrier];
+            var life=companion.GetComponent<PopulationLife>();
+            if(life!=null&&life.InPlayerGroup)
+            {
+                var destination=Centre(shipment.Returning?shipment.Origin:shipment.Destination);
+                if(!life.GroupArrived(destination,15f))continue;
             }
             bool returning=shipment.Returning;
             if(working)PayWork(shipment.Carrier,shipment.Origin);

@@ -148,7 +148,7 @@ public sealed class IrenInteraction : MonoBehaviour
             if(streamer.Social!=null){streamer.Social.PauseForPlayer();await streamer.Social.WaitForPlayerInference(deadline.Token);}
             var settings=PopulationDialogueSettings.Read();
             var model=new LocalLanguageModel(http,settings.endpoint,settings.model,()=>deadline.CancelAfter(TimeSpan.FromSeconds(45)),text=>{if(!ct.IsCancellationRequested&&text!=null){invitationPreview=text;if(partner==resident&&npcInitiated&&PanelOpen)liveReply=text;}});
-            var request=new DialogueRequest(npc.Id,"CH001",npc.Occupation,new EnvironmentContext(npc.HomeSettlement,"","",QuestWorldClock.SimulationTimestamp.ToString("HH:mm"),resident.GetComponent<PopulationLife>()?.Activity??""),npc.Personality,npc.Emotion,host.World.RelationshipsOf(npc.Id),Intent.Greeting,"",Array.Empty<QuestContext>(),new[]{"CH001",npc.HomeSettlement})
+            var request=new DialogueRequest(npc.Id,"CH001",npc.Occupation,new EnvironmentContext(npc.HomeSettlement,"","",QuestWorldClock.SimulationTimestamp.ToString("HH:mm"),resident.GetComponent<PopulationLife>()?.Activity??""),npc.Personality,npc.Emotion,streamer.Conversations.RelationshipsFor(host.World,npc.Id,"CH001"),Intent.Greeting,"",Array.Empty<QuestContext>(),new[]{"CH001",npc.HomeSettlement})
             {SpeakerName=npc.DisplayName,SpeakerBiography=npc.Biography,ConversationInitiator=npc.Id,OfferPlayerChoices=true,SurvivalContext=streamer.Industry?.DescribeSurvival(resident.StableId)};
             return await new DialogueEngine(host.World.Memory,model).SpeakAsync(request,preparedSession,deadline.Token);
         }
@@ -191,7 +191,7 @@ public sealed class IrenInteraction : MonoBehaviour
         status=npc.DisplayName+" ends the conversation.";
         Close();return false;
     }
-    async void Speak(string message,bool opening=false,bool retry=false,bool choicesOnly=false)
+    async void Speak(string message,bool opening=false,bool retry=false,bool choicesOnly=false,int tone=-1)
     {
         if(pending!=null||!Reach(partner,3.5f)||(!opening&&string.IsNullOrWhiteSpace(message)))return;
         var npc=partner.GetComponent<NpcIdentity>();
@@ -201,7 +201,12 @@ public sealed class IrenInteraction : MonoBehaviour
         var turnSession=session;var id=conversationId;var mind=streamer.Conversations;var resident=partner;
         // The speaking player was physically present and heard. Store the statement as an utterance,
         // not as a verified world fact, even if inference fails. Retrying must not record it twice.
-        if(!choicesOnly&&!opening&&!retry)mind.RecordDialogueTurn(host.World,id,npc.Id,"CH001",npc.HomeSettlement,Now,"CH001",message);
+        if(!choicesOnly&&!opening&&!retry)
+        {
+            mind.RecordDialogueTurn(host.World,id,npc.Id,"CH001",npc.HomeSettlement,Now,"CH001",message);
+            int change=tone==0?2:tone==1?0:tone==2?-2:tone==3?-4:0;
+            mind.RecordTrust(host.World,npc.Id,"CH001",npc.HomeSettlement,Now,change,"Player dialogue: "+message);
+        }
         var token=new CancellationTokenSource();pending=token;hasRetry=false;liveReply="";
         using var deadline=CancellationTokenSource.CreateLinkedTokenSource(token.Token);
         deadline.CancelAfter(TimeSpan.FromSeconds(45)); // rolling inactivity deadline, never advances the world clock
@@ -230,7 +235,7 @@ public sealed class IrenInteraction : MonoBehaviour
             var activity=resident.GetComponent<PopulationLife>()?.Activity??"";
             var request=new DialogueRequest(npc.Id,"CH001",npc.Occupation,
                 new EnvironmentContext(npc.HomeSettlement,"","",QuestWorldClock.SimulationTimestamp.ToString("HH:mm"),activity),
-                npc.Personality,npc.Emotion,host.World.RelationshipsOf(npc.Id),opening?Intent.Greeting:Intent.Curiosity,message,
+                npc.Personality,npc.Emotion,mind.RelationshipsFor(host.World,npc.Id,"CH001"),opening?Intent.Greeting:Intent.Curiosity,message,
                 Array.Empty<QuestContext>(),new[]{"CH001",npc.HomeSettlement})
                 {SpeakerName=npc.DisplayName,SpeakerBiography=npc.Biography,ConversationInitiator=npcInitiated?npc.Id:"CH001",OfferPlayerChoices=true,SurvivalContext=streamer.Industry?.DescribeSurvival(resident.StableId)};
             var response=await engine.SpeakAsync(request,turnSession,deadline.Token);
@@ -327,8 +332,15 @@ public sealed class IrenInteraction : MonoBehaviour
         var life=partner!=null?partner.GetComponent<PopulationLife>():null;
         if(life==null||!Reach(partner))return;
         GUILayout.BeginHorizontal();
-        if(!life.InPlayerGroup&&GUILayout.Button("Add to group"))
-            status=life.RequestGroupOrder(transform,PopulationLife.CivilianOrder.None)?"Joined group":"Resident declines";
+        int trust=streamer?.RememberedAffinity(partner.StableId,"CH001")??0;
+        bool shared=life.TrySharedObjective(out var activity,out var destination);
+        if(!life.InPlayerGroup)
+        {
+            if(life.CanJoinGroup(transform,trust:trust)&&GUILayout.Button("Add to group"))
+                status=life.RequestGroupOrder(transform,PopulationLife.CivilianOrder.Follow,trust:trust)?"Joined group":"Resident declines";
+            else if(shared&&life.CanJoinGroup(transform,activity,destination,trust)&&GUILayout.Button("Join "+activity+" together"))
+                status=life.RequestGroupOrder(transform,PopulationLife.CivilianOrder.Follow,activity:activity,destination:destination,trust:trust)?"Joined group":"Resident declines";
+        }
         if(life.InPlayerGroup)
         {
             foreach(var order in new[]{PopulationLife.CivilianOrder.Follow,PopulationLife.CivilianOrder.Wait,PopulationLife.CivilianOrder.Hide,PopulationLife.CivilianOrder.Flee})
@@ -450,9 +462,9 @@ public sealed class IrenInteraction : MonoBehaviour
             if(pending==null&&playerChoices.Length==4)
             {
                 if(replyButtonStyle==null)replyButtonStyle=new GUIStyle(GUI.skin.button){wordWrap=true};
-                foreach(var choice in playerChoices)
-                    if(GUILayout.Button(choice,replyButtonStyle,GUILayout.MinHeight(42)))
-                    {playerChoices=Array.Empty<string>();Speak(choice);break;}
+                for(int i=0;i<playerChoices.Length;i++)
+                    if(GUILayout.Button(playerChoices[i],replyButtonStyle,GUILayout.MinHeight(42)))
+                    {string choice=playerChoices[i];playerChoices=Array.Empty<string>();Speak(choice,tone:i);break;}
             }
             if(pending==null&&partner!=null&&owner?.Inventory!=null&&streamer?.Industry!=null&&Reach(partner))
             {

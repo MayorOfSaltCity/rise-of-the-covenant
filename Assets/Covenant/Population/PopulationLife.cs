@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Covenant.Characters;
 using Covenant.Characters.Actions;
 using Covenant.Integration;
@@ -96,22 +97,92 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     Vector3 groupDestination;
     float groupRetry;
     Transform groupAnchor;
-    public bool RequestGroupOrder(Transform leader, CivilianOrder order, bool release=false)
+    // Shared objectives must be supplied by the actual activity/quest system, not inferred from proximity.
+    string sharedActivity,sharedDestination;
+    string groupActivity,groupObjective;
+    bool groupRescue;
+    float groupSafeSince=-1;
+    public void SetSharedObjective(string activity,string destination)
+    {sharedActivity=activity;sharedDestination=destination;}
+    public bool TrySharedObjective(out string activity,out string destination)
     {
-        if(release){InPlayerGroup=false;GroupOrder=CivilianOrder.None;groupLeader=null;groupAnchor=null;return true;}
-        if(!configured||ServingWatch||HasShelterRoute||leader==null||freeWill?.Get(member.StableId)?.Action==FreeWillController.Intent.Fight)return false;
+        activity=sharedActivity;destination=sharedDestination;
+        if(!string.IsNullOrEmpty(activity)&&!string.IsNullOrEmpty(destination))return true;
+        var travel=industry?.TravelObjective(member.StableId);
+        if(!string.IsNullOrEmpty(travel)){activity="travel";destination=travel;return true;}
+        var quest=Covenant.Quests.QuestJournal.Instance?.SharedObjectiveFor(member.StableId);
+        if(!string.IsNullOrEmpty(quest)){activity="quest";destination=quest;return true;}
+        if(industry!=null&&industry.IsHunting(member.StableId)){activity="hunting";destination=member.Sheet.Settlement;return true;}
+        if(workingLandmark!=null&&(current==NpcActivity.Work||current==NpcActivity.Travel)&&workingLandmark.name.IndexOf("fish",StringComparison.OrdinalIgnoreCase)>=0)
+        {activity="fishing";destination=workingLandmark.name;return true;}
+        return false;
+    }
+    public bool CanJoinGroup(Transform leader,string activity=null,string destination=null,int trust=0)
+    {
+        if(!configured||leader==null||member==null||freeWill?.Get(member.StableId)?.Action==FreeWillController.Intent.Fight)return false;
+        if(ServingWatch)return government!=null&&government.Charters.Any(c=>c.Seat==member.Sheet.Settlement&&government.Holder(c.Id)=="CH001");
+        bool rescue=CivilianDangerZone.Unsafe(transform.position);
+        bool shared=!string.IsNullOrWhiteSpace(activity)&&!string.IsNullOrWhiteSpace(destination)&&TrySharedObjective(out var actualActivity,out var actualDestination)&&string.Equals(actualActivity,activity,StringComparison.OrdinalIgnoreCase)&&string.Equals(actualDestination,destination,StringComparison.Ordinal);
+        if(!rescue&&!shared)return false;
+        return freeWill!=null&&freeWill.SharedActivityWillingness(member.StableId,"CH001",rescue?"rescue":activity,trust,rescue ? .2f : 0f)>=0;
+    }
+    public bool RequestGroupOrder(Transform leader, CivilianOrder order, bool release=false,string activity=null,string destination=null,int trust=0)
+    {
+        if(release){InPlayerGroup=false;GroupOrder=CivilianOrder.None;groupLeader=null;groupAnchor=null;groupActivity=groupObjective=null;groupRescue=false;groupSafeSince=-1;return true;}
+        if(!configured||leader==null||freeWill?.Get(member.StableId)?.Action==FreeWillController.Intent.Fight)return false;
+        if((!InPlayerGroup||ServingWatch)&&!CanJoinGroup(leader,activity,destination,trust))return false;
+        if(!InPlayerGroup){groupActivity=activity;groupObjective=destination;groupRescue=!ServingWatch&&CivilianDangerZone.Unsafe(transform.position);groupSafeSince=-1;}
         InPlayerGroup=true;groupLeader=leader;GroupOrder=order;groupDestination=transform.position;groupAnchor=null;groupRetry=0;
         return true;
     }
+    public bool GroupArrived(Vector3 destination,float radius)
+    {
+        if(!InPlayerGroup||groupLeader==null)return false;
+        if((groupLeader.position-destination).sqrMagnitude>radius*radius)return false;
+        foreach(var companion in FindObjectsByType<PopulationLife>(FindObjectsSortMode.None))
+            if(companion.InPlayerGroup&&companion.groupLeader==groupLeader&&companion.groupActivity==groupActivity&&companion.groupObjective==groupObjective&&
+                (companion.transform.position-destination).sqrMagnitude>radius*radius)return false;
+        return (transform.position-destination).sqrMagnitude<=radius*radius;
+    }
+    Vector3 FormationPoint()
+    {
+        var companions=FindObjectsByType<PopulationLife>(FindObjectsSortMode.None)
+            .Where(x=>x.InPlayerGroup&&x.groupLeader==groupLeader&&x.GroupOrder==CivilianOrder.Follow&&x.member!=null)
+            .OrderBy(x=>x.member.StableId,StringComparer.Ordinal).ToArray();
+        int index=Array.IndexOf(companions,this);
+        if(index<0)index=0;
+        int row=index/2+1;
+        float side=index%2==0?-1f:1f;
+        Vector3 forward=groupLeader.forward;forward.y=0;
+        if(forward.sqrMagnitude<.01f)forward=Vector3.forward;
+        forward.Normalize();
+        Vector3 right=Vector3.Cross(Vector3.up,forward);
+        return groupLeader.position-forward*(row*2.4f)+right*(side*1.15f);
+    }
     RoutineSlot GroupDuty(RoutineSlot fallback)
     {
-        if(!InPlayerGroup||groupLeader==null||GroupOrder==CivilianOrder.None)return fallback;
+        if(!InPlayerGroup)return fallback;
+        bool finished=groupLeader==null;
+        if(groupRescue)
+        {
+            if(CivilianDangerZone.Unsafe(transform.position))groupSafeSince=-1;
+            else if(groupSafeSince<0)groupSafeSince=Time.time;
+            else if(Time.time-groupSafeSince>=5)finished=true;
+        }
+        else if(!string.IsNullOrEmpty(groupActivity))
+        {
+            if(!TrySharedObjective(out var activity,out var destination)||activity!=groupActivity||destination!=groupObjective)finished=true;
+        }
+        if(ServingWatch&&!CanJoinGroup(groupLeader))finished=true;
+        if(finished){RequestGroupOrder(groupLeader,CivilianOrder.None,true);return fallback;}
+        if(GroupOrder==CivilianOrder.None)return fallback;
+        // Companions retain their real work/travel itinerary; Iren accompanies them rather than diverting their task.
+        if(GroupOrder==CivilianOrder.Follow&&!groupRescue&&!string.IsNullOrEmpty(groupActivity)&&groupActivity!="travel")return fallback;
         if(GroupOrder==CivilianOrder.Wait)return new RoutineSlot{Activity=NpcActivity.Idle};
         Vector3 desired=groupDestination;
         if(GroupOrder==CivilianOrder.Follow)
         {
-            float angle=(seed & 255)*Mathf.PI*2/256f;
-            desired=groupLeader.position+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*2.5f;
+            desired=FormationPoint();
         }
         if(GroupOrder==CivilianOrder.Hide||GroupOrder==CivilianOrder.Flee)
         {
@@ -133,7 +204,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
             return new RoutineSlot{Activity=NpcActivity.Travel,Destination=groupAnchor};
         }
         if(Vector3.Distance(transform.position,desired)<1.5f)return new RoutineSlot{Activity=NpcActivity.Idle};
-        if(Time.time>=groupRetry){groupRetry=Time.time+.5f;if(navigation.TryReachable(transform.position,desired,out var reachable))groupAnchor=Anchor("CivilianGroup",reachable);else groupAnchor=null;}
+        if(Time.time>=groupRetry){groupRetry=Time.time+.5f;if(navigation.TryReachable(transform.position,desired,out var reachable)||navigation.TryReachable(transform.position,groupLeader.position-groupLeader.forward*2f,out reachable))groupAnchor=Anchor("CivilianGroup",reachable);else groupAnchor=null;}
         return new RoutineSlot{Activity=NpcActivity.Travel,Destination=groupAnchor};
     }
     Transform shelterAnchor;
@@ -200,7 +271,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
             return new RoutineSlot{Activity=NpcActivity.Idle};
         }
         survivalRouteValid=false;
-        if(InPlayerGroup&&p.Action!=FreeWillController.Intent.Fight&&GroupOrder!=CivilianOrder.None)return GroupDuty(slot);
+        if(InPlayerGroup&&p.Action!=FreeWillController.Intent.Fight){var groupSlot=GroupDuty(slot);if(!ReferenceEquals(groupSlot,slot))return groupSlot;}
         if(ServingWatch&&!Fighting&&separationAnchor!=null&&Time.time<separationUntil)
             return new RoutineSlot{Activity=NpcActivity.Guard,Destination=separationAnchor};
         switch(p.Action)

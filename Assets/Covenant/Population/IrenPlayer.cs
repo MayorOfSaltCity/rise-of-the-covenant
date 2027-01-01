@@ -15,6 +15,7 @@ public sealed class IrenPlayer:MonoBehaviour,ISaveParticipant {
  input=GetComponent<PlayerMotionInput>();if(input==null)input=gameObject.AddComponent<PlayerMotionInput>();motion=GetComponent<CharacterMotion>();if(motion==null)motion=gameObject.AddComponent<CharacterMotion>();motion.SetSource(input);
  actions=GetComponent<CharacterActions>();if(actions==null)actions=gameObject.AddComponent<CharacterActions>();combat=GetComponent<Combatant>();if(combat==null)combat=gameObject.AddComponent<Combatant>();if(combat.Actions==null)combat.ConfigurePopulation(actions,CombatRank.Civilian,"CH001");
  if(GetComponent<IrenInteraction>()==null)gameObject.AddComponent<IrenInteraction>();
+ if(GetComponent<IrenMinimap>()==null)gameObject.AddComponent<IrenMinimap>();
  save=WorldSaveService.Instance;save?.Register(this);}
  void LateUpdate(){if(motion==null)return;var life=GameLifecycle.Instance;if(life==null||!life.Modes.AcceptsMovement)return;
  if(member!=null&&animationDriver.Ensure(GetComponentInChildren<Animator>(),library,member.Sheet,1,member.AvatarRevision))animationDriver.Tick(Vector3.ProjectOnPlane(motion.Velocity,Vector3.up).magnitude,PopulationMotionTask.None,Time.deltaTime);

@@ -23,6 +23,18 @@ namespace Covenant.Quests {
     yield return new CommittedCivicImpact{Receipt="quest:"+state.Id+":"+state.Outcome+":"+i,Impact=impacts[i]};
   }
  }
+ public IEnumerable<CommittedQuestTrust> TrustImpacts()
+ {
+  foreach(var state in states.Values)
+  {
+   if(state.Status!=QuestStatus.Completed&&state.Status!=QuestStatus.Failed)continue;
+   var d=Find(state.Id);if(d==null||string.IsNullOrWhiteSpace(d.GiverId))continue;
+   bool success=state.Status==QuestStatus.Completed;
+   var outcome=success?Array.Find(d.Outcomes??Array.Empty<QuestOutcome>(),o=>o!=null&&o.Id==state.Outcome):d.UnsuccessfulOutcome;
+   int delta=outcome!=null&&outcome.OverrideTrustDelta?Mathf.Clamp(outcome.TrustDelta,-100,100):success?10:-10;
+   yield return new CommittedQuestTrust{Receipt="quest-trust:"+state.Id,Giver=d.GiverId,Outcome=state.Id+": "+state.Outcome,Delta=delta};
+  }
+ }
  public string Outcome(string id)=>states.TryGetValue(id,out var s)?s.Outcome:null;
  bool Conditions(string[] required,string[] forbidden){foreach(var f in required??Array.Empty<string>())if(!flags.Contains(f))return false;foreach(var f in forbidden??Array.Empty<string>())if(flags.Contains(f))return false;return true;}
  public Func<string,int> FactionLoyalty; public Func<int> CharacterLevel;
@@ -35,6 +47,20 @@ namespace Covenant.Quests {
  [SerializeField] MonoBehaviour worldClock;
  double? lastWorldSeconds;
  public QuestViewEntry[] Entries(){var list=new List<QuestViewEntry>();foreach(var s in states.Values){var d=Find(s.Id);var lines=new string[d.Objectives.Length];for(int i=0;i<lines.Length;i++)lines[i]=d.Objectives[i].Target+" "+s.Progress[i]+"/"+d.Objectives[i].Count;list.Add(new QuestViewEntry{Id=s.Id,Giver=d.GiverId,Outcome=s.Outcome,Reason=s.ResolutionReason,Completed=System.Linq.Enumerable.Count(System.Linq.Enumerable.Range(0,lines.Length),i=>s.Progress[i]>=d.Objectives[i].Count),Total=lines.Length,Title=d.Title??d.Id,Status=s.Status,Objectives=lines,Remaining=s.Deadline>0&&(s.Status==QuestStatus.Active||s.Status==QuestStatus.Ready)?Math.Max(0,s.Deadline-clock):-1});}return list.ToArray();}
+ public string SharedObjectiveFor(string resident)
+ {
+  foreach(var s in states.Values)
+  {
+   if(s.Status!=QuestStatus.Active)continue;
+   var d=Find(s.Id);
+   // Only authored quest givers have a confirmed stake; being a talk target is not consent.
+   if(d.GiverId!=resident)continue;
+   for(int i=0;i<d.Objectives.Length;i++)
+    if(s.Progress[i]<d.Objectives[i].Count&&d.Objectives[i].Kind!=ObjectiveKind.Talk)
+     return s.Id+":"+d.Objectives[i].Id;
+  }
+  return null;
+ }
  public bool HasVisitObjective(string location){foreach(var s in states.Values){if(s.Status!=QuestStatus.Active)continue;var d=Find(s.Id);for(int i=0;i<d.Objectives.Length;i++)if(d.Objectives[i].Kind==ObjectiveKind.Visit&&d.Objectives[i].Target==location&&s.Progress[i]<d.Objectives[i].Count)return true;}return false;}
  double clock;
  public static QuestJournal Instance{get;private set;}
