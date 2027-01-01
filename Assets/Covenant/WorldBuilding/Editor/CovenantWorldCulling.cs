@@ -88,7 +88,7 @@ namespace Covenant.WorldBuilding
                         var area=go.AddComponent<OcclusionArea>();
                         area.center=Vector3.zero;
                         area.size=bounds.size+new Vector3(36f,22f,36f);
-                        area.isViewVolume=true;
+                        // Current Unity versions use OcclusionArea itself as the view volume.
                         areas++;
                     }
 
