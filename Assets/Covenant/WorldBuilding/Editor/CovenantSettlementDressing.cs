@@ -302,7 +302,7 @@ public static class CovenantSettlementDressing
             var oldFilter=root.GetComponent<MeshFilter>();if(oldFilter!=null)UnityEngine.Object.DestroyImmediate(oldFilter);
             foreach(var group in groups)UnityEngine.Object.DestroyImmediate(group);
             var lodGroup=root.GetComponent<LODGroup>()??root.AddComponent<LODGroup>();
-            lodGroup.fadeMode=LODGroupFadeMode.None;
+            lodGroup.fadeMode=LODFadeMode.None;
             lodGroup.SetLODs(lods);
             lodGroup.RecalculateBounds();
             var prefab=PrefabUtility.SaveAsPrefabAsset(root,path);
