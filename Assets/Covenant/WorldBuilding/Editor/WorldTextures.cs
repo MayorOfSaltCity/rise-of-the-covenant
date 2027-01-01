@@ -73,8 +73,6 @@ namespace Covenant.WorldBuilding
             Water(root, "river", new Color(.14f, .36f, .39f, .8f), 7f);
 
             BakeLandscapeLayers(root);
-            Ground(root, "rock", 4f, Grain(Hex("857b6e"), Hex("524a43"), 5, 32));
-            Ground(root, "ash", 2f, Grain(Hex("514944"), Hex("2a2523"), 7, 33));
             Ground(root, "soil", 6f, Furrows(Hex("6d5033"), Hex("82793c"), 34));
             CreatePavingLayer(root);
             var physicalShader=Resources.Load<Shader>("CovenantBuildingWear");
@@ -828,17 +826,7 @@ namespace Covenant.WorldBuilding
         {
             const string root="Assets/World/Generated";
             folder=root+"/Textures";
-            void Refresh(string key,float metres,Pattern pattern)
-            {
-                var layer=AssetDatabase.LoadAssetAtPath<TerrainLayer>(root+"/Layers/"+key+".terrainlayer");
-                if(layer==null)throw new InvalidOperationException("Missing terrain layer "+key);
-                var (albedo,normal,_)=BakePhysical("ground_"+key,pattern,1.5f,.9f,false);
-                layer.diffuseTexture=albedo;layer.normalMapTexture=normal;layer.tileSize=Vector2.one*metres;
-                EditorUtility.SetDirty(layer);
-            }
             BakeLandscapeLayers(root);
-            Refresh("rock",4f,Grain(Hex("857b6e"),Hex("524a43"),12,32));
-            Refresh("ash",2f,Grain(Hex("514944"),Hex("2a2523"),20,33));
             AssetDatabase.SaveAssets();
         }
 
@@ -857,6 +845,9 @@ namespace Covenant.WorldBuilding
                 v+(Noise(u,v,5,5,seed+1)-.5f)*.12f);
         }
 
+        // A surface sample separates base colour and micro-grain from the broad relief pass.
+        delegate (Color color,float microHeight,float macroHeight) LandscapePattern(float u,float v);
+
         // Heights are defined in metres before computing tangent-space normals.
         // This avoids arbitrary bump strengths that change with texture resolution.
         internal static TerrainLayer BakeLandscapeLayers(string root)
@@ -867,40 +858,40 @@ namespace Covenant.WorldBuilding
             Color dirtLight=Hex("917651"),dirtDark=Hex("6b5437");
             Color rootDark=Hex("574735"),rootLight=Hex("82694a"),forestDark=Hex("4f4935"),forestLight=Hex("77734c");
 
-            (Color,float) Grass(float u,float v)
+            (Color,float,float) Grass(float u,float v)
             {
                 var p=ReliefDomain(u,v,600);
                 float swell=ReliefNoise(p.x,p.y,5,601),clumps=ReliefNoise(p.x,p.y,22,602),fine=ReliefNoise(p.x,p.y,115,603);
                 float tuft=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.30f,.74f,clumps));
                 float hollow=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.57f,.85f,ReliefNoise(p.x,p.y,11,604)));
                 // Soft soil undulation with fine, irregular tufts instead of square raised cells.
-                float height=(swell-.5f)*.025f+tuft*.009f-hollow*.006f+(fine-.5f)*.0015f;
+                float relief=(swell-.5f)*.025f+tuft*.009f-hollow*.006f;
                 Color c=Color.Lerp(grassDark,grassLight,.28f+.44f*swell+.20f*tuft);
-                return (Shade(c,.94f+.12f*fine),height);
+                return (Shade(c,.94f+.12f*fine),(fine-.5f)*.0015f,relief);
             }
 
-            (Color,float) Sand(float u,float v)
+            (Color,float,float) Sand(float u,float v)
             {
                 var p=ReliefDomain(u,v,610);
                 float grain=ReliefNoise(p.x,p.y,128,611),broad=ReliefNoise(p.x,p.y,4,612);
                 float fleck=ReliefNoise(p.x,p.y,42,613);
                 // Compacted road centre: millimetre-scale grain, not a rough cobbled surface.
                 return (Shade(Color.Lerp(sandDark,sandLight,.30f+.48f*broad),.96f+.08f*grain),
-                    (grain-.5f)*.0008f+(fleck-.5f)*.0007f+(broad-.5f)*.0015f);
+                    (grain-.5f)*.0008f+(fleck-.5f)*.0007f,(broad-.5f)*.0015f);
             }
 
-            (Color,float) Shoulder(float u,float v)
+            (Color,float,float) Shoulder(float u,float v)
             {
                 var p=ReliefDomain(u,v,620);
                 float broken=ReliefNoise(p.x,p.y,9,621),stones=ReliefNoise(p.x,p.y,28,622),grain=ReliefNoise(p.x,p.y,120,623);
                 float pebble=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.56f,.85f,stones));
                 float ruts=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.56f,.83f,ReliefNoise(p.x,p.y,13,624)));
-                float height=(broken-.5f)*.015f+pebble*.010f-ruts*.008f+(grain-.5f)*.0018f;
+                float relief=(broken-.5f)*.015f+pebble*.004f-ruts*.008f;
                 Color c=Color.Lerp(dirtDark,dirtLight,.20f+.60f*broken);
-                return (Shade(c,.94f+.12f*grain+.06f*pebble),height);
+                return (Shade(c,.94f+.12f*grain+.06f*pebble),(grain-.5f)*.0018f,relief);
             }
 
-            (Color,float) Forest(float u,float v)
+            (Color,float,float) Forest(float u,float v)
             {
                 var p=ReliefDomain(u,v,630);
                 float warp=ReliefNoise(p.x,p.y,5,631)-.5f;
@@ -916,38 +907,151 @@ namespace Covenant.WorldBuilding
                     Mathf.SmoothStep(0,1,Mathf.InverseLerp(.38f,.68f,Noise(u,v,9,7,636)));
                 float root=Mathf.Clamp01(Mathf.Max(primary,branch*.72f));
                 float mound=ReliefNoise(p.x,p.y,6,637),litter=ReliefNoise(p.x,p.y,39,638),fine=ReliefNoise(p.x,p.y,114,639);
-                float height=(mound-.5f)*.035f+(litter-.5f)*.006f+(fine-.5f)*.0015f+root*.046f;
+                float relief=(mound-.5f)*.035f+root*.046f;
                 Color floor=Shade(Color.Lerp(forestDark,forestLight,.20f+.60f*mound),.92f+.14f*litter);
                 Color bark=Shade(Color.Lerp(rootDark,rootLight,ReliefNoise(p.x,p.y,42,640)),.94f+.12f*fine);
-                return (Color.Lerp(floor,bark,root*.70f),height);
+                return (Color.Lerp(floor,bark,root*.70f),(litter-.5f)*.006f+(fine-.5f)*.0015f,relief);
             }
 
+            (Color,float,float) Rock(float u,float v)
+            {
+                var p=ReliefDomain(u,v,650);
+                float outcrop=ReliefNoise(p.x,p.y,5,651),grain=ReliefNoise(p.x,p.y,93,652);
+                float seam=ReliefNoise(p.x,p.y,16,653);
+                float fissure=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.018f,.065f,Mathf.Abs(seam-.47f)));
+                Color c=Color.Lerp(Hex("524a43"),Hex("857b6e"),.25f+.53f*outcrop);
+                return (Shade(c,.94f+.12f*grain-.10f*fissure),(grain-.5f)*.002f,
+                    (outcrop-.5f)*.031f-fissure*.009f);
+            }
+
+            (Color,float,float) Ash(float u,float v)
+            {
+                var p=ReliefDomain(u,v,660);
+                float drift=ReliefNoise(p.x,p.y,5,661),soot=ReliefNoise(p.x,p.y,24,662),grain=ReliefNoise(p.x,p.y,112,663);
+                Color c=Color.Lerp(Hex("2a2523"),Hex("514944"),.25f+.52f*drift);
+                return (Shade(c,.92f+.12f*grain+.07f*soot),(grain-.5f)*.001f,(drift-.5f)*.009f);
+            }
+
+            BakeReliefLayer(root,"rock",4f,Rock,.045f);
+            BakeReliefLayer(root,"ash",2f,Ash,.02f);
             BakeReliefLayer(root,"grass",3f,Grass,.06f);
             BakeReliefLayer(root,"sand",2f,Sand,.12f);
             BakeReliefLayer(root,"dirt",2f,Shoulder,.035f);
             return BakeReliefLayer(root,"forest_grass",5f,Forest,.04f);
         }
 
-        static TerrainLayer BakeReliefLayer(string root,string key,float metres,Pattern pattern,float smoothness)
+        // Pass two: rasterise little objects into the texture and physical height field.
+        // Stamps are soft-edged and wrap across tile edges; no extra scene meshes or terrain layers.
+        static void StampLandscape(Color[] color,float[] height,int size,float metres,
+            float u,float v,float rx,float ry,float angle,Color tint,float opacity,float rise)
+        {
+            float cx=u*size,cy=v*size;
+            float px=Mathf.Max(.75f,rx*size/metres),py=Mathf.Max(.75f,ry*size/metres);
+            float c=Mathf.Cos(angle),s=Mathf.Sin(angle);
+            int bound=Mathf.CeilToInt(Mathf.Max(px,py)+1);
+            int ix=Mathf.FloorToInt(cx),iy=Mathf.FloorToInt(cy);
+            for(int y=iy-bound;y<=iy+bound;y++)for(int x=ix-bound;x<=ix+bound;x++)
+            {
+                float dx=x+.5f-cx,dy=y+.5f-cy;
+                float a=(c*dx+s*dy)/px,b=(-s*dx+c*dy)/py;
+                float radius=a*a+b*b;
+                if(radius>=1)continue;
+                float mask=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.22f,1f,radius));
+                int index=Wrap(y,size)*size+Wrap(x,size);
+                color[index]=Color.Lerp(color[index],tint,opacity*mask);
+                height[index]+=rise*mask;
+            }
+        }
+
+        static void ScatterLandscapeDetails(string key,float metres,int size,Color[] color,float[] height)
+        {
+            // Stable per-surface seed, independent of the current world or editor RNG.
+            int seed=7919;
+            foreach(char c in key)seed=unchecked(seed*31+c);
+            var rng=new System.Random(seed);
+            float Range(float a,float b)=>Mathf.Lerp(a,b,(float)rng.NextDouble());
+            float Angle()=>Range(0,Mathf.PI*2);
+            void Stamp(float u,float v,float rx,float ry,Color tint,float opacity,float rise)=>
+                StampLandscape(color,height,size,metres,u,v,rx,ry,Angle(),tint,opacity,rise);
+            void Tuft(float u,float v,int blades,bool dry)
+            {
+                Color low=dry?Hex("786943"):Hex("43552d");
+                Color high=dry?Hex("a49660"):Hex("849653");
+                // A cluster of differently angled narrow blade marks, not a square noise patch.
+                for(int blade=0;blade<blades;blade++)
+                    Stamp(u+Range(-.032f,.032f)/metres,v+Range(-.032f,.032f)/metres,
+                        Range(.0025f,.006f),Range(.012f,.034f),Color.Lerp(low,high,Range(0,1)),
+                        Range(.28f,.52f),Range(.001f,.0035f));
+            }
+
+            float area=metres*metres;
+            int count;
+            if(key=="grass"||key=="forest_grass")
+            {
+                bool forest=key=="forest_grass";
+                count=Mathf.RoundToInt(area*(forest?42:110));
+                for(int i=0;i<count;i++)
+                {
+                    float u=Range(0,1),v=Range(0,1);
+                    // Cluster the blades into irregular local patches with open ground between them.
+                    if(Range(0,1)>.25f+.75f*ReliefNoise(u,v,8,seed))continue;
+                    Tuft(u,v,rng.Next(3,8),Range(0,1)<(forest?.32f:.12f));
+                }
+                if(forest)
+                    for(int i=0;i<Mathf.RoundToInt(area*70);i++)
+                        Stamp(Range(0,1),Range(0,1),Range(.006f,.018f),Range(.015f,.045f),
+                            Color.Lerp(Hex("4e4031"),Hex("9b8050"),Range(0,1)),.38f,Range(.001f,.003f));
+                return;
+            }
+            // Keep sand grains tiny and low, with noticeably larger chips on rough shoulders and rock.
+            bool sand=key=="sand",ash=key=="ash",rock=key=="rock";
+            count=Mathf.RoundToInt(area*(sand?280:ash?180:rock?65:48));
+            Color dark=sand?Hex("a9946b"):ash?Hex("312a26"):rock?Hex("615950"):Hex("6c5740");
+            Color light=sand?Hex("d5c39b"):ash?Hex("75695c"):rock?Hex("a29882"):Hex("a28e6e");
+            for(int i=0;i<count;i++)
+            {
+                float u=Range(0,1),v=Range(0,1);
+                if(!sand&&!ash&&Range(0,1)>.30f+.7f*ReliefNoise(u,v,6,seed))continue;
+                float radius=sand?Range(.0015f,.0045f):ash?Range(.002f,.009f):Range(.008f,.033f);
+                Stamp(u,v,radius,radius*Range(.55f,1.25f),
+                    Color.Lerp(dark,light,Range(0,1)),sand?.24f:.42f,
+                    sand?Range(.00015f,.0006f):ash?Range(.0004f,.0015f):Range(.002f,.009f));
+            }
+            if(key=="dirt")
+                for(int i=0;i<Mathf.RoundToInt(area*5);i++)
+                    Tuft(Range(0,1),Range(0,1),rng.Next(2,5),true);
+        }
+
+        static TerrainLayer BakeReliefLayer(string root,string key,float metres,LandscapePattern pattern,float smoothness)
         {
             const int size=2048;
             var color=new Color[size*size];
-            var height=new float[size*size];
+            var micro=new float[size*size];
+            var macro=new float[size*size];
             var normal=new Color[size*size];
+            // Pass one: natural base surface and fine material grain. Cache the separate broad relief.
             for(int y=0;y<size;y++)for(int x=0;x<size;x++)
             {
                 var sample=pattern((x+.5f)/size,(y+.5f)/size);
-                int i=y*size+x;color[i]=sample.color;height[i]=sample.height;
+                int i=y*size+x;color[i]=sample.color;micro[i]=sample.microHeight;macro[i]=sample.macroHeight;
             }
+            ScatterLandscapeDetails(key,metres,size,color,micro);
+            // Pass three: compose physical slopes at two scales. Fine stamped objects retain
+            // their silhouettes while broad mounds, root ridges and ruts remain smooth.
             float step=metres/size;
-            // A world-space derivative interval filters tiny sampling spikes consistently at any resolution.
-            int radius=Mathf.Max(1,Mathf.RoundToInt(.008f/step));
-            float distance=2*radius*step;
+            int fineRadius=Mathf.Max(1,Mathf.RoundToInt(.0035f/step));
+            int broadRadius=Mathf.Max(1,Mathf.RoundToInt(.020f/step));
+            Vector2 Gradient(float[] field,int x,int y,int radius)
+            {
+                float span=2*radius*step;
+                return new Vector2((field[y*size+Wrap(x+radius,size)]-field[y*size+Wrap(x-radius,size)])/span,
+                    (field[Wrap(y+radius,size)*size+x]-field[Wrap(y-radius,size)*size+x])/span);
+            }
             for(int y=0;y<size;y++)for(int x=0;x<size;x++)
             {
-                float dx=(height[y*size+Wrap(x+radius,size)]-height[y*size+Wrap(x-radius,size)])/distance;
-                float dy=(height[Wrap(y+radius,size)*size+x]-height[Wrap(y-radius,size)*size+x])/distance;
-                var n=new Vector3(-dx,-dy,1).normalized;
+                var slope=Vector2.ClampMagnitude(Gradient(micro,x,y,fineRadius),.85f)+
+                    Vector2.ClampMagnitude(Gradient(macro,x,y,broadRadius),.75f);
+                var n=new Vector3(-slope.x,-slope.y,1).normalized;
                 normal[y*size+x]=new Color(n.x*.5f+.5f,n.y*.5f+.5f,n.z*.5f+.5f,1);
             }
             string path=root+"/Layers/"+key+".terrainlayer";
