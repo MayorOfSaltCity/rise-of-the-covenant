@@ -80,16 +80,19 @@ public static class CovenantSettlementTerrainReview
             if(!civ.name.StartsWith("C0",StringComparison.Ordinal))continue;
             foreach(Transform town in civ)
             {
-                var meshes=town.GetComponentsInChildren<MeshFilter>(true).Where(f=>f.sharedMesh!=null&&
-                    AssetDatabase.GetAssetPath(f.sharedMesh).StartsWith("Assets/World/Generated/Buildings/",StringComparison.Ordinal)).ToArray();
-                if(meshes.Length==0)continue;
-                var bounds=new Bounds(meshes[0].transform.position,Vector3.zero);
-                foreach(var mesh in meshes)
+                bool found=false;Bounds bounds=default;
+                foreach(var mesh in town.GetComponentsInChildren<MeshFilter>(true))
                 {
-                    var b=mesh.sharedMesh.bounds;
-                    for(int k=0;k<8;k++)bounds.Encapsulate(mesh.transform.TransformPoint(b.center+
-                        Vector3.Scale(b.extents,new Vector3((k&1)==0?-1:1,(k&2)==0?-1:1,(k&4)==0?-1:1))));
+                    if(!CovenantStructureGeometry.TryGetAuthoredMesh(mesh,out var authored))continue;
+                    var b=authored.bounds;
+                    for(int k=0;k<8;k++)
+                    {
+                        var point=mesh.transform.TransformPoint(b.center+
+                            Vector3.Scale(b.extents,new Vector3((k&1)==0?-1:1,(k&2)==0?-1:1,(k&4)==0?-1:1)));
+                        if(!found){bounds=new Bounds(point,Vector3.zero);found=true;}else bounds.Encapsulate(point);
+                    }
                 }
+                if(!found)continue;
                 bounds.Expand(new Vector3(48,0,48));
                 const int size=512;
                 var elevations=new float[size,size];var regional=new float[size,size];
