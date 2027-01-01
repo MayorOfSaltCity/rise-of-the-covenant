@@ -13,12 +13,13 @@ GameObject:
   - component: {fileID: 3149058464356839824}
   - component: {fileID: 4232582390510365242}
   - component: {fileID: 8857406198212397950}
+  - component: {fileID: 6230583070770947662}
   m_Layer: 0
   m_Name: MarketStall3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 22
+  m_StaticEditorFlags: 20
   m_IsActive: 1
 --- !u!4 &5092772817113432657
 Transform:
@@ -43,7 +44,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 388416852631865054}
-  m_Mesh: {fileID: 4300000, guid: 0d30a1b5851573b4493a5cc9d7e40a7f, type: 2}
+  m_Mesh: {fileID: 4300000, guid: e6341d5825a244b4893535c306d94bbb, type: 2}
 --- !u!23 &3149058464356839824
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -112,7 +113,7 @@ MeshCollider:
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: 0d30a1b5851573b4493a5cc9d7e40a7f, type: 2}
+  m_Mesh: {fileID: 4300000, guid: e6341d5825a244b4893535c306d94bbb, type: 2}
 --- !u!205 &8857406198212397950
 LODGroup:
   m_ObjectHideFlags: 0
@@ -121,8 +122,8 @@ LODGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 388416852631865054}
   serializedVersion: 2
-  m_LocalReferencePoint: {x: 0, y: 1.895, z: 0.18902278}
-  m_Size: 5.7
+  m_LocalReferencePoint: {x: -0.0030384064, y: 1.54, z: 0.1500001}
+  m_Size: 5.393923
   m_FadeMode: 0
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
@@ -131,8 +132,27 @@ LODGroup:
     fadeTransitionWidth: 0
     renderers:
     - renderer: {fileID: 3149058464356839824}
-    - renderer: {fileID: 8044362780737925598}
   m_Enabled: 1
+--- !u!114 &6230583070770947662
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 388416852631865054}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d3bc21e58984a2e8a7ac4b2e67a104f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  use: 2
+  beds: []
+  tables:
+  - {x: 0, y: 0, z: 1.9}
+  stations:
+  - {x: -0.85, y: 0, z: -0.15}
+  - {x: 0.85, y: 0, z: -0.15}
+  entrance: {x: 0, y: 0, z: 1.8}
 --- !u!1 &629495626166413250
 GameObject:
   m_ObjectHideFlags: 0

@@ -525,12 +525,13 @@ GameObject:
   - component: {fileID: 124791646735729939}
   - component: {fileID: 3664318044487554561}
   - component: {fileID: 150480813198816972}
+  - component: {fileID: 4767821580444636050}
   m_Layer: 0
   m_Name: ForgeStall0
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 22
+  m_StaticEditorFlags: 20
   m_IsActive: 1
 --- !u!4 &6497865099577769701
 Transform:
@@ -555,7 +556,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1196817774150286274}
-  m_Mesh: {fileID: 4300000, guid: a7029cb8d54f86044a8f1fd1e6f89b13, type: 2}
+  m_Mesh: {fileID: 4300000, guid: 9c108ee450c3da1408326ede80db385d, type: 2}
 --- !u!23 &124791646735729939
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -628,7 +629,7 @@ MeshCollider:
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: a7029cb8d54f86044a8f1fd1e6f89b13, type: 2}
+  m_Mesh: {fileID: 4300000, guid: 9c108ee450c3da1408326ede80db385d, type: 2}
 --- !u!205 &150480813198816972
 LODGroup:
   m_ObjectHideFlags: 0
@@ -637,8 +638,8 @@ LODGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1196817774150286274}
   serializedVersion: 2
-  m_LocalReferencePoint: {x: 0, y: 2.7749999, z: 0.18499994}
-  m_Size: 8.3
+  m_LocalReferencePoint: {x: 0, y: 2.85, z: 0.049999952}
+  m_Size: 6.8
   m_FadeMode: 0
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
@@ -647,9 +648,27 @@ LODGroup:
     fadeTransitionWidth: 0
     renderers:
     - renderer: {fileID: 124791646735729939}
-    - renderer: {fileID: 6231303557384128207}
-    - renderer: {fileID: 7780548073440335189}
   m_Enabled: 1
+--- !u!114 &4767821580444636050
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1196817774150286274}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d3bc21e58984a2e8a7ac4b2e67a104f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  use: 4
+  beds: []
+  tables:
+  - {x: 0, y: 0, z: 3.4}
+  stations:
+  - {x: 1.1, y: 0, z: 0.6}
+  - {x: -1.6, y: 0, z: -0.5}
+  entrance: {x: 0, y: 0, z: 3.2}
 --- !u!1 &4566245827038524911
 GameObject:
   m_ObjectHideFlags: 0
