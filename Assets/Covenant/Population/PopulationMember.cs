@@ -1,4 +1,4 @@
-using System.Linq;
+using System.Collections.Generic;
 using UnityEngine.Rendering;
 using UMA;
 using UMA.CharacterSystem;
@@ -26,30 +26,32 @@ public sealed class PopulationMember : MonoBehaviour
     bool managed;
     int visualLod=-1;
     bool visibleMeshReady;
-    Renderer[] renderers=System.Array.Empty<Renderer>();
-    SkinnedMeshRenderer[] skins=System.Array.Empty<SkinnedMeshRenderer>();
-    Animator[] animators=System.Array.Empty<Animator>();
+    readonly List<Renderer> renderers=new List<Renderer>();
+    readonly List<SkinnedMeshRenderer> skins=new List<SkinnedMeshRenderer>();
+    readonly List<Animator> animators=new List<Animator>();
     Animator humanoid;
     int cachedRevision=-1;
     float nextVisualScan;
     bool visualDirty=true;
     public int VisualLod=>visualLod;
     public Animator HumanoidAnimator { get { CacheVisuals();return humanoid; } }
-    public Animator AnyAnimator { get { CacheVisuals();return animators.Length>0?animators[0]:null; } }
+    public Animator AnyAnimator { get { CacheVisuals();return animators.Count>0?animators[0]:null; } }
     void OnTransformChildrenChanged(){visualDirty=true;}
     void CacheVisuals()
     {
         if(!visualDirty&&cachedRevision==AvatarRevision&&Time.unscaledTime<nextVisualScan)return;
         // UMA can finish below a grandchild after RecipeUpdated. Retry at a bounded rate while
         // waiting, and invalidate immediately on recipe or direct hierarchy changes.
-        renderers=GetComponentsInChildren<Renderer>(true);
-        skins=GetComponentsInChildren<SkinnedMeshRenderer>(true);
-        animators=GetComponentsInChildren<Animator>(true);
-        humanoid=System.Array.Find(animators,a=>a!=null&&a.avatar!=null&&a.avatar.isValid&&a.avatar.isHuman);
+        GetComponentsInChildren<Renderer>(true,renderers);
+        skins.Clear();
+        foreach(var renderer in renderers)if(renderer is SkinnedMeshRenderer skin)skins.Add(skin);
+        GetComponentsInChildren<Animator>(true,animators);
+        humanoid=null;
+        foreach(var animator in animators)if(animator!=null&&animator.avatar!=null&&animator.avatar.isValid&&animator.avatar.isHuman){humanoid=animator;break;}
         cachedRevision=AvatarRevision;visualDirty=false;nextVisualScan=Time.unscaledTime+.5f;
     }
     public bool IsPresented=>gameObject.activeInHierarchy&&(!managed||Presentation==MeshState.Visible);
-    public bool HasGeneratedMesh { get { CacheVisuals();return skins.Any(r=>r!=null&&r.sharedMesh!=null&&r.sharedMesh.vertexCount>0); } }
+    public bool HasGeneratedMesh { get { CacheVisuals();foreach(var skin in skins)if(skin!=null&&skin.sharedMesh!=null&&skin.sharedMesh.vertexCount>0)return true;return false; } }
     public void InitializePresentation()
     {
         managed=true;Presentation=MeshState.MemoryOnly;visualLod=-1;
@@ -118,7 +120,7 @@ public sealed class PopulationMember : MonoBehaviour
         // A newly generated UMA renderer can arrive asynchronously during preparation.
         if(managed&&Presentation==MeshState.Prepared&&(visualDirty||Time.unscaledTime>=nextVisualScan))
         {visualDirty=true;ApplyRenderState();}
-        else if(managed&&Presentation==MeshState.Visible&&!visibleMeshReady)
+        else if(managed&&Presentation==MeshState.Visible&&(!visibleMeshReady||visualDirty)&&(visualDirty||Time.unscaledTime>=nextVisualScan))
         {
             // UMA may assemble its renderer after normal activation; do not require a mesh
             // before allowing activation. Apply the presentation settings when it arrives.
