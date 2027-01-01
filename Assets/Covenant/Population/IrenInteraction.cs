@@ -300,25 +300,55 @@ public sealed class IrenInteraction : MonoBehaviour
         status=streamer.Industry.PlayerDrawWater(transform.position,owner?.Inventory)?"Collected water":"Well depleted or inventory full";
         return true;
     }
-    Texture2D merchantIcon;
+    readonly Dictionary<MerchantSpecialty,Texture2D> merchantIcons=new();
     PopulationMember[] markedMerchants=Array.Empty<PopulationMember>();
     float nextMerchantScan;
-    Texture2D MerchantIcon()
+    Texture2D MerchantIcon(MerchantSpecialty specialty)
     {
-        if(merchantIcon!=null)return merchantIcon;
-        const int n=64;
-        merchantIcon=new Texture2D(n,n,TextureFormat.RGBA32,false);
-        merchantIcon.name="Merchant coin purse";
+        if(merchantIcons.TryGetValue(specialty,out var cached)&&cached!=null)return cached;
+        const int n=96;
+        var icon=new Texture2D(n,n,TextureFormat.RGBA32,false);
+        icon.name="Merchant "+specialty;icon.filterMode=FilterMode.Bilinear;
+        Color gold=new Color(1,.82f,.42f),dark=new Color(.23f,.15f,.09f),light=new Color(.95f,.89f,.72f);
         for(int y=0;y<n;y++)for(int x=0;x<n;x++)
         {
-            float u=(x-31.5f)/32f,v=(y-31.5f)/32f;
-            bool body=u*u/.49f+(v+.18f)*(v+.18f)/.40f<1;
-            bool neck=v>.25f&&v<.65f&&Mathf.Abs(u)<.30f+(v-.25f)*.5f;
-            bool tie=v>.20f&&v<.32f&&Mathf.Abs(u)<.40f;
-            bool coin=(u-.04f)*(u-.04f)+(v+.18f)*(v+.18f)<.075f;
-            merchantIcon.SetPixel(x,y,tie||coin?new Color(1,.82f,.32f):body||neck?new Color(.66f,.40f,.16f):Color.clear);
+            float u=(x-47.5f)/48f,v=(y-47.5f)/48f;
+            bool Box(float a,float b,float w,float h)=>Mathf.Abs(u-a)<w&&Mathf.Abs(v-b)<h;
+            bool Oval(float a,float b,float w,float h)=>Mathf.Pow((u-a)/w,2)+Mathf.Pow((v-b)/h,2)<1;
+            float radius=u*u+v*v;
+            Color pixel=radius<.90f?dark:Color.clear;
+            if(radius<.90f&&radius>.76f)pixel=gold;
+            switch(specialty)
+            {
+                case MerchantSpecialty.Provisions:
+                    if(Oval(0,-.04f,.68f,.37f))pixel=new Color(.87f,.55f,.23f);
+                    for(int i=-1;i<=1;i++)if(Oval(i*.30f+v*.35f,.10f,.055f,.17f))pixel=light;
+                    break;
+                case MerchantSpecialty.Drinks:
+                    if(Oval(.36f,.03f,.28f,.31f)&&!Oval(.36f,.03f,.15f,.19f))pixel=gold;
+                    if(Box(-.12f,-.08f,.35f,.40f))pixel=new Color(.65f,.39f,.17f);
+                    if(Box(-.12f,.25f,.37f,.09f)||Box(-.12f,-.39f,.37f,.07f))pixel=gold;
+                    if(Oval(-.12f,.35f,.37f,.13f))pixel=light;
+                    break;
+                case MerchantSpecialty.Metal:
+                    if(Box(.03f,.19f,.46f,.15f)||Box(.03f,-.02f,.23f,.19f)||Box(.03f,-.28f,.40f,.10f)||(u<-.35f&&u>-.69f&&v>.08f&&v<.32f+(u+.35f)*.65f))pixel=new Color(.72f,.78f,.80f);
+                    break;
+                case MerchantSpecialty.Textiles:
+                    if(Box(0,0,.44f,.48f))pixel=new Color(.56f,.24f,.28f);
+                    if(Box(0,.39f,.44f,.08f)||Box(0,-.39f,.44f,.08f)||Box(-.28f,0,.035f,.40f)||Box(.28f,0,.035f,.40f))pixel=gold;
+                    break;
+                case MerchantSpecialty.Building:
+                    for(int row=0;row<3;row++)for(int col=0;col<2;col++)
+                        if(Box((col-.5f)*.52f+(row%2==1?.10f:0),(row-1)*.29f,.24f,.12f))pixel=new Color(.78f,.42f,.28f);
+                    break;
+                default:
+                    if(Oval(0,-.18f,.57f,.46f)||Box(0,.39f,.26f,.20f))pixel=new Color(.66f,.40f,.16f);
+                    if(Box(0,.23f,.34f,.06f)||Oval(0,-.18f,.21f,.21f))pixel=gold;
+                    break;
+            }
+            icon.SetPixel(x,y,pixel);
         }
-        merchantIcon.Apply();return merchantIcon;
+        icon.Apply();merchantIcons[specialty]=icon;return icon;
     }
     void DrawMerchantMarkers()
     {
@@ -344,7 +374,7 @@ public sealed class IrenInteraction : MonoBehaviour
             if(blocked)continue;
             var old=GUI.color;GUI.color=new Color(1,1,1,Mathf.Clamp01((35-distance)/10));
             float size=Mathf.Clamp(52-distance,24,42);
-            GUI.DrawTexture(new Rect(screen.x-size/2,Screen.height-screen.y-size/2,size,size),MerchantIcon());
+            GUI.DrawTexture(new Rect(screen.x-size/2,Screen.height-screen.y-size/2,size,size),MerchantIcon(Specialty(npc)));
             GUI.color=old;
         }
     }
@@ -406,7 +436,7 @@ public sealed class IrenInteraction : MonoBehaviour
         if(pending==null)GUILayout.Label(status);if(GUILayout.Button("Close"))Close();GUILayout.EndArea();
     }
     void OnDisable(){Close();}
-    void OnDestroy(){if(merchantIcon!=null)Destroy(merchantIcon);if(fist!=null)Destroy(fist);foreach(var item in definitions)Destroy(item);if(catalogue!=null)Destroy(catalogue);}
+    void OnDestroy(){foreach(var icon in merchantIcons.Values)if(icon!=null)Destroy(icon);merchantIcons.Clear();if(fist!=null)Destroy(fist);foreach(var item in definitions)Destroy(item);if(catalogue!=null)Destroy(catalogue);}
 }
 
 internal static class PopulationDialogueSettings
