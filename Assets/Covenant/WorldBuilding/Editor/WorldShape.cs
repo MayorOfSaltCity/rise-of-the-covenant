@@ -17,6 +17,7 @@ namespace Covenant.WorldBuilding
         public const int TimberProfileCount = 16;
         public WorldShape(int timberSeed = 0) { this.timberSeed=timberSeed; }
         internal WorldInteriorDesign Interior { get; set; }
+        internal bool HasUpperStorey { get; set; }
 
         public void At(Vector3 position, float yaw, Action build)
         {
