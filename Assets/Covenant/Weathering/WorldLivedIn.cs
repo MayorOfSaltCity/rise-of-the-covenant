@@ -679,6 +679,7 @@ namespace Covenant.Weathering
 
         void OnEnable()
         {
+            publishedWetness=publishedRainWetness=publishedRainPuddles=publishedSnow=publishedPuddles=float.NaN;
             ConfigureFireTier();
         }
 
