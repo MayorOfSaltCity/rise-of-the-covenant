@@ -169,7 +169,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
                 successionRevision=Roster.Revision;
             }
             ReflectAssignments();
-            if(clock.Authoritative){Conversations.Advance(clock.WorldSeconds,host.World);Conversations.SpreadNews(clock.WorldSeconds,host.World,Roster,FreeWill);long h=(long)(clock.WorldSeconds/3600d); Industry.AdvanceTo(h);Construction.AdvanceTo(h);}
+            if(clock.Authoritative){Industry.Wildlife?.Advance(clock.WorldSeconds);Conversations.Advance(clock.WorldSeconds,host.World);Conversations.SpreadNews(clock.WorldSeconds,host.World,Roster,FreeWill);long h=(long)(clock.WorldSeconds/3600d); Industry.AdvanceTo(h);Construction.AdvanceTo(h);}
             AdvanceLogicalResidents(clock.WorldSeconds);
             var view=Camera.main;
             if(view!=null)
@@ -177,7 +177,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
                 UpdateVegetation();
                 var mode=Covenant.Core.GameLifecycle.Instance;
                 if(mode==null||mode.Modes.AcceptsMovement)
-                {navigation.Track(view.transform.position);Refresh(view);}
+                {navigation.Track(view.transform.position);Refresh(view);Industry.Wildlife?.Present(view.transform.position);}
             }
             yield return wait;
         }
@@ -542,5 +542,5 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         resumeLogicalClock=true;reflectedRevision=-1;reflectedGovernment=-1;successionRevision=-1;ReflectAssignments();
     }
 
-    void OnDestroy(){Covenant.Inventory.ItemContainer.ProtectedItemTaken-=ReportTheft;if(members!=null)foreach(var member in members)if(member!=null){var a=member.GetComponent<Combatant>();if(a!=null)a.DamageReceived-=ReportDamage;}if(Roster!=null)Roster.CareerChanged-=RememberCareer;if(save!=null&&Roster!=null)save.Unregister(this);if(Construction!=null){Construction.Completed-=RememberConstruction;Construction.Dispose();}}
+    void OnDestroy(){Industry?.Wildlife?.Dispose();Covenant.Inventory.ItemContainer.ProtectedItemTaken-=ReportTheft;if(members!=null)foreach(var member in members)if(member!=null){var a=member.GetComponent<Combatant>();if(a!=null)a.DamageReceived-=ReportDamage;}if(Roster!=null)Roster.CareerChanged-=RememberCareer;if(save!=null&&Roster!=null)save.Unregister(this);if(Construction!=null){Construction.Completed-=RememberConstruction;Construction.Dispose();}}
 }
