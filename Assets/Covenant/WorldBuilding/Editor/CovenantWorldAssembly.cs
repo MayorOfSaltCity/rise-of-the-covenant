@@ -96,6 +96,7 @@ public static class CovenantWorldAssembly
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
+        SaveRegionalNetwork(regionalRoads,regionalFootways);
         AssetDatabase.SaveAssets();
         Debug.Log("World assembled: " + world.GetComponentsInChildren<MeshFilter>().Length + " structures; " +
             failedRoutes + " unresolved routes, " + failedBuildings + " unsuitable landmark plots.");
@@ -1127,6 +1128,14 @@ public static class CovenantWorldAssembly
         patches.Add((centre,P(bounds.extents.x,bounds.extents.z),"soil"));
     }
 
+    static void SaveRegionalNetwork(IEnumerable<(Vector2 a,Vector2 b,float half,string paint)> regionalRoads,
+        IEnumerable<(Vector2 a,Vector2 b,bool stairs)> regionalFootways)
+    {
+        CovenantSettlementTerrain.SaveRegionalNetwork(
+            regionalRoads.Select(r=>new CovenantSettlementTerrain.Street(r.a,r.b,r.half,r.paint)),
+            regionalFootways.Select(r=>new CovenantSettlementTerrain.Street(r.a,r.b,1.1f)));
+    }
+
     // Both assembly and refit rebuild supports, fields and entrance geometry from the
     // finished TerrainData. Keep horizontal placement and the authored floor/door offsets.
     static void BindFinishedTerrain(Terrain[,] terrains, IEnumerable<(Transform building,string key,Bounds bounds)> buildings)
@@ -1234,6 +1243,7 @@ public static class CovenantWorldAssembly
             placement.Add((b.obj,b.key,b.bounds,new Vector3(at.x,floor,at.y),rotation,reserve));
         }
 
+        bool hasSavedNetwork=CovenantSettlementTerrain.TryReadRegionalNetwork(out var savedRoads,out var savedFootways);
         // No asset or scene mutation has occurred before the plot preflight finishes.
         string backup=Path.Combine("Logs","ContourSettlementRefit",DateTime.UtcNow.ToString("yyyyMMdd-HHmmssfff"));
         Directory.CreateDirectory(backup);
@@ -1253,7 +1263,17 @@ public static class CovenantWorldAssembly
             }
             // Recompute local approaches from the actual relocated buildings. Keep each town's
             // existing population hierarchy, prefab instances, quest names and object IDs.
-            roads.Clear();footways.Clear();failedRoutes=0;Settlements(); // re-route trade around the actual fitted structures.
+            roads.Clear();footways.Clear();failedRoutes=0;
+            if(hasSavedNetwork)
+            {
+                roads.AddRange(savedRoads.Select(r=>(r.a,r.b,r.half,r.paint)));
+                footways.AddRange(savedFootways.Select(r=>(r.a,r.b,true)));
+            }
+            else Settlements(); // Bootstrap a plan only when no regional network is saved.
+            var regionalRoads=roads.ToArray();
+            var regionalFootways=footways.ToArray();
+            int regionalFailures=failedRoutes;
+            ConnectEntrances(); // Plan the local grading corridors on the regional surface.
             // Final local terrain must exist before foundations or entrance flights are built.
             for(int z=0;z<TilesZ;z++)for(int x=0;x<TilesX;x++)
             {
@@ -1264,6 +1284,9 @@ public static class CovenantWorldAssembly
             }
             CovenantSettlementTerrain.Apply(world,CovenantSettlementTerrain.RequestedSpacing,roads.Select(r=>new CovenantSettlementTerrain.Street(r.a,r.b,r.half,r.paint)),true);
             BindFinishedTerrain(terrains, placement.Select(b=>(b.obj,b.key,b.bounds)));
+            roads.Clear(); roads.AddRange(regionalRoads);
+            footways.Clear(); footways.AddRange(regionalFootways);
+            failedRoutes=regionalFailures;
             ConnectEntrances();BuildContourWorks();
             Paint(terrains);
             // The dressing pass can regenerate these props later; resnap the existing ones so
@@ -1304,6 +1327,7 @@ public static class CovenantWorldAssembly
             CovenantSettlementDressing.GenerateForests(scene);
             EditorSceneManager.MarkSceneDirty(scene);
             if(!EditorSceneManager.SaveScene(scene))throw new InvalidOperationException("Unable to save refit scene");
+            SaveRegionalNetwork(regionalRoads,regionalFootways);
             AssetDatabase.SaveAssets();
             Debug.Log($"COVENANT_SETTLEMENT_CONTOURS_APPLIED: {placement.Count} existing structures fitted, {failedRoutes} unresolved route intervals. Backup: {backup}");
         }
