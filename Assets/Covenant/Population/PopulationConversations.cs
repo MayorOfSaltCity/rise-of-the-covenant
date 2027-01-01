@@ -23,7 +23,8 @@ public sealed class PopulationConversations : MonoBehaviour
     int activeConversations;
     CancellationTokenSource lifetime, background;
     Task warmup;
-    float nextModelRefresh;
+    float nextModelRefresh,nextPlayerLookup;
+    readonly List<PopulationMember> activeSocial=new();
     [Serializable] sealed class WarmupRequest { public string model; public bool stream=false; public int keep_alive=-1; }
     static readonly HttpClient http=new HttpClient{Timeout=TimeSpan.FromSeconds(60)};
     double nextScan,nextPlayerScan,approachUntil;
@@ -87,7 +88,7 @@ public sealed class PopulationConversations : MonoBehaviour
     }
     void UpdatePlayerEncounter()
     {
-        if(player==null)player=FindFirstObjectByType<IrenInteraction>();
+        if(player==null&&Time.unscaledTime>=nextPlayerLookup){nextPlayerLookup=Time.unscaledTime+1;player=FindFirstObjectByType<IrenInteraction>();}
         if(player==null){CancelApproach();return;}
         if(approaching!=null)
         {
@@ -107,7 +108,7 @@ public sealed class PopulationConversations : MonoBehaviour
         if(!player.CanReceiveNpcConversation||Now<nextPlayerScan)return;
         nextPlayerScan=Now+60;
         var candidate=residents.Where(m=>PlayerSocial(m)&&!Busy(m.StableId)&&world.Conversations.CanInitiate(m.StableId,"CH001",Now)
-                    &&Vector3.Distance(m.transform.position,player.transform.position)<8f)
+                    &&(m.transform.position-player.transform.position).sqrMagnitude<64f)
             .Select(m=>new {m,npc=m.GetComponent<NpcIdentity>()}).Where(x=>x.npc!=null&&ConversationDrive.Desire(x.npc.Personality,x.npc.Emotion,1)>.16f)
             .OrderBy(x=>(x.m.transform.position-player.transform.position).sqrMagnitude)
             .ThenBy(x=>x.m.StableId,StringComparer.Ordinal).Select(x=>x.m).FirstOrDefault();
@@ -123,7 +124,7 @@ public sealed class PopulationConversations : MonoBehaviour
     bool Social(PopulationMember m)=>m.GetComponent<PopulationLife>()?.Activity=="Socialise";
     bool Reach(PopulationMember a,PopulationMember b)
     {
-        if(!Available(a)||!Available(b)||Vector3.Distance(a.transform.position,b.transform.position)>2.5f)return false;
+        if(!Available(a)||!Available(b)||(a.transform.position-b.transform.position).sqrMagnitude>6.25f)return false;
         var start=a.transform.position+Vector3.up;var delta=b.transform.position+Vector3.up-start;
         foreach(var hit in Physics.RaycastAll(start,delta.normalized,delta.magnitude,~0,QueryTriggerInteraction.Ignore))
             if(!hit.transform.IsChildOf(a.transform)&&!hit.transform.IsChildOf(b.transform))return false;
@@ -143,12 +144,21 @@ public sealed class PopulationConversations : MonoBehaviour
         // Do not queue new background inference while the player is speaking.
         if(approaching!=null||player?.PanelOpen==true||Now<nextScan||activeConversations>=1||(warmup!=null&&!warmup.IsCompleted))return;
         nextScan=Now+30;
-        var active=residents.Where(Available).ToArray();
-        foreach(var a in active)
+        activeSocial.Clear();
+        foreach(var resident in residents)if(Available(resident)&&Social(resident)&&!Busy(resident.StableId))activeSocial.Add(resident);
+        foreach(var a in activeSocial)
         {
             var id=a.Sheet.StableId;
             if(Busy(id)||!Social(a)||(next.TryGetValue(id,out var until)&&Now<until))continue;
-            var b=active.Where(x=>x!=a&&!Busy(x.Sheet.StableId)&&Social(x)&&Reach(a,x)).OrderBy(x=>(x.transform.position-a.transform.position).sqrMagnitude).FirstOrDefault();
+            PopulationMember b=null;
+            float best=6.25f;
+            foreach(var candidate in activeSocial)
+            {
+                if(candidate==a||Busy(candidate.StableId))continue;
+                float distance=(candidate.transform.position-a.transform.position).sqrMagnitude;
+                if(distance>best||(b!=null&&distance>=best)||!Reach(a,candidate))continue;
+                b=candidate;best=distance;
+            }
             if(b==null)continue;
             next[id]=Now+600;next[b.Sheet.StableId]=Now+600;
             Converse(a,b);
