@@ -20,6 +20,7 @@ public sealed class PopulationAnimationDriver
     float nextSpeech, taskWeight, moveWeight;
     GameObject prop;
     int seed, avatarRevision;
+    bool walkIk,runIk;
     public bool Ready=>graph.IsValid();
 
     public bool Ensure(Animator candidate,PopulationAnimationLibrary source,PopulationCharacterSheet sheet,int variationSeed,int revision)
@@ -35,7 +36,7 @@ public sealed class PopulationAnimationDriver
         graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
         mixer=AnimationMixerPlayable.Create(graph,4);
         idle=Connect(neutral,0);walk=Connect(set.walk,1);run=Connect(set.run!=null?set.run:set.walk,3);
-        idle.SetApplyFootIK(true);walk.SetApplyFootIK(true);run.SetApplyFootIK(true);
+        idle.SetApplyFootIK(true);walk.SetApplyFootIK(false);run.SetApplyFootIK(false);walkIk=runIk=false;
         mixer.SetInputWeight(0,1);
         var output=AnimationPlayableOutput.Create(graph,"UMA body",animator);
         output.SetSourcePlayable(mixer);
@@ -90,7 +91,11 @@ public sealed class PopulationAnimationDriver
         taskWeight=Mathf.MoveTowards(taskWeight,desired,delta*6);
         float task=activity.IsValid()?(1-moveWeight)*taskWeight:0;
         mixer.SetInputWeight(0,Mathf.Max(0,1-moveWeight-task));
-        mixer.SetInputWeight(1,moveWeight*(1-runWeight));mixer.SetInputWeight(2,task);mixer.SetInputWeight(3,moveWeight*runWeight);
+        float walking=moveWeight*(1-runWeight),running=moveWeight*runWeight;
+        bool useWalkIk=walking>.001f,useRunIk=running>.001f;
+        if(walkIk!=useWalkIk){walk.SetApplyFootIK(useWalkIk);walkIk=useWalkIk;}
+        if(runIk!=useRunIk){run.SetApplyFootIK(useRunIk);runIk=useRunIk;}
+        mixer.SetInputWeight(1,walking);mixer.SetInputWeight(2,task);mixer.SetInputWeight(3,running);
         Wrap(idle);Wrap(walk);Wrap(run);
         graph.Evaluate(delta);
     }
