@@ -115,16 +115,16 @@ Shader "Covenant/Building Wear"
    float foliage=leaf*step(.29,hash21(leafCell))* (1-smoothstep(.16,.39,creeper))*active;
    float vine=saturate(max(stem*.72,foliage)*wall*_Vines*moisture*2.4);
    half masonry=saturate(_WallMasonry*_UseSurfaceMask);
+   half plaster=saturate(_WallPlaster*_UseSurfaceMask);
    float2 uv=i.uv_MainTex;
    float2 dx=ddx(uv), dy=ddy(uv);
    // Retire parallax when one fragment covers several centimetres of the surface.
    float reliefFade=(1-smoothstep(.006,.026,max(length(dx),length(dy))))*wall;
-   if(masonry>.5) uv=masonryUV(uv,i.viewDir,dx,dy,reliefFade);
+   if(masonry>.5||plaster>.5) uv=masonryUV(uv,i.viewDir,dx,dy,reliefFade);
    half4 mask=tex2Dgrad(_SurfaceMask,uv,dx,dy);
    // Existing maps without a wall moss channel retain their original response.
    half cushionMoss=saturate(mask.a*masonry);
    moss=lerp(moss,cushionMoss,masonry);
-   half plaster=saturate(_WallPlaster*_UseSurfaceMask);
    // Absorption is supplied by the actual plaster texel, rather than global tint.
    half plasterDamp=saturate(mask.a*(moisture*.48+baseDamp*.45+saturate(_CovenantWetness)*.90));
    moss=lerp(moss,moss*plasterDamp*.45,plaster);
