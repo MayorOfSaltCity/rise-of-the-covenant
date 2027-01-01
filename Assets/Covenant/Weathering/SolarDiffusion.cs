@@ -59,7 +59,7 @@ namespace Covenant.Weathering
             material.SetVector("_RegionOrigin",field.Origin);
             material.SetVector("_RegionSize",RegionalAtmosphereField.Size);
             material.SetVector("_CameraWorld",view.transform.position);
-            material.SetMatrix("_CameraToWorld",view.cameraToWorldMatrix);
+            material.SetMatrix("_CovenantCameraToWorld",view.cameraToWorldMatrix);
             material.SetMatrix("_InverseProjection",GL.GetGPUProjectionMatrix(view.projectionMatrix,true).inverse);
             material.SetFloat("_MaxSteps",QualitySettings.GetQualityLevel()==0?12:24);
             int divisor=QualitySettings.GetQualityLevel()==0?3:2;
