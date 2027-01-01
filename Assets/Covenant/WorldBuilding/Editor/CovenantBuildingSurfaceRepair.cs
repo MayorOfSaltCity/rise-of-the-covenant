@@ -89,6 +89,25 @@ namespace Covenant.WorldBuilding
                 if (sourceCollider != null && collider.sharedMesh != sourceCollider.sharedMesh
                     && IsGeneratedMesh(collider.sharedMesh, key) && IsGeneratedMesh(sourceCollider.sharedMesh, key))
                     altered |= RevertMesh(collider);
+                // Generated mesh and material slots are a single presentation contract.
+                // Revert stale generated material arrays, but preserve custom material assets.
+                var renderer = filter.GetComponent<MeshRenderer>();
+                var sourceRenderer = renderer != null ? PrefabUtility.GetCorrespondingObjectFromSource(renderer) : null;
+                if (renderer != null && sourceRenderer != null && filter.sharedMesh == source.sharedMesh
+                    && sourceRenderer.sharedMaterials.Length == filter.sharedMesh.subMeshCount)
+                {
+                    var current = renderer.sharedMaterials;
+                    var expected = sourceRenderer.sharedMaterials;
+                    bool generated = Array.TrueForAll(current, m => m != null &&
+                        AssetDatabase.GetAssetPath(m).StartsWith(Root + "Materials/", StringComparison.Ordinal));
+                    if (generated && !System.Linq.Enumerable.SequenceEqual(current, expected))
+                    {
+                        Undo.RecordObject(renderer, "Restore generated building material slots");
+                        renderer.sharedMaterials = expected;
+                        PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
+                        altered = true;
+                    }
+                }
                 if (!altered) continue;
                 EditorSceneManager.MarkSceneDirty(filter.gameObject.scene);
                 repaired++;
