@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Covenant.Characters;
 using Covenant.Characters.Actions;
 using Covenant.Integration;
@@ -107,7 +108,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         bool rescue=CivilianDangerZone.Unsafe(transform.position);
         bool shared=!string.IsNullOrWhiteSpace(activity)&&!string.IsNullOrWhiteSpace(destination)&&string.Equals(sharedActivity,activity,StringComparison.OrdinalIgnoreCase)&&string.Equals(sharedDestination,destination,StringComparison.Ordinal);
         if(!rescue&&!shared)return false;
-        return freeWill!=null&&freeWill.SharedActivityWillingness(member.StableId,"CH001",rescue?"rescue":activity,trust,rescue?.2f:0f)>=0;
+        return freeWill!=null&&freeWill.SharedActivityWillingness(member.StableId,"CH001",rescue?"rescue":activity,trust,rescue ? .2f : 0f)>=0;
     }
     public bool RequestGroupOrder(Transform leader, CivilianOrder order, bool release=false,string activity=null,string destination=null,int trust=0)
     {
