@@ -39,6 +39,7 @@ namespace Covenant.WorldBuilding
                 p.Barrel(-w/2+.55f,floor,z);
             p.Furniture.Box("ashlar",0,floor,-d/2+.55f,1.3f,.55f,.7f);
             p.Furniture.Box("fire",0,floor+.55f,-d/2+.55f,.8f,.25f,.4f);
+            p.Work.Add(P(0,floor,-d/2+1.6f)); // kitchen/hearth station distinct from brewing counter
             return p;
         }
 
@@ -49,7 +50,7 @@ namespace Covenant.WorldBuilding
             foreach(int sign in new[]{-1,1})
             {
                 p.Furniture.Box("timber",sign*(w/2-1.05f),floor,z,1.35f,1.05f,1.35f);
-                p.Work.Add(P(sign*(w/2-2.25f),floor,z));
+                p.Work.Add(P(sign*(w/2-2.6f),floor,z));
             }
             p.Tables.Add(P(0,floor,d/2-1.6f));
             return p;
