@@ -54,6 +54,9 @@ public sealed class LocalLanguageModel : ILanguageModel {
  using var reader=new StreamReader(stream);
  using var cancel=ct.Register(()=>stream.Dispose());
  var content=new StringBuilder();
+ var previewClock=System.Diagnostics.Stopwatch.StartNew();
+ string lastPreview=null;
+ void PublishPreview(){if(onText==null)return;var preview=PartialText(content.ToString());if(!string.Equals(preview,lastPreview,StringComparison.Ordinal)){lastPreview=preview;onText(preview);}}
  try {
  while(true){
  ct.ThrowIfCancellationRequested();
@@ -64,10 +67,11 @@ public sealed class LocalLanguageModel : ILanguageModel {
  if(data=="[DONE]")break;
  var json=JObject.Parse(data);
  var delta=(string)json.SelectToken("choices[0].delta.content");
- if(!string.IsNullOrEmpty(delta)){content.Append(delta);onStreamData?.Invoke();if(onText!=null)onText(PartialText(content.ToString()));}
+ if(!string.IsNullOrEmpty(delta)){content.Append(delta);onStreamData?.Invoke();if(onText!=null&&previewClock.ElapsedMilliseconds>=50){PublishPreview();previewClock.Restart();}}
  }
  }catch(Exception) when(ct.IsCancellationRequested){throw new OperationCanceledException(ct);}
  ct.ThrowIfCancellationRequested();
+ PublishPreview();
  return JsonConvert.DeserializeObject<GeneratedDialogue>(content.ToString());
  }
 }}
