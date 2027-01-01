@@ -43,8 +43,20 @@ public sealed partial class SettlementIndustry
     void ResetSurvival()
     {
         survival.Clear();
-        // Explicit one-time starting purses; no recurring gold injections and no food spawned in pockets.
-        foreach(var s in roster.Sheets)survival.Add(s.StableId,new SurvivalAccount{Id=s.StableId,Gold=s.InitialOccupation==PopulationOccupation.Merchant?12:8});
+        // Opening personal inventories represent provisions already owned before the simulation starts.
+        // Keep municipal opening stock separate so residents do not all compete for supplies on day one.
+        // Restore replaces these defaults with the saved accounts, including empty inventories.
+        foreach (var sheet in roster.Sheets)
+        {
+            int provisions = roster.IsDead(sheet.StableId) ? 0 : PersonalCapacity;
+            survival.Add(sheet.StableId, new SurvivalAccount
+            {
+                Id = sheet.StableId,
+                Gold = sheet.InitialOccupation == PopulationOccupation.Merchant ? 12 : 8,
+                Food = provisions,
+                Water = provisions
+            });
+        }
     }
     bool ProvisionCarrier(string id,string town,int duration)
     {
@@ -352,7 +364,7 @@ public sealed partial class SettlementIndustry
     SurvivalAccount[] CaptureSurvival()=>survival.Values.OrderBy(a=>a.Id,StringComparer.Ordinal).ToArray();
     void ValidateSurvival(SurvivalAccount[] saved,Func<string,string> residence,HashSet<string> carriers)
     {
-        if(saved==null)return; // legacy communal rations migrate to one-time starting purses
+        if(saved==null)return; // legacy communal rations migrate to one-time starting inventories
         if(saved.Length!=survival.Count)throw new ArgumentException("Invalid survival roster");
         var ids=new HashSet<string>(StringComparer.Ordinal);
         foreach(var a in saved)
