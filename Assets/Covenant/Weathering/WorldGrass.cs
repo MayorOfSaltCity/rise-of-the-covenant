@@ -174,7 +174,8 @@ namespace Covenant.Weathering
         {
             if(!chunks.TryGetValue(id,out var g))return;chunks.Remove(id);
             if(g==null)return;
-            var m=g.GetComponent<MeshFilter>()?.sharedMesh;
+            Mesh m=null;
+            if(g.TryGetComponent<MeshFilter>(out var filter)&&filter!=null)m=filter.sharedMesh;
             if(m!=null){TriangleCount-=(int)(m.GetIndexCount(0)/3);Destroy(m);}
             Destroy(g);
         }
