@@ -710,7 +710,7 @@ namespace Covenant.WorldBuilding
             material.mainTextureScale = Vector2.one;
         }
 
-        static Texture2D Save(string name, Color[] pixels, bool normal, bool clamp, int size=Size, bool linear=false, bool preserveAlpha=false)
+        static Texture2D Save(string name, Color[] pixels, bool normal, bool clamp, int size=Size, bool linear=false, bool preserveAlpha=false, bool landscapeRelief=false)
         {
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false, linear || normal);
             texture.SetPixels(pixels);
@@ -730,9 +730,24 @@ namespace Covenant.WorldBuilding
                 importer.mipmapEnabled=true;
                 importer.textureCompression=TextureImporterCompression.CompressedHQ;
             }
+            if(landscapeRelief)
+            {
+                // Avoid block-compression artifacts in the ground normals and color.
+                importer.filterMode=FilterMode.Trilinear;
+                importer.mipmapEnabled=true;
+                importer.anisoLevel=16;
+                importer.textureCompression=TextureImporterCompression.Uncompressed;
+                importer.convertToNormalmap=false;
+                importer.ClearPlatformTextureSettings("Standalone");
+            }
             importer.maxTextureSize = size;
             var platform=importer.GetDefaultPlatformTextureSettings();
             platform.maxTextureSize=size;
+            if(landscapeRelief)
+            {
+                platform.format=TextureImporterFormat.Automatic;
+                platform.textureCompression=TextureImporterCompression.Uncompressed;
+            }
             importer.SetPlatformTextureSettings(platform);
             importer.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
@@ -827,6 +842,21 @@ namespace Covenant.WorldBuilding
             AssetDatabase.SaveAssets();
         }
 
+        // Two rotated periodic noise domains break the visible square lattice without seams.
+        static float ReliefNoise(float u,float v,int frequency,int seed)
+        {
+            int other=Mathf.Max(1,Mathf.RoundToInt(frequency*.65f));
+            float a=Noise(u+v,v-u,frequency,frequency,seed);
+            float b=Noise(2*u-v,u+2*v,other,other,seed+103);
+            return a*.58f+b*.42f;
+        }
+
+        static Vector2 ReliefDomain(float u,float v,int seed)
+        {
+            return new Vector2(u+(Noise(u,v,5,5,seed)-.5f)*.12f,
+                v+(Noise(u,v,5,5,seed+1)-.5f)*.12f);
+        }
+
         // Heights are defined in metres before computing tangent-space normals.
         // This avoids arbitrary bump strengths that change with texture resolution.
         internal static TerrainLayer BakeLandscapeLayers(string root)
@@ -839,37 +869,42 @@ namespace Covenant.WorldBuilding
 
             (Color,float) Grass(float u,float v)
             {
-                float swell=Noise(u,v,7,7,601),clumps=Noise(u,v,31,31,602),fine=Noise(u,v,121,121,603);
-                float tuft=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.34f,.78f,clumps));
-                float hollow=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.61f,.88f,Noise(u,v,15,15,604)));
-                float height=(swell-.5f)*.048f+tuft*.018f-hollow*.012f+(fine-.5f)*.004f;
-                Color c=Color.Lerp(grassDark,grassLight,swell*.47f+tuft*.53f);
-                return (Shade(c,.88f+.22f*fine),height);
+                var p=ReliefDomain(u,v,600);
+                float swell=ReliefNoise(p.x,p.y,5,601),clumps=ReliefNoise(p.x,p.y,22,602),fine=ReliefNoise(p.x,p.y,115,603);
+                float tuft=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.30f,.74f,clumps));
+                float hollow=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.57f,.85f,ReliefNoise(p.x,p.y,11,604)));
+                // Soft soil undulation with fine, irregular tufts instead of square raised cells.
+                float height=(swell-.5f)*.025f+tuft*.009f-hollow*.006f+(fine-.5f)*.0015f;
+                Color c=Color.Lerp(grassDark,grassLight,.28f+.44f*swell+.20f*tuft);
+                return (Shade(c,.94f+.12f*fine),height);
             }
 
             (Color,float) Sand(float u,float v)
             {
-                float grain=Noise(u,v,145,145,611),broad=Noise(u,v,6,6,612);
-                float fleck=Noise(u,v,57,57,613);
-                // Compacted road centre / natural sand: very low relief with fine grains.
-                return (Shade(Color.Lerp(sandDark,sandLight,.27f+.55f*broad),.92f+.14f*grain),
-                    (grain-.5f)*.0018f+(fleck-.5f)*.0012f+(broad-.5f)*.002f);
+                var p=ReliefDomain(u,v,610);
+                float grain=ReliefNoise(p.x,p.y,128,611),broad=ReliefNoise(p.x,p.y,4,612);
+                float fleck=ReliefNoise(p.x,p.y,42,613);
+                // Compacted road centre: millimetre-scale grain, not a rough cobbled surface.
+                return (Shade(Color.Lerp(sandDark,sandLight,.30f+.48f*broad),.96f+.08f*grain),
+                    (grain-.5f)*.0008f+(fleck-.5f)*.0007f+(broad-.5f)*.0015f);
             }
 
             (Color,float) Shoulder(float u,float v)
             {
-                float broken=Noise(u,v,13,13,621),stones=Noise(u,v,38,38,622),grain=Noise(u,v,146,146,623);
-                float pebble=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.58f,.88f,stones));
-                float ruts=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.57f,.82f,Noise(u,v,8,21,624)));
-                float height=(broken-.5f)*.024f+pebble*.019f-ruts*.014f+(grain-.5f)*.004f;
-                Color c=Color.Lerp(dirtDark,dirtLight,broken);
-                return (Shade(c,.88f+.20f*grain+.12f*pebble),height);
+                var p=ReliefDomain(u,v,620);
+                float broken=ReliefNoise(p.x,p.y,9,621),stones=ReliefNoise(p.x,p.y,28,622),grain=ReliefNoise(p.x,p.y,120,623);
+                float pebble=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.56f,.85f,stones));
+                float ruts=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.56f,.83f,ReliefNoise(p.x,p.y,13,624)));
+                float height=(broken-.5f)*.015f+pebble*.010f-ruts*.008f+(grain-.5f)*.0018f;
+                Color c=Color.Lerp(dirtDark,dirtLight,.20f+.60f*broken);
+                return (Shade(c,.94f+.12f*grain+.06f*pebble),height);
             }
 
             (Color,float) Forest(float u,float v)
             {
-                float warp=Noise(u,v,7,7,631)-.5f;
-                float fineWarp=Noise(u,v,26,26,632)-.5f;
+                var p=ReliefDomain(u,v,630);
+                float warp=ReliefNoise(p.x,p.y,5,631)-.5f;
+                float fineWarp=ReliefNoise(p.x,p.y,18,632)-.5f;
                 // Periodic, branching ridge families with variable width and interrupted runs.
                 float a=u+2*v+.35f*warp+.075f*fineWarp;
                 float b=2*u-v-.33f*warp+.065f*Noise(u,v,21,21,633);
@@ -880,11 +915,11 @@ namespace Covenant.WorldBuilding
                 float branch=(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.006f,width*.62f,db)))*
                     Mathf.SmoothStep(0,1,Mathf.InverseLerp(.38f,.68f,Noise(u,v,9,7,636)));
                 float root=Mathf.Clamp01(Mathf.Max(primary,branch*.72f));
-                float mound=Noise(u,v,8,8,637),litter=Noise(u,v,55,55,638),fine=Noise(u,v,149,149,639);
-                float height=(mound-.5f)*.060f+(litter-.5f)*.012f+(fine-.5f)*.004f+root*.085f;
-                Color floor=Shade(Color.Lerp(forestDark,forestLight,mound),.82f+.30f*litter);
-                Color bark=Shade(Color.Lerp(rootDark,rootLight,Noise(u,v,95,21,640)),.88f+.18f*fine);
-                return (Color.Lerp(floor,bark,root*.92f),height);
+                float mound=ReliefNoise(p.x,p.y,6,637),litter=ReliefNoise(p.x,p.y,39,638),fine=ReliefNoise(p.x,p.y,114,639);
+                float height=(mound-.5f)*.035f+(litter-.5f)*.006f+(fine-.5f)*.0015f+root*.046f;
+                Color floor=Shade(Color.Lerp(forestDark,forestLight,.20f+.60f*mound),.92f+.14f*litter);
+                Color bark=Shade(Color.Lerp(rootDark,rootLight,ReliefNoise(p.x,p.y,42,640)),.94f+.12f*fine);
+                return (Color.Lerp(floor,bark,root*.70f),height);
             }
 
             BakeReliefLayer(root,"grass",3f,Grass,.06f);
@@ -895,7 +930,7 @@ namespace Covenant.WorldBuilding
 
         static TerrainLayer BakeReliefLayer(string root,string key,float metres,Pattern pattern,float smoothness)
         {
-            const int size=PhysicalSize;
+            const int size=2048;
             var color=new Color[size*size];
             var height=new float[size*size];
             var normal=new Color[size*size];
@@ -905,10 +940,13 @@ namespace Covenant.WorldBuilding
                 int i=y*size+x;color[i]=sample.color;height[i]=sample.height;
             }
             float step=metres/size;
+            // A world-space derivative interval filters tiny sampling spikes consistently at any resolution.
+            int radius=Mathf.Max(1,Mathf.RoundToInt(.008f/step));
+            float distance=2*radius*step;
             for(int y=0;y<size;y++)for(int x=0;x<size;x++)
             {
-                float dx=(height[y*size+Wrap(x+1,size)]-height[y*size+Wrap(x-1,size)])/(2*step);
-                float dy=(height[Wrap(y+1,size)*size+x]-height[Wrap(y-1,size)*size+x])/(2*step);
+                float dx=(height[y*size+Wrap(x+radius,size)]-height[y*size+Wrap(x-radius,size)])/distance;
+                float dy=(height[Wrap(y+radius,size)*size+x]-height[Wrap(y-radius,size)*size+x])/distance;
                 var n=new Vector3(-dx,-dy,1).normalized;
                 normal[y*size+x]=new Color(n.x*.5f+.5f,n.y*.5f+.5f,n.z*.5f+.5f,1);
             }
@@ -919,10 +957,10 @@ namespace Covenant.WorldBuilding
                 layer=new TerrainLayer{name=key};
                 AssetDatabase.CreateAsset(layer,path);
             }
-            layer.diffuseTexture=Save("ground_"+key,color,false,false,size);
-            layer.normalMapTexture=Save("ground_"+key+"_n",normal,true,false,size);
+            layer.diffuseTexture=Save("ground_"+key,color,false,false,size,landscapeRelief:true);
+            layer.normalMapTexture=Save("ground_"+key+"_n",normal,true,false,size,landscapeRelief:true);
             layer.tileSize=Vector2.one*metres;
-            layer.normalScale=1;
+            layer.normalScale=.75f;
             layer.smoothness=smoothness;layer.metallic=0;
             layer.smoothnessSource=TerrainLayerSmoothnessSource.Constant;
             layers[key]=layer;
