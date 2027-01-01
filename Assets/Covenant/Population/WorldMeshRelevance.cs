@@ -17,6 +17,8 @@ public static class WorldMeshRelevance
         Vector3 point=location+Vector3.up;
         float d=Vector3.Distance(view.transform.position,point);
         float nearby=Vector3.Distance(player,location);
+        if(nearby>=radius*.67f&&nearby>=23&&d>radius&&(predictedEye-point).sqrMagnitude>(radius+34)*(radius+34))
+            return new Demand(false,false,1,200+Mathf.Min(d,nearby));
         var vp=view.WorldToViewportPoint(point);
         float pixels=view.orthographic?view.pixelHeight*1.8f/Mathf.Max(.1f,view.orthographicSize*2):
             view.pixelHeight*1.8f/(2*Mathf.Max(1,d)*Mathf.Tan(view.fieldOfView*Mathf.Deg2Rad*.5f));
@@ -25,7 +27,7 @@ public static class WorldMeshRelevance
         // A near reserve handles quick camera turns. Outer band opens only where a future view is plausible.
         bool visible=nearby<23||(inView&&d<=radius&&pixels>=12);
         bool prepare=visible||nearby<radius*.67f||
-            (expanded&&Vector3.Distance(predictedEye,point)<=radius+34);
+            (expanded&&(predictedEye-point).sqrMagnitude<=(radius+34)*(radius+34));
         int lod=pixels>=65||nearby<20?0:1;
         float priority=(visible?0:200)+Mathf.Min(d,nearby)-(inView?12:0);
         return new Demand(visible,prepare,lod,priority);
