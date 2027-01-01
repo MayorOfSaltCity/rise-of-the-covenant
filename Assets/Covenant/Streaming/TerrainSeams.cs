@@ -1,12 +1,32 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-namespace Covenant.Streaming {
- public sealed class TerrainSeams:MonoBehaviour {
- [SerializeField,Min(.001f)]float tolerance=.05f;
- void OnEnable(){SceneManager.sceneLoaded+=Loaded;SceneManager.sceneUnloaded+=Unloaded;Refresh();}
- void OnDisable(){SceneManager.sceneLoaded-=Loaded;SceneManager.sceneUnloaded-=Unloaded;}
- void Loaded(Scene s,LoadSceneMode mode)=>Refresh();void Unloaded(Scene s)=>Refresh();
- bool Near(float a,float b)=>Mathf.Abs(a-b)<=tolerance;
- public void Refresh(){var all=Terrain.activeTerrains;foreach(var t in all){if(t.terrainData==null)continue;Terrain l=null,r=null,b=null,f=null;var p=t.transform.position;var size=t.terrainData.size;foreach(var n in all){if(n==t||n.terrainData==null)continue;var q=n.transform.position;var ns=n.terrainData.size;if(Near(p.z,q.z)&&Near(size.z,ns.z)){if(Near(q.x+ns.x,p.x))l=n;if(Near(p.x+size.x,q.x))r=n;}if(Near(p.x,q.x)&&Near(size.x,ns.x)){if(Near(q.z+ns.z,p.z))b=n;if(Near(p.z+size.z,q.z))f=n;}}t.SetNeighbors(l,f,r,b);}}
- }
+
+namespace Covenant.Streaming
+{
+    /// <summary>Regional terrain tiles are independent, including mixed-resolution settlement tiles.</summary>
+    public sealed class TerrainSeams : MonoBehaviour
+    {
+        public static void Disconnect(IEnumerable<Terrain> terrains)
+        {
+            // Disable automatic connection on all tiles before clearing the explicit links.
+            foreach(var terrain in terrains)
+                if(terrain!=null)terrain.allowAutoConnect=false;
+            foreach(var terrain in terrains)
+                if(terrain!=null)terrain.SetNeighbors(null,null,null,null);
+        }
+
+        // Also cover scenes that do not contain the legacy TerrainSeams component.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Initialize()
+        {
+            SceneManager.sceneLoaded-=Loaded;
+            SceneManager.sceneLoaded+=Loaded;
+            Disconnect(Terrain.activeTerrains);
+        }
+
+        static void Loaded(Scene scene,LoadSceneMode mode)=>Disconnect(Terrain.activeTerrains);
+        void OnEnable()=>Refresh();
+        public void Refresh()=>Disconnect(Terrain.activeTerrains);
+    }
 }
