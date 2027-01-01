@@ -13,7 +13,6 @@ using UnityEngine;
 public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
 {
     [SerializeField, Min(10)] float radius = 70;
-    [SerializeField, Min(1)] int maxActive = 30;
     [SerializeField, Min(1)] int buildsPerTick = 2;
     [SerializeField] PopulationAnimationLibrary animationLibrary;
     PopulationMember[] members;
