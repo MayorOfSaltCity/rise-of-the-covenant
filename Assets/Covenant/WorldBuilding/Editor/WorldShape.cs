@@ -8,9 +8,7 @@ namespace Covenant.WorldBuilding
     /// <summary>Accumulates flat-shaded geometry, one submesh per material, with UVs in metres.</summary>
     public sealed class WorldShape
     {
-        readonly List<Vector3> vertices = new List<Vector3>();
-        readonly List<Vector2> uvs = new List<Vector2>();
-        readonly Dictionary<string, List<int>> parts = new Dictionary<string, List<int>>();
+        readonly WorldMeshFinalizer finalizer = new WorldMeshFinalizer();
         Matrix4x4 matrix = Matrix4x4.identity;
         readonly int timberSeed;
         int timberSerial;
@@ -44,22 +42,20 @@ namespace Covenant.WorldBuilding
             Add(material, p, p.Select(q => new Vector2(Vector3.Dot(q, tangent), Vector3.Dot(q, bitangent))).ToArray());
         }
 
-        void Add(string material, Vector3[] p, Vector2[] uv)
-        {
-            if (!parts.TryGetValue(material, out var triangles)) parts[material] = triangles = new List<int>();
-            int start = vertices.Count;
-            vertices.AddRange(p);
-            uvs.AddRange(uv);
-            for (int i = 1; i + 1 < p.Length; i++) { triangles.Add(start); triangles.Add(start + i); triangles.Add(start + i + 1); }
-        }
+        void Add(string material, Vector3[] p, Vector2[] uv) => finalizer.Add(material,p,uv);
+
+        public void WindowPortal(float width,float height) => finalizer.Portal(matrix,width,height);
+        internal bool HasWindowPortals => finalizer.HasPortals;
 
         /// <summary>Eight corners: bottom ring 0-3 then matching top ring 4-7.</summary>
         public void Hexa(string material, params Vector3[] c)
         {
+            int first=finalizer.FaceCount;
             var centre = c.Aggregate(Vector3.zero, (a, b) => a + b) / 8;
             void Side(int a, int b, int d, int e) => Face(material, (c[a] + c[b] + c[d] + c[e]) / 4 - centre, c[a], c[b], c[d], c[e]);
             Side(0, 1, 2, 3); Side(4, 5, 6, 7);
             Side(0, 1, 5, 4); Side(1, 2, 6, 5); Side(2, 3, 7, 6); Side(3, 0, 4, 7);
+            finalizer.RegisterSolid(first,material);
         }
 
         /// <summary>Box given by the centre of its base.</summary>
@@ -150,6 +146,36 @@ namespace Covenant.WorldBuilding
                 V(x - c, y + h, z - e), V(x + c, y + h, z - e), V(x + c, y + h, z + e), V(x - c, y + h, z + e));
         }
 
+        // Four tapered wall sections meet at mitred corners; the interior is air.
+        public void HollowTaper(string material,float x,float y,float z,float w,float d,float topW,float topD,float h,float thickness)
+        {
+            Vector3 Corner(int i,float height,float width,float depth)
+            {
+                return V(x+((i==1||i==2)?1:-1)*width/2,height,z+(i>=2?1:-1)*depth/2);
+            }
+            for(int i=0;i<4;i++)
+            {
+                int j=(i+1)%4;
+                Hexa(material,Corner(i,y,w,d),Corner(j,y,w,d),Corner(j,y,w-2*thickness,d-2*thickness),Corner(i,y,w-2*thickness,d-2*thickness),
+                    Corner(i,y+h,topW,topD),Corner(j,y+h,topW,topD),Corner(j,y+h,topW-2*thickness,topD-2*thickness),Corner(i,y+h,topW-2*thickness,topD-2*thickness));
+            }
+        }
+
+        public void HollowPrism(string material,float x,float y,float z,float radius,float height,int sides,float thickness)
+        {
+            Vector3 Corner(int i,float r,float level)
+            {
+                float a=(i+.5f)*Mathf.PI*2/sides;
+                return V(x+Mathf.Sin(a)*r,level,z+Mathf.Cos(a)*r);
+            }
+            for(int i=0;i<sides;i++)
+            {
+                int j=(i+1)%sides;
+                Hexa(material,Corner(i,radius,y),Corner(j,radius,y),Corner(j,radius-thickness,y),Corner(i,radius-thickness,y),
+                    Corner(i,radius,y+height),Corner(j,radius,y+height),Corner(j,radius-thickness,y+height),Corner(i,radius-thickness,y+height));
+            }
+        }
+
         /// <summary>A square beam between two points.</summary>
         public void Beam(string material, Vector3 from, Vector3 to, float thickness)
         {
@@ -167,6 +193,7 @@ namespace Covenant.WorldBuilding
 
         public void Prism(string material, float x, float y, float z, float radius, float topRadius, float height, int sides)
         {
+            int first=finalizer.FaceCount;
             var centre = V(x, y + height / 2, z);
             var bottom = new Vector3[sides];
             var top = new Vector3[sides];
@@ -185,6 +212,7 @@ namespace Covenant.WorldBuilding
             }
             Face(material, Vector3.down, bottom);
             if (topRadius > 0) Face(material, Vector3.up, top);
+            finalizer.RegisterSolid(first,material);
         }
 
         public void Dome(string material, float x, float y, float z, float radius, float height, int sides = 20, int rings = 6)
@@ -256,19 +284,7 @@ namespace Covenant.WorldBuilding
             Box("darktimber", x, y, z, w + .4f, .12f, .12f);
         }
 
-        public Mesh ToMesh(string name, out string[] materials)
-        {
-            var mesh = new Mesh { name = name };
-            if (vertices.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-            materials = parts.Keys.ToArray();
-            mesh.SetVertices(vertices);
-            mesh.SetUVs(0, uvs);
-            mesh.subMeshCount = materials.Length;
-            for (int i = 0; i < materials.Length; i++) mesh.SetTriangles(parts[materials[i]], i);
-            mesh.RecalculateNormals();
-            mesh.RecalculateTangents();
-            mesh.RecalculateBounds();
-            return mesh;
-        }
+        public Mesh ToMesh(string name, out string[] materials,bool finalise=false)
+            => finalizer.Bake(name,out materials,finalise||HasWindowPortals);
     }
 }
