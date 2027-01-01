@@ -5,11 +5,12 @@ namespace Covenant.Performance {
  name=="Medium"||name=="Balanced"?PerformanceTier.Balanced:PerformanceTier.High;
  public static PerformanceTier Evaluate(PerformanceTier current,float frameMs,float battery,bool charging,bool memoryPressure,bool thermalPressure){
  if(memoryPressure||thermalPressure||(!charging&&battery>=0&&battery<.15f))return PerformanceTier.Low;
- if(frameMs>40)return current==PerformanceTier.High?PerformanceTier.Balanced:PerformanceTier.Low;
- if(frameMs<18&&(charging||battery>.4f))return current==PerformanceTier.Low?PerformanceTier.Balanced:PerformanceTier.High;
+ if(current==PerformanceTier.High&&frameMs>25)return PerformanceTier.Balanced;
+ if(current==PerformanceTier.Balanced&&frameMs>36)return PerformanceTier.Low;
+ if(current!=PerformanceTier.High&&frameMs<17.5f&&(charging||battery<0||battery>.4f))return current==PerformanceTier.Low?PerformanceTier.Balanced:PerformanceTier.High;
  return current;
  }
- public static int FrameRate(PerformanceTier tier)=>tier==PerformanceTier.High?60:30;
+ public static int FrameRate(PerformanceTier tier)=>60;
  public static int InferenceTokens(PerformanceTier tier)=>tier==PerformanceTier.Low?96:tier==PerformanceTier.Balanced?192:384;
  }
 }
