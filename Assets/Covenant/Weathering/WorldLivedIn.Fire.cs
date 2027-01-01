@@ -15,6 +15,8 @@ namespace Covenant.Weathering
             public Bounds LocalBounds;
             public Vector3 Origin;
             public float Width, Depth, Height, Phase;
+            public Quaternion Rotation;
+            public bool Sheltered;
             public float FlameDebt, SparkDebt, SmokeDebt;
         }
 
@@ -33,6 +35,9 @@ namespace Covenant.Weathering
         readonly List<FireSource> litFires = new List<FireSource>();
         readonly Light[] fireLights = new Light[3];
         ParticleSystem fireFlames, fireSparks, fireSmoke;
+        readonly MeshRenderer[] fireVolumes = new MeshRenderer[12];
+        Material fireVolumeMaterial;
+        MaterialPropertyBlock fireVolumeProperties;
         Material hiddenFire;
         float nextFireSelection;
         int activeFireLimit;
@@ -88,19 +93,20 @@ namespace Covenant.Weathering
             ConfigureFireEmitter(fireFlames, true);
             ConfigureFireEmitter(fireSparks, false);
             ConfigureFireEmitter(fireSmoke, false);
-            ConfigureNoise(fireFlames, .18f, 1.1f);
+            ConfigureNoise(fireFlames, .08f, .9f);
             ConfigureNoise(fireSparks, .28f, .8f);
             ConfigureNoise(fireSmoke, .21f, .38f);
-            Grow(fireFlames, .75f, 1.08f);
+            Grow(fireFlames, .95f, .68f);
             Grow(fireSparks, 1f, .22f);
             Grow(fireSmoke, .6f, 1.8f);
+            InitializeFireVolumes();
             for (int i = 0; i < fireLights.Length; i++)
             {
                 var obj = new GameObject("Fire light " + (i + 1));
                 obj.transform.SetParent(transform, false);
                 var light = obj.AddComponent<Light>();
                 light.type = LightType.Point;
-                light.color = new Color(1f, .56f, .22f);
+                light.color = new Color(1f, .48f, .18f);
                 light.shadows = LightShadows.None;
                 light.renderMode = LightRenderMode.Auto;
                 light.enabled = false;
@@ -194,6 +200,8 @@ namespace Covenant.Weathering
             SetBudget(fireFlames, activeFireLimit * 36);
             SetBudget(fireSparks, activeFireLimit * 8);
             SetBudget(fireSmoke, tier == PerformanceTier.High ? 48 : tier == PerformanceTier.Balanced ? 24 : 0);
+            if (fireVolumeMaterial != null)
+                fireVolumeMaterial.SetFloat("_Steps", tier == PerformanceTier.High ? 28 : tier == PerformanceTier.Balanced ? 20 : 14);
             nextFireSelection = 0;
         }
 
@@ -216,7 +224,9 @@ namespace Covenant.Weathering
                         source.Width = Mathf.Max(.08f, t.TransformVector(Vector3.right * b.size.x).magnitude);
                         source.Depth = Mathf.Max(.08f, t.TransformVector(Vector3.forward * b.size.z).magnitude);
                         float authoredHeight = t.TransformVector(Vector3.up * b.size.y).magnitude;
-                        source.Height = Mathf.Max(authoredHeight, Mathf.Max(Mathf.Max(source.Width, source.Depth) * .65f, .12f));
+                        source.Height = Mathf.Max(authoredHeight * .74f, Mathf.Max(Mathf.Max(source.Width, source.Depth) * .75f, .12f));
+                        source.Rotation = Quaternion.Euler(0, t.eulerAngles.y, 0);
+                        source.Sheltered = surface.Indoor || surface.HasChimney;
                         surface.Distance = Mathf.Min(surface.Distance, (source.Origin - viewer).sqrMagnitude);
                     }
                 }
@@ -259,9 +269,10 @@ namespace Covenant.Weathering
             }
         }
 
-        void UpdateFire(Vector3 viewer, WeatherState weather, float dt)
+        void UpdateFire(Camera camera, WeatherState weather, float dt)
         {
             if (fireFlames == null) return;
+            Vector3 viewer = camera.transform.position;
             if (Time.unscaledTime >= nextFireSelection)
             {
                 nextFireSelection = Time.unscaledTime + .25f;
@@ -269,13 +280,16 @@ namespace Covenant.Weathering
             }
             float angle = weather.WindDirection * Mathf.Deg2Rad;
             Vector3 wind = new Vector3(Mathf.Sin(angle), 0, Mathf.Cos(angle)) * Mathf.Clamp(weather.WindSpeed, 0, 12);
+            bool volume = fireVolumeMaterial != null && !camera.orthographic;
+            if (volume) camera.depthTextureMode |= DepthTextureMode.Depth;
+            UpdateFireVolumes(volume, wind);
             if (dt > 0)
             {
                 foreach (var surface in nearbyFireSurfaces)
                 {
                     if (!surface.Active || surface.Renderer == null || !surface.Renderer.gameObject.activeInHierarchy) continue;
                     foreach (var source in surface.Sources)
-                        EmitFire(source, surface.Renderer.transform, surface.Indoor, surface.HasChimney, wind, Mathf.Min(dt, .1f));
+                        EmitFire(source, surface.Renderer.transform, surface.Indoor, surface.HasChimney, wind, Mathf.Min(dt, .1f), volume);
                 }
             }
             int lightLimit = tier == PerformanceTier.Low ? 1 : tier == PerformanceTier.Balanced ? 2 : 3;
@@ -289,39 +303,39 @@ namespace Covenant.Weathering
                 float flicker = .78f + .35f * Mathf.PerlinNoise(source.Phase, time * 6f)
                     + .12f * Mathf.PerlinNoise(source.Phase + 17, time * 15f);
                 light.transform.position = source.Origin + Vector3.up * source.Height * .55f;
-                light.range = Mathf.Clamp(2.5f + source.Height * 3f, 2.5f, 11f);
-                light.intensity = Mathf.Clamp(.65f + source.Height * .55f, .65f, 2.8f) * flicker;
+                light.range = Mathf.Clamp(1.4f + source.Height * 2.8f, 1.7f, 9f);
+                light.intensity = Mathf.Clamp(.42f + source.Height * .44f, .42f, 2.2f) * flicker;
             }
         }
 
-        void EmitFire(FireSource source, Transform anchor, bool indoor, bool chimney, Vector3 wind, float dt)
+        void EmitFire(FireSource source, Transform anchor, bool indoor, bool chimney, Vector3 wind, float dt, bool volume)
         {
             if (indoor || chimney) wind *= .12f;
             float height = source.Height;
-            source.FlameDebt += dt * 26;
-            source.SparkDebt += dt * (chimney ? 1f : 5f);
+            source.FlameDebt = volume ? 0 : source.FlameDebt + dt * 25;
+            source.SparkDebt += dt * (chimney ? 1f : 3.5f);
             if (!indoor && !chimney && tier != PerformanceTier.Low) source.SmokeDebt += dt * 2f;
             int count = Mathf.Min(6, Mathf.FloorToInt(source.FlameDebt));
             source.FlameDebt -= count;
             for (int i = 0; i < count; i++)
             {
                 float life = AirRange(.45f, .85f);
-                float cardHeight = height * AirRange(.65f, 1.05f);
-                float cardWidth = Mathf.Max(.07f, Mathf.Max(source.Width, source.Depth) * AirRange(.38f, .76f));
+                float cardHeight = height * AirRange(.56f, .86f);
+                float cardWidth = Mathf.Max(.07f, Mathf.Max(source.Width, source.Depth) * AirRange(.65f, 1.0f));
                 fireFlames.Emit(new ParticleSystem.EmitParams
                 {
                     position = FireOffset(source, anchor) + Vector3.up * cardHeight * .36f,
-                    velocity = Vector3.up * (height * AirRange(.32f,.78f)/life) + wind * .055f,
+                    velocity = Vector3.up * (height * AirRange(.16f,.36f)/life) + wind * .055f,
                     startSize3D = new Vector3(cardWidth, cardHeight, 1),
                     startLifetime = life,
-                    startColor = new Color(AirRandom(), 1, 1, AirRange(.75f, 1))
+                    startColor = new Color(AirRandom(), 1, 1, AirRange(.52f, .8f))
                 }, 1);
             }
             count = Mathf.Min(3, Mathf.FloorToInt(source.SparkDebt));
             source.SparkDebt -= count;
             for (int i = 0; i < count; i++)
             {
-                float size = Mathf.Clamp(height * AirRange(.018f,.05f), .012f,.10f);
+                float size = Mathf.Clamp(height * AirRange(.009f,.022f), .008f,.045f);
                 fireSparks.Emit(new ParticleSystem.EmitParams
                 {
                     position = FireOffset(source, anchor) + Vector3.up * height * .5f,
@@ -349,8 +363,10 @@ namespace Covenant.Weathering
         {
             // Spread over the original local fuel bed, honoring rotated buildings.
             var b = source.LocalBounds;
-            var p = new Vector3(b.center.x + AirRange(-.32f,.32f)*b.size.x,
-                b.min.y, b.center.z + AirRange(-.32f,.32f)*b.size.z);
+            float angle = AirRange(0, Mathf.PI * 2);
+            float radius = Mathf.Sqrt(AirRandom()) * .39f;
+            var p = new Vector3(b.center.x + Mathf.Cos(angle)*radius*b.size.x,
+                b.min.y, b.center.z + Mathf.Sin(angle)*radius*b.size.z);
             return anchor.TransformPoint(p);
         }
 
@@ -361,6 +377,7 @@ namespace Covenant.Weathering
             foreach (var light in fireLights)
                 if (light != null) light.enabled = false;
             litFires.Clear();
+            UpdateFireVolumes(false, Vector3.zero);
             nextFireSelection = 0;
         }
     }

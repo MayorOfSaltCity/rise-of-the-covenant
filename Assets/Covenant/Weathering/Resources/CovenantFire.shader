@@ -65,7 +65,7 @@ Shader "Covenant/Fire"
                     float detail = tex2D(_Noise, p*2.4 + float2(.1,t*.11)).g;
                     float y = saturate(uv.y);
                     float center = .5 + (coarse-.5)*.62*y + (curl-.5)*.12;
-                    float width = lerp(.46,.018,pow(y,.82));
+                    float width = lerp(.46,.075,pow(y,.95));
                     float distanceToCenter = abs(uv.x-center);
                     float shape = 1-smoothstep(width*.32,width,distanceToCenter);
                     float density = smoothstep(.19,.68,coarse*.58+detail*.42);
@@ -75,15 +75,15 @@ Shader "Covenant/Fire"
                     // Body transmittance: hotter, denser roots and cooler, wispy tips.
                     alpha = saturate(shape*density*baseFade*tipFade*edgeFade*i.color.a*.90);
                     float temperature = saturate((1-y)*.68+coarse*.42+shape*.17);
-                    rgb = lerp(float3(.68,.035,.002),float3(1.8,.32,.015),smoothstep(.12,.6,temperature));
-                    rgb = lerp(rgb,float3(3.3,1.65,.52),smoothstep(.62,.89,temperature));
-                    rgb = lerp(rgb,float3(4,3,1.6),smoothstep(.87,1,temperature)*.8);
+                    rgb = lerp(float3(.68,.035,.002),float3(1.35,.25,.018),smoothstep(.12,.6,temperature));
+                    rgb = lerp(rgb,float3(1.9,.86,.17),smoothstep(.62,.89,temperature));
+                    rgb = lerp(rgb,float3(2.2,1.55,.7),smoothstep(.87,1,temperature)*.8);
                 }
                 else if (_Mode < 1.5)
                 {
                     float r = length((uv-.5)*2);
                     alpha = pow(saturate(1-r),1.8)*i.color.a;
-                    rgb = lerp(float3(1.3,.14,.014),float3(3.5,1.9,.64),saturate(1-r));
+                    rgb = lerp(float3(1.3,.14,.014),float3(2.1,1.15,.35),saturate(1-r));
                 }
                 else
                 {

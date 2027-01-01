@@ -207,7 +207,7 @@ namespace Covenant.Weathering
                 }
             }
 
-            UpdateFire(centre, weather, dt);
+            UpdateFire(camera, weather, dt);
             if (dt <= 0f) return;
             airClock += dt;
             if (airClock < .1f) return;
