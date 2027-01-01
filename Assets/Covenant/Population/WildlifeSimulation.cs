@@ -448,6 +448,41 @@ public sealed class WildlifeSimulation : IDisposable
         return true;
     }
 
+    // Hunts target existing wild animals; preserve the last two breeding adults where possible.
+    public string FindHuntTarget(Vector3 origin,ISet<string> reserved,float range)
+    {
+        return animals.Values.Where(a=>a.Health>0&&IsWildPrey(a.Kind)&&!reserved.Contains(a.Id)&&
+            Distance(origin,a.Position)<=range&&Living(a.Town,a.Kind).Count()>2)
+            .OrderBy(a=>Distance(origin,a.Position)).ThenBy(a=>a.Id,StringComparer.Ordinal)
+            .Select(a=>a.Id).FirstOrDefault();
+    }
+
+    public bool TryHuntPosition(string id,out Vector3 position)
+    {
+        position=default;
+        if(string.IsNullOrEmpty(id)||!animals.TryGetValue(id,out var animal)||animal.Health<=0||!IsWildPrey(animal.Kind))return false;
+        position=views.TryGetValue(id,out var view)?view.Root.transform.position:animal.Position;
+        return true;
+    }
+
+    // No animation or weapon asset is implied: a successful nearby hunting action wounds the real prey.
+    // A kill transfers its finite yield to the caller, never to a second lootable carcass.
+    public bool TryHuntStrike(string id,Transform hunter,bool presented,out int meat)
+    {
+        meat=0;
+        if(hunter==null||!TryHuntPosition(id,out var position)||Distance(hunter.position,position)>2.5f)return false;
+        if(presented)
+        {
+            if(!views.TryGetValue(id,out var view)||!WithinReach(hunter,view,3f))return false;
+        }
+        var animal=animals[id];
+        if(Living(animal.Town,animal.Kind).Count()<=2)return false;
+        animal.Health=Mathf.Max(0,animal.Health-35);
+        if(animal.Health<=0){meat=MeatYield(animal.Kind);Kill(animal,true);}
+        if(views.TryGetValue(id,out var live))ApplyState(animal,live);
+        return true;
+    }
+
     public Combatant NearbyTarget(Transform player,float range) => views.Values
         .Where(v=>v.Combat.Active&&WithinReach(player,v,range))
         .OrderBy(v=>Vector3.Distance(player.position,v.Root.transform.position)).Select(v=>v.Combat).FirstOrDefault();
