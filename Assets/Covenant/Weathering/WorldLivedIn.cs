@@ -548,6 +548,7 @@ namespace Covenant.Weathering
         {
             RestoreFireSurfaces();
             if (fireFlames != null) fireFlames.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+            if (fireTongues != null) fireTongues.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
             if (fireSparks != null) fireSparks.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
             if (fireSmoke != null) fireSmoke.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
         }
