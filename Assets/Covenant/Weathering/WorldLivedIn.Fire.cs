@@ -241,8 +241,8 @@ namespace Covenant.Weathering
             activeFireLimit = tier == PerformanceTier.High ? 12 : tier == PerformanceTier.Balanced ? 7 : 3;
             SetBudget(fireFlames, activeFireLimit * 65);
             SetBudget(fireTongues, activeFireLimit * 48);
-            SetBudget(fireSparks, activeFireLimit * 8);
-            SetBudget(fireSmoke, tier == PerformanceTier.High ? 48 : tier == PerformanceTier.Balanced ? 24 : 0);
+            SetBudget(fireSparks, activeFireLimit * 16);
+            SetBudget(fireSmoke, activeFireLimit * (tier == PerformanceTier.Low ? 8 : 20));
             if (fireVolumeMaterial != null)
                 fireVolumeMaterial.SetFloat("_Steps", tier == PerformanceTier.High ? 28 : tier == PerformanceTier.Balanced ? 20 : 14);
             nextFireSelection = 0;
@@ -346,7 +346,8 @@ namespace Covenant.Weathering
                 float flicker = .78f + .35f * Mathf.PerlinNoise(source.Phase, time * 6f)
                     + .12f * Mathf.PerlinNoise(source.Phase + 17, time * 15f);
                 light.transform.position = source.Origin + Vector3.up * source.Height * .55f;
-                light.range = Mathf.Clamp(1.4f + source.Height * 2.8f, 1.7f, 9f);
+                light.range = Mathf.Clamp(2f + source.Height * 4f, 2.5f, 12f);
+                light.color = Color.Lerp(new Color(1f,.32f,.08f),new Color(1f,.65f,.27f),Mathf.PerlinNoise(source.Phase+31,time*3f));
                 light.intensity = Mathf.Clamp(.42f + source.Height * .44f, .42f, 2.2f) * flicker;
             }
         }
@@ -356,8 +357,8 @@ namespace Covenant.Weathering
             if (indoor || chimney) wind *= .12f;
             float height = source.Height;
             source.FlameDebt += dt * 48;
-            source.SparkDebt += dt * (chimney ? 1f : 3.5f);
-            if (!indoor && !chimney && tier != PerformanceTier.Low) source.SmokeDebt += dt * 2f;
+            source.SparkDebt += dt * (chimney ? 1f : 7f);
+            if (!indoor && !chimney) source.SmokeDebt += dt * (tier == PerformanceTier.Low ? 3f : 6f);
             int count = Mathf.Min(6, Mathf.FloorToInt(source.FlameDebt));
             source.FlameDebt -= count;
             for (int i = 0; i < count; i++)
@@ -404,13 +405,13 @@ namespace Covenant.Weathering
             source.SmokeDebt -= count;
             for (int i = 0; i < count; i++)
             {
-                float size = Mathf.Max(.12f, height * AirRange(.35f,.65f));
+                float size = Mathf.Max(.12f, height * AirRange(.45f,.85f));
                 fireSmoke.Emit(new ParticleSystem.EmitParams
                 {
                     position = source.Origin + Vector3.up * height * .85f,
-                    velocity = Vector3.up * AirRange(.35f,.75f) + wind * .2f,
-                    startSize3D = Vector3.one * size, startLifetime = AirRange(1.8f,3f),
-                    startColor = new Color(AirRandom(),1,1,.25f)
+                    velocity = Vector3.up * AirRange(.45f,.9f) + wind * .28f,
+                    startSize3D = Vector3.one * size, startLifetime = AirRange(2.5f,4.5f),
+                    startColor = new Color(AirRandom(),1,1,AirRange(.12f,.28f)), rotation = AirRange(-180f,180f)
                 }, 1);
             }
         }
