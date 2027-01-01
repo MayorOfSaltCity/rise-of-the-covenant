@@ -897,7 +897,7 @@ namespace Covenant.WorldBuilding
                 File.Copy(meshPath,Path.Combine(backup,key+".asset"),true);
                 string interiorPath=Path.GetDirectoryName(folder)+"/Interiors/"+key+".asset";
                 if(File.Exists(interiorPath))File.Copy(interiorPath,Path.Combine(backup,key+".interior.asset"),true);
-                var shape=new WorldShape();design(shape,new Random(seed));
+                var shape=new WorldShape(seed);design(shape,new Random(seed));
                 var instance=PrefabUtility.LoadPrefabContents(prefabPath);
                 try
                 {
@@ -983,7 +983,7 @@ namespace Covenant.WorldBuilding
 
         static void Save(string folder, string key, Action<WorldShape, Random> design, int seed)
         {
-            var shape=new WorldShape();design(shape,new Random(seed));
+            var shape=new WorldShape(seed);design(shape,new Random(seed));
             var instance=new GameObject(key);
             try
             {
