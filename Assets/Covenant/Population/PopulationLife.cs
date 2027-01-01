@@ -133,6 +133,8 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
             return new RoutineSlot{Activity=NpcActivity.Idle};
         }
         survivalRouteValid=false;
+        if(ServingWatch&&!Fighting&&separationAnchor!=null&&Time.time<separationUntil)
+            return new RoutineSlot{Activity=NpcActivity.Guard,Destination=separationAnchor};
         switch(p.Action)
         {
             case FreeWillController.Intent.Break:return new RoutineSlot{Activity=NpcActivity.Rest,Destination=points.Find("Public")};
@@ -514,6 +516,51 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         if(value==NpcActivity.Rest || value==NpcActivity.Sleep)actions.Rest(value==NpcActivity.Sleep);
     }
     bool HoldsPost => (order==MilitaryStandingOrder.HoldCheckpoints||order==MilitaryStandingOrder.ProtectAssembly)&&Mathf.Abs(seed%4)==0;
+    const float PatrolCrowdRadius=8f;
+    float separationUntil, nextCrowdCheck;
+    Transform separationAnchor;
+    bool ServingWatch => role==PopulationOccupation.Guard||PopulationMilitaryPolicy.IsService(role);
+    bool Fighting => freeWill?.Get(member.StableId)?.Action==FreeWillController.Intent.Fight;
+    bool TryDispersePatrol()
+    {
+        if(!ServingWatch||order==MilitaryStandingOrder.StandDown||Fighting||Time.time<nextCrowdCheck)return false;
+        nextCrowdCheck=Time.time+3;
+        var nearby=new System.Collections.Generic.List<PopulationLife>{this};
+        foreach(var collider in Physics.OverlapSphere(transform.position,PatrolCrowdRadius,~0,QueryTriggerInteraction.Ignore))
+        {
+            var other=collider.GetComponentInParent<PopulationLife>();
+            if(other==null||other.member==null||!other.configured||other.member.Sheet.Settlement!=member.Sheet.Settlement)continue;
+            if(other.Fighting)return false; // allow reinforcement around an active fight
+            if(other.ServingWatch&&other.current==NpcActivity.Guard&&Time.time>=other.separationUntil&&!nearby.Contains(other))nearby.Add(other);
+        }
+        if(nearby.Count<4)return false;
+        nearby.Sort((a,b)=>string.CompareOrdinal(a.member.StableId,b.member.StableId));
+        if(nearby[0]!=this)return false;
+        var first=nearby[nearby.Count-2];var second=nearby[nearby.Count-1];
+        var centre=transform.position;
+        for(int i=0;i<12;i++)
+        {
+            float angle=(seed%360+i*137.5f)*Mathf.Deg2Rad;
+            var direction=new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
+            var desired=centre+direction*18;
+            var lateral=Vector3.Cross(Vector3.up,direction)*1.2f;
+            if(!first.navigation.TryReachable(first.transform.position,desired+lateral,out var a)||
+               !second.navigation.TryReachable(second.transform.position,desired-lateral,out var b))continue;
+            if((a-centre).sqrMagnitude<100||(b-centre).sqrMagnitude<100||(a-b).sqrMagnitude>16)continue;
+            bool occupied=false;
+            foreach(var c in Physics.OverlapSphere((a+b)*.5f,PatrolCrowdRadius,~0,QueryTriggerInteraction.Ignore))
+            {
+                var guard=c.GetComponentInParent<PopulationLife>();
+                if(guard!=null&&guard!=first&&guard!=second&&guard.ServingWatch){occupied=true;break;}
+            }
+            if(occupied)continue;
+            first.separationAnchor=first.Anchor("PatrolSeparation",a);
+            second.separationAnchor=second.Anchor("PatrolSeparation",b);
+            first.separationUntil=second.separationUntil=Time.time+45;
+            return true;
+        }
+        return false;
+    }
     bool ObservePersonOfInterest()
     {
         if(government==null||(role!=PopulationOccupation.Guard&&!PopulationMilitaryPolicy.IsService(role))||
@@ -573,6 +620,8 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         if(value==NpcActivity.Work)return;
         if(value==NpcActivity.Socialise&&Evening&&industry!=null&&industry.TryTaproomPoint(member.StableId,out var taproom)&&
             Vector3.Distance(transform.position,taproom)<2)return;
+        if(value==NpcActivity.Guard&&Time.time<separationUntil)return;
+        if(value==NpcActivity.Guard&&TryDispersePatrol())return;
         if(value==NpcActivity.Guard&&ObservePersonOfInterest())return;
         if(value==NpcActivity.Guard&&HoldsPost)
         {
