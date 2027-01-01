@@ -60,7 +60,16 @@ public sealed partial class SettlementIndustry
         if(hunt.CarriedFood==0)
         {
             if(Wildlife==null||!Wildlife.TryHuntPosition(hunt.Target,out target))return false;
-            point=target;return true;
+            point=target;
+            // The visible resident may only have a camera-local navigation tile. Walk the next leg
+            // toward distant prey; the offscreen resident continues towards the actual target.
+            var body=bodies[id];
+            if(body.IsPresented&&HorizontalDistance(body.transform.position,target)>30)
+            {
+                var direction=target-body.transform.position;direction.y=0;
+                point=navigation.PresentationPosition(body.transform.position+direction.normalized*25);
+            }
+            return true;
         }
         var anchor=SupplyAnchor(hunt.Town,false);
         if(anchor==null)return false;
@@ -142,7 +151,8 @@ public sealed partial class SettlementIndustry
             if(town.Store.Get(Good.Mead)<=0)continue;
             var resident=roster.Sheets.Where(s=>s.Settlement==town.Id&&!roster.IsDead(s.StableId)&&!IsAway(s.StableId)&&!IsHunting(s.StableId))
                 .FirstOrDefault(s=>survival.TryGetValue(s.StableId,out var a)&&a.Gold>=2&&a.LastMeadDay<hour/24&&
-                    Condition(s.StableId)?.Conscious==true&&will.Get(s.StableId)?.Action!=FreeWillController.Intent.Survival&&
+                    Condition(s.StableId)?.Conscious==true&&Condition(s.StableId).Hunger<60&&Condition(s.StableId).Thirst<60&&
+                    (will.Get(s.StableId)?.Action==FreeWillController.Intent.Duty||will.Get(s.StableId)?.Action==FreeWillController.Intent.Socialise)&&
                     HorizontalDistance(bodies[s.StableId].transform.position,Approach(pair.Value,bodies[s.StableId].transform.position))<=5);
             if(resident==null||town.MarketGold>long.MaxValue-2||!town.Store.Take(Good.Mead,1))continue;
             var account=survival[resident.StableId];account.Gold-=2;town.MarketGold+=2;
