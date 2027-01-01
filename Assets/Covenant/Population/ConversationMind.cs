@@ -9,8 +9,8 @@ using Covenant.Dialogue;
 public sealed class ConversationMind
 {
     public enum Decision { Continue, Refuse, Warn, Report, Fight }
-    [Serializable] public sealed class Contact { public string Npc, Other; public float Irritation; public double Last, RefusedUntil, LastEscalation, NextInitiation; public int Escalation; }
-    [Serializable] public sealed class Episode { public string Id,Npc,Other,Location,Goal,Outcome,Detail; public int Reward,Compression,Recalls; public string[] Facts; public long Day; }
+    [Serializable] public sealed class Contact { public string Npc, Other; public float Irritation; public double Last, RefusedUntil, LastEscalation, NextInitiation; public int Escalation, Trust; }
+    [Serializable] public sealed class Episode { public string Id,Npc,Other,Location,Goal,Outcome,Detail,Receipt; public int Reward,Compression,Recalls; public string[] Facts; public long Day; }
     [Serializable] public sealed class Snapshot { public Contact[] Contacts; public Episode[] Episodes; public long Day=-1; public long NewsHour=-1; public RumorReceipt[] Rumors; }
     [Serializable] public sealed class RumorReceipt { public string Memory, Root, Recipient; public int Hops; }
     readonly List<RumorReceipt> rumors=new();
@@ -23,6 +23,26 @@ public sealed class ConversationMind
         if(c==null){c=new Contact{Npc=npc,Other=other,Last=now};contacts.Add(c);}
         c.Irritation=Mathf.Max(0,c.Irritation-(float)Math.Max(0,now-c.Last)/1800f);c.Last=now;return c;
     }
+    public int TrustOf(string npc,string other)=>contacts.FirstOrDefault(c=>c.Npc==npc&&c.Other==other)?.Trust??0;
+    public Relationship[] RelationshipsFor(WorldMind world,string npc,string other)
+    {
+        var relationships=world.RelationshipsOf(npc).ToList();
+        int index=relationships.FindIndex(r=>r.Entity==other);
+        float trust=TrustOf(npc,other)/100f;
+        if(index<0)relationships.Add(new Relationship(other,0,trust));
+        else relationships[index]=relationships[index] with {Trust=Mathf.Clamp(relationships[index].Trust+trust,-1,1)};
+        return relationships.ToArray();
+    }
+    public void RecordTrust(WorldMind world,string npc,string other,string location,double now,int change,string reason,string receipt=null)
+    {
+        if(world==null||!world.IsRegistered(npc)||change==0||(!string.IsNullOrEmpty(receipt)&&episodes.Any(e=>e.Receipt==receipt)))return;
+        var contact=Get(npc,other,now);
+        var id=Guid.NewGuid();
+        var episode=new Episode{Id=id.ToString(),Npc=npc,Other=other,Location=location,Goal="Trust",Outcome=reason,Reward=change,Detail="",Facts=Array.Empty<string>(),Day=(long)(now/86400),Receipt=receipt};
+        world.Memory.Add(new Memory(id,other,npc,location,DateTimeOffset.UnixEpoch.AddSeconds(now),Describe(episode)));
+        episodes.Add(episode);
+        contact.Trust=Mathf.Clamp(contact.Trust+Mathf.Clamp(change,-100,100),-100,100);
+    }
     public Decision Assess(NpcIdentity npc,string other,double now,bool working,int turns,bool opening,WorldMind world=null)
     {
         var c=Get(npc.Id,other,now);
@@ -32,7 +52,7 @@ public sealed class ConversationMind
             if(level<=c.Escalation&&now-c.LastEscalation<900)return Decision.Refuse;
             c.Escalation=level;c.LastEscalation=now;
             return level==1?Decision.Warn:npc.Personality.Aggression>.7f?Decision.Fight:Decision.Report;}
-        float affinity=world==null?0:world.RelationshipsOf(npc.Id).Where(r=>r.Entity==other).Sum(r=>r.Trust*.5f+r.Attachment*.25f);
+        float affinity=world==null?0:RelationshipsFor(world,npc.Id,other).Where(r=>r.Entity==other).Sum(r=>r.Trust*.5f+r.Attachment*.25f);
         if(world!=null)affinity+=world.Infer(npc.Id,other).Sum(f=>f.Kind==FactKind.Aid?.1f*f.Severity:-.15f*f.Severity);
         float desire=Mathf.Clamp01(ConversationDrive.Desire(npc.Personality,npc.Emotion,working?.25f:1f)+Mathf.Clamp(affinity,-.5f,.5f));
         if(opening&&working)c.Irritation+=.5f;
@@ -152,7 +172,7 @@ public sealed class ConversationMind
         foreach(var receipt in s.Rumors??Array.Empty<RumorReceipt>())if(receipt==null||!Guid.TryParse(receipt.Memory,out _)||!Guid.TryParse(receipt.Root,out _)||string.IsNullOrEmpty(receipt.Recipient)||receipt.Hops<1)throw new ArgumentException("Invalid rumor receipt");
         var keys=new HashSet<(string,string)>();
         foreach(var c in s.Contacts??Array.Empty<Contact>())
-            if(c==null||string.IsNullOrEmpty(c.Npc)||string.IsNullOrEmpty(c.Other)||!keys.Add((c.Npc,c.Other))||float.IsNaN(c.Irritation)||float.IsInfinity(c.Irritation)||c.Irritation<0||double.IsNaN(c.Last)||double.IsInfinity(c.Last)||double.IsNaN(c.RefusedUntil)||double.IsInfinity(c.RefusedUntil)||double.IsNaN(c.NextInitiation)||double.IsInfinity(c.NextInitiation))throw new ArgumentException("Invalid conversation contact");
+            if(c==null||string.IsNullOrEmpty(c.Npc)||string.IsNullOrEmpty(c.Other)||!keys.Add((c.Npc,c.Other))||float.IsNaN(c.Irritation)||float.IsInfinity(c.Irritation)||c.Irritation<0||c.Trust< -100||c.Trust>100||double.IsNaN(c.Last)||double.IsInfinity(c.Last)||double.IsNaN(c.RefusedUntil)||double.IsInfinity(c.RefusedUntil)||double.IsNaN(c.NextInitiation)||double.IsInfinity(c.NextInitiation))throw new ArgumentException("Invalid conversation contact");
         var ids=new HashSet<Guid>();
         foreach(var e in s.Episodes??Array.Empty<Episode>())
             if(e==null||!Guid.TryParse(e.Id,out var id)||!ids.Add(id)||string.IsNullOrEmpty(e.Npc)||string.IsNullOrEmpty(e.Other)||e.Day<0||e.Compression<0||e.Recalls<0)throw new ArgumentException("Invalid conversation episode");
