@@ -90,11 +90,14 @@ Shader "Covenant/Building Wear"
   {
    float3 p=i.worldPos;
    float3 n=normalize(i.geometricNormal);
-   float distanceToEye=distance(_WorldSpaceCameraPos,p);
+   float3 eyeDelta=_WorldSpaceCameraPos-p;
+   float eyeDistanceSq=dot(eyeDelta,eyeDelta);
+   float detailRadius=lerp(18,32,saturate(_CovenantDetailTier-1));
    // Packed maps provide distant relief/AO/roughness without procedural foliage or raymarching.
-   UNITY_BRANCH if(_CovenantDetailTier<.5||distanceToEye>lerp(18,32,saturate(_CovenantDetailTier-1)))
+   UNITY_BRANCH if(_CovenantDetailTier<.5||eyeDistanceSq>detailRadius*detailRadius)
    {
-    half4 packed=tex2D(_SurfaceMask,i.uv_MainTex);
+    half4 packed=half4(1,1,1,1);
+    UNITY_BRANCH if(_UseSurfaceMask>0) packed=tex2D(_SurfaceMask,i.uv_MainTex);
     half rough=lerp(_Roughness,packed.r,_UseSurfaceMask);
     half cavity=lerp(1,packed.g,_UseSurfaceMask);
     half snow=saturate(_CovenantSnow)*smoothstep(.18,.65,n.y)*_RoofSnow;
@@ -106,6 +109,7 @@ Shader "Covenant/Building Wear"
     o.Occlusion=cavity;o.Emission=o.Albedo*CovenantSurfaceBounce(p);o.Alpha=1;
     return;
    }
+   float distanceToEye=sqrt(eyeDistanceSq);
    float up=saturate(n.y), wall=1-saturate(abs(n.y)*2);
    float2 wallUV=float2(abs(n.x)>abs(n.z)?p.z:p.x,p.y);
    float2 plane=lerp(p.xz,wallUV,wall);
@@ -118,19 +122,23 @@ Shader "Covenant/Building Wear"
    float grime=saturate((.25+baseDamp*.6+up*.25+wall*smoothstep(.57,.85,streak)*.6)*_Grime*(.55+broad*.7));
    float moss=smoothstep(.46,.74,broad*.75+grain*.25+baseDamp*.22+up*.12)*_Moss*moisture;
    // Irregular rooted, branching strands with overlapping leaf silhouettes.
-   float lane=wallUV.x*.67;
-   float laneId=floor(lane);
-   float laneSeed=hash21(float2(laneId,floor((abs(n.x)>abs(n.z)?p.x:p.z)*.45)));
-   float creeper=abs(frac(lane)-.5+sin(wallUV.y*1.5+laneSeed*6.28)*.19+sin(wallUV.y*.6)*.10);
-   float heightLimit=lerp(.9,5.2,laneSeed);
-   float active=step(.48,laneSeed)*(1-smoothstep(heightLimit-.5,heightLimit,max(i.localHeight,0)));
-   float stem=(1-smoothstep(.025,.055,creeper))*active;
-   float2 leafUV=wallUV*float2(8,6);
-   float2 leafCell=floor(leafUV);
-   float2 q=frac(leafUV)-.5;
-   float leaf=1-smoothstep(.19,.44,length(float2(q.x*1.2,q.y*.8)));
-   float foliage=leaf*step(.29,hash21(leafCell))* (1-smoothstep(.16,.39,creeper))*active;
-   float vine=saturate(max(stem*.72,foliage)*wall*_Vines*moisture*2.4);
+   float vine=0;
+   UNITY_BRANCH if(_Vines>0 && wall>0)
+   {
+    float lane=wallUV.x*.67;
+    float laneId=floor(lane);
+    float laneSeed=hash21(float2(laneId,floor((abs(n.x)>abs(n.z)?p.x:p.z)*.45)));
+    float creeper=abs(frac(lane)-.5+sin(wallUV.y*1.5+laneSeed*6.28)*.19+sin(wallUV.y*.6)*.10);
+    float heightLimit=lerp(.9,5.2,laneSeed);
+    float active=step(.48,laneSeed)*(1-smoothstep(heightLimit-.5,heightLimit,max(i.localHeight,0)));
+    float stem=(1-smoothstep(.025,.055,creeper))*active;
+    float2 leafUV=wallUV*float2(8,6);
+    float2 leafCell=floor(leafUV);
+    float2 q=frac(leafUV)-.5;
+    float leaf=1-smoothstep(.19,.44,length(float2(q.x*1.2,q.y*.8)));
+    float foliage=leaf*step(.29,hash21(leafCell))* (1-smoothstep(.16,.39,creeper))*active;
+    vine=saturate(max(stem*.72,foliage)*wall*_Vines*moisture*2.4);
+   }
    half masonry=saturate(_WallMasonry*_UseSurfaceMask);
    half plaster=saturate(_WallPlaster*_UseSurfaceMask);
    float2 uv=i.uv_MainTex;
