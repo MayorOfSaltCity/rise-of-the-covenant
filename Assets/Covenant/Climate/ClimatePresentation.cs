@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Rendering;
+using Covenant.Performance;
 
 namespace Covenant.Climate
 {
@@ -17,6 +18,8 @@ namespace Covenant.Climate
         Material precipitationMaterial;
         Material rainMaterial;
         Texture2D precipitationTexture, rainTexture;
+        float nextBudget;
+        PerformanceTier renderTier;
 
         // Older assembled worlds have a climate director but no authored precipitation emitters.
         // Retain authored references and only create the missing presentation.
@@ -91,6 +94,16 @@ namespace Covenant.Climate
 
         void LateUpdate()
         {
+            if(Time.unscaledTime>=nextBudget)
+            {
+                nextBudget=Time.unscaledTime+.5f;renderTier=MobilePerformance.RenderTier;
+                if(rainMaterial!=null)
+                {
+                    var shader=Resources.Load<Shader>(renderTier==PerformanceTier.High?"CovenantRainDroplet":"CovenantDebris");
+                    if(shader!=null&&shader.isSupported)rainMaterial.shader=shader;
+                }
+                if(climate!=null)Apply(climate.Current);
+            }
             // Position only the emitters, never the particles already falling in world space.
             var camera = Camera.main;
             if (camera == null) return;
@@ -173,7 +186,7 @@ namespace Covenant.Climate
         bool EnsureRainMaterial()
         {
             if (rainMaterial != null) return true;
-            var shader = Resources.Load<Shader>("CovenantRainDroplet");
+            var shader = Resources.Load<Shader>(MobilePerformance.RenderTier==PerformanceTier.High?"CovenantRainDroplet":"CovenantDebris");
             if (shader == null || !shader.isSupported)
             {
                 Debug.LogWarning("Covenant rain refraction shader is unavailable; using visible droplet sprite.", this);
@@ -235,9 +248,16 @@ namespace Covenant.Climate
         void Set(ParticleSystem system, float intensity, bool generated, bool isSnow, float generatedRainRate = 1500f)
         {
             if (system == null) return;
+            float density=renderTier==PerformanceTier.Low?.30f:renderTier==PerformanceTier.Balanced?.55f:.80f;
+            if(generated)
+            {
+                var main=system.main;
+                int cap=isSnow?1800:system==runtimeFineRain?1100:500;
+                main.maxParticles=Mathf.Max(1,Mathf.RoundToInt(cap*density));
+            }
             var emission = system.emission;
             // Preserve authored emission budgets; the camera-local fallback has its own bounded density.
-            emission.rateOverTime = (generated ? (isSnow ? 325f : generatedRainRate) : maxParticles) * Mathf.Clamp01(intensity);
+            emission.rateOverTime = (generated ? (isSnow ? 325f : generatedRainRate)*density : maxParticles) * Mathf.Clamp01(intensity);
             if (intensity > 0 && !system.isPlaying) system.Play(!generated);
             else if (intensity <= 0 && system.isPlaying) system.Stop(!generated, ParticleSystemStopBehavior.StopEmitting);
         }

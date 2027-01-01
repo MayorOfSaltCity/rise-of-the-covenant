@@ -149,7 +149,7 @@ namespace Covenant.Weathering
                     if (original == null || !WorldWearPolicy.EligibleMaterial(original.name)) continue;
                     if (!weathered.TryGetValue(original, out Material worn))
                     {
-                        worn = Own(new Material(original) { name = original.name });
+                        worn = Own(new Material(original) { name = original.name, enableInstancing = true });
                         WorldWearPolicy.Configure(worn, shader);
                         weathered.Add(original, worn);
                     }
@@ -176,6 +176,12 @@ namespace Covenant.Weathering
 
         void ConfigureTier()
         {
+            weatherX=weatherZ=int.MinValue;
+            Shader.SetGlobalFloat("_CovenantDetailTier",(int)tier);
+            QualitySettings.shadowCascades=tier==PerformanceTier.Low?0:2;
+            QualitySettings.shadowDistance=tier==PerformanceTier.Low?20:tier==PerformanceTier.Balanced?40:65;
+            QualitySettings.streamingMipmapsActive=true;
+            QualitySettings.streamingMipmapsMemoryBudget=tier==PerformanceTier.Low?128:tier==PerformanceTier.Balanced?256:384;
             SetBudget(flyingLeaves, WorldWearPolicy.LeafBudget(tier));
             SetBudget(sand, WorldWearPolicy.SandBudget(tier));
             SetBudget(dust, WorldWearPolicy.DustBudget(tier));
@@ -300,8 +306,9 @@ namespace Covenant.Weathering
                 int x1 = Mathf.Clamp(Mathf.CeilToInt((centre.x + WeatherRadius - origin.x) / dx), 0, last);
                 int z1 = Mathf.Clamp(Mathf.CeilToInt((centre.z + WeatherRadius - origin.z) / dz), 0, last);
                 if (x1 <= x0 || z1 <= z0) continue;
-                // Preserve native height samples, bounded to approximately metre spacing on dense tiles.
-                int stride = Mathf.Max(1, Mathf.CeilToInt(.85f / Mathf.Min(dx, dz)));
+                // Cosmetic transport need not duplicate the dense terrain tessellation.
+                float spacing=tier==PerformanceTier.Low?4:tier==PerformanceTier.Balanced?3:2;
+                int stride = Mathf.Max(1, Mathf.CeilToInt(spacing / Mathf.Min(dx, dz)));
                 int hx0 = Mathf.Max(0, x0 - stride), hz0 = Mathf.Max(0, z0 - stride);
                 int hx1 = Mathf.Min(last, x1 + stride), hz1 = Mathf.Min(last, z1 + stride);
                 var heights = data.GetHeights(hx0, hz0, hx1 - hx0 + 1, hz1 - hz0 + 1);

@@ -238,7 +238,7 @@ namespace Covenant.Weathering
         void ConfigureFireTier()
         {
             if (fireFlames == null) return;
-            activeFireLimit = tier == PerformanceTier.High ? 12 : tier == PerformanceTier.Balanced ? 7 : 3;
+            activeFireLimit = tier == PerformanceTier.High ? 8 : tier == PerformanceTier.Balanced ? 5 : 2;
             SetBudget(fireFlames, activeFireLimit * 65);
             SetBudget(fireTongues, activeFireLimit * 48);
             SetBudget(fireSparks, activeFireLimit * 16);
@@ -332,7 +332,8 @@ namespace Covenant.Weathering
                 {
                     if (!surface.Active || surface.Renderer == null || !surface.Renderer.gameObject.activeInHierarchy) continue;
                     foreach (var source in surface.Sources)
-                        EmitFire(source, surface.Renderer.transform, surface.Indoor, surface.HasChimney, wind, Mathf.Min(dt, .1f), volume);
+                        EmitFire(source, surface.Renderer.transform, surface.Indoor, surface.HasChimney, wind,
+                            Mathf.Min(dt,.1f)*Mathf.Lerp(.18f,1,1-Mathf.SmoothStep(10,45,Vector3.Distance(source.Origin,viewer))), volume);
                 }
             }
             int lightLimit = tier == PerformanceTier.Low ? 1 : tier == PerformanceTier.Balanced ? 2 : 3;

@@ -24,6 +24,7 @@ public sealed class PopulationAnimationDriver
 
     public bool Ensure(Animator candidate,PopulationAnimationLibrary source,PopulationCharacterSheet sheet,int variationSeed,int revision)
     {
+        if(graph.IsValid()&&candidate!=null&&animator==candidate&&avatar==candidate.avatar&&library==source&&avatarRevision==revision)return true;
         if(candidate==null||candidate.avatar==null||!candidate.avatar.isValid||!candidate.avatar.isHuman||
            source==null||source.For(sheet)==null||!source.For(sheet).Valid){Dispose();return false;}
         if(graph.IsValid()&&animator==candidate&&avatar==candidate.avatar&&library==source&&avatarRevision==revision)return true;
@@ -31,7 +32,7 @@ public sealed class PopulationAnimationDriver
         animator.applyRootMotion=false;
         var neutral=(seed&1)==1&&set.idleAlt!=null?set.idleAlt:set.idle;
         graph=PlayableGraph.Create("Population animation "+sheet.StableId);
-        graph.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
+        graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
         mixer=AnimationMixerPlayable.Create(graph,4);
         idle=Connect(neutral,0);walk=Connect(set.walk,1);run=Connect(set.run!=null?set.run:set.walk,3);
         idle.SetApplyFootIK(true);walk.SetApplyFootIK(true);run.SetApplyFootIK(true);
@@ -91,6 +92,7 @@ public sealed class PopulationAnimationDriver
         mixer.SetInputWeight(0,Mathf.Max(0,1-moveWeight-task));
         mixer.SetInputWeight(1,moveWeight*(1-runWeight));mixer.SetInputWeight(2,task);mixer.SetInputWeight(3,moveWeight*runWeight);
         Wrap(idle);Wrap(walk);Wrap(run);
+        graph.Evaluate(delta);
     }
 
     void Start(PopulationMotionTask task)

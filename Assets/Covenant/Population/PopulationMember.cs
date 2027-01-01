@@ -26,8 +26,30 @@ public sealed class PopulationMember : MonoBehaviour
     bool managed;
     int visualLod=-1;
     bool visibleMeshReady;
+    Renderer[] renderers=System.Array.Empty<Renderer>();
+    SkinnedMeshRenderer[] skins=System.Array.Empty<SkinnedMeshRenderer>();
+    Animator[] animators=System.Array.Empty<Animator>();
+    Animator humanoid;
+    int cachedRevision=-1;
+    float nextVisualScan;
+    bool visualDirty=true;
+    public int VisualLod=>visualLod;
+    public Animator HumanoidAnimator { get { CacheVisuals();return humanoid; } }
+    public Animator AnyAnimator { get { CacheVisuals();return animators.Length>0?animators[0]:null; } }
+    void OnTransformChildrenChanged(){visualDirty=true;}
+    void CacheVisuals()
+    {
+        if(!visualDirty&&cachedRevision==AvatarRevision&&Time.unscaledTime<nextVisualScan)return;
+        // UMA can finish below a grandchild after RecipeUpdated. Retry at a bounded rate while
+        // waiting, and invalidate immediately on recipe or direct hierarchy changes.
+        renderers=GetComponentsInChildren<Renderer>(true);
+        skins=GetComponentsInChildren<SkinnedMeshRenderer>(true);
+        animators=GetComponentsInChildren<Animator>(true);
+        humanoid=System.Array.Find(animators,a=>a!=null&&a.avatar!=null&&a.avatar.isValid&&a.avatar.isHuman);
+        cachedRevision=AvatarRevision;visualDirty=false;nextVisualScan=Time.unscaledTime+.5f;
+    }
     public bool IsPresented=>gameObject.activeInHierarchy&&(!managed||Presentation==MeshState.Visible);
-    public bool HasGeneratedMesh=>GetComponentsInChildren<SkinnedMeshRenderer>(true).Any(r=>r.sharedMesh!=null&&r.sharedMesh.vertexCount>0);
+    public bool HasGeneratedMesh { get { CacheVisuals();return skins.Any(r=>r!=null&&r.sharedMesh!=null&&r.sharedMesh.vertexCount>0); } }
     public void InitializePresentation()
     {
         managed=true;Presentation=MeshState.MemoryOnly;visualLod=-1;
@@ -77,22 +99,25 @@ public sealed class PopulationMember : MonoBehaviour
     void ApplyRenderState()
     {
         if(!managed)return;
+        CacheVisuals();
         bool visible=Presentation==MeshState.Visible;
-        foreach(var r in GetComponentsInChildren<Renderer>(true))r.forceRenderingOff=!visible;
-        if(!visible){foreach(var animator in GetComponentsInChildren<Animator>(true))animator.cullingMode=AnimatorCullingMode.CullCompletely;return;}
-        foreach(var skin in GetComponentsInChildren<SkinnedMeshRenderer>(true))
+        foreach(var r in renderers)if(r!=null)r.forceRenderingOff=!visible;
+        if(!visible){foreach(var animator in animators)if(animator!=null)animator.cullingMode=AnimatorCullingMode.CullCompletely;return;}
+        foreach(var skin in skins)
         {
+            if(skin==null)continue;
             skin.quality=visualLod>0?SkinQuality.Bone2:SkinQuality.Auto;
             skin.shadowCastingMode=visualLod>0?ShadowCastingMode.Off:ShadowCastingMode.On;
             skin.updateWhenOffscreen=false;
         }
-        foreach(var animator in GetComponentsInChildren<Animator>(true))
-            animator.cullingMode=AnimatorCullingMode.CullUpdateTransforms;
+        foreach(var animator in animators)
+            if(animator!=null)animator.cullingMode=AnimatorCullingMode.CullUpdateTransforms;
     }
     void LateUpdate()
     {
         // A newly generated UMA renderer can arrive asynchronously during preparation.
-        if(managed&&Presentation==MeshState.Prepared)ApplyRenderState();
+        if(managed&&Presentation==MeshState.Prepared&&(visualDirty||Time.unscaledTime>=nextVisualScan))
+        {visualDirty=true;ApplyRenderState();}
         else if(managed&&Presentation==MeshState.Visible&&!visibleMeshReady)
         {
             // UMA may assemble its renderer after normal activation; do not require a mesh
@@ -116,6 +141,7 @@ public sealed class PopulationMember : MonoBehaviour
     void Tint(UMAData data)
     {
         AvatarRevision++;
+        visibleMeshReady=false;visualDirty=true;
         foreach (var slot in data.umaRecipe.slotDataList)
         {
             var overlays = slot?.GetOverlayList();

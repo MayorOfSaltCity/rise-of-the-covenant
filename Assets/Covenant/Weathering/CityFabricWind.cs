@@ -1,4 +1,5 @@
 using Covenant.Climate;
+using Covenant.Performance;
 using UnityEngine;
 
 namespace Covenant.Weathering
@@ -14,7 +15,7 @@ namespace Covenant.Weathering
         ClimateDirector climate;
         MaterialPropertyBlock propertyBlock;
         bool counted;
-        float next,phase,seed;
+        float next,phase,seed,nextVisual;
         Vector3 localNormal=Vector3.up;
         Vector3 worldWind;
         void Awake()
@@ -38,11 +39,12 @@ namespace Covenant.Weathering
             {
                 next=Time.unscaledTime+.18f;
                 var cam=Camera.main;
-                int tier=QualitySettings.GetQualityLevel();
-                int budget=tier==0?3:tier==1?5:8;
-                float radius=tier==0?18:tier==1?27:40;
+                var tier=MobilePerformance.RenderTier;
+                int budget=tier==PerformanceTier.Low?2:tier==PerformanceTier.Balanced?4:6;
+                float radius=tier==PerformanceTier.Low?12:tier==PerformanceTier.Balanced?20:28;
                 float distance=cam!=null?Vector3.Distance(cam.transform.position,transform.position):float.PositiveInfinity;
-                bool near=distance<(counted?radius+5:radius)&&(counted||activeSolvers<budget);
+                bool near=skin!=null&&skin.isVisible&&distance<(counted?radius+5:radius)&&
+                    (counted?activeSolvers<=budget:activeSolvers<budget);
                 if(near!=counted)
                 {
                     counted=near;activeSolvers=Mathf.Max(0,activeSolvers+(near?1:-1));cloth.enabled=near;
@@ -57,6 +59,10 @@ namespace Covenant.Weathering
                     worldWind=new Vector3(Mathf.Sin(angle),0,Mathf.Cos(angle))*Mathf.Clamp(weather.WindSpeed,0,20);
                 }
             }
+
+            if(skin==null||!skin.isVisible)return;
+            if(!counted&&Time.unscaledTime<nextVisual)return;
+            nextVisual=Time.unscaledTime+1f/15f;
 
             float speed=Mathf.Min(worldWind.magnitude,20);
             Vector3 normal=transform.TransformDirection(localNormal).normalized;

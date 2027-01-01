@@ -1,54 +1,109 @@
+using System.Collections;
+using System.Diagnostics;
 using UnityEngine;
 using Covenant.Core;
 using Covenant.Quests;
 
+/// <summary>One static topographic atlas and live identity markers. No secondary world camera.</summary>
 public sealed class IrenMinimap : MonoBehaviour
 {
-    Camera map;
-    RenderTexture surface;
-    PopulationMember[] residents = System.Array.Empty<PopulationMember>();
-    float nextScan;
     const float Range=90f;
-    void OnEnable()
+    const int Resolution=1024;
+    Texture2D atlas;
+    Rect world;
+    bool ready;
+    PopulationStreamer population;
+    float nextPopulationLookup;
+    readonly Color water=new Color(.10f,.23f,.30f);
+
+    void OnEnable(){StartCoroutine(Bake());}
+    IEnumerator Bake()
     {
-        var obj=new GameObject("Iren minimap camera");
-        obj.transform.SetParent(transform,false);
-        map=obj.AddComponent<Camera>();
-        map.orthographic=true;map.orthographicSize=Range;
-        map.nearClipPlane=.5f;map.farClipPlane=1500f;
-        map.clearFlags=CameraClearFlags.SolidColor;map.backgroundColor=new Color(.12f,.15f,.17f);
-        map.allowHDR=false;map.allowMSAA=false;
-        surface=new RenderTexture(384,384,24){name="Iren minimap"};
-        map.targetTexture=surface;
-    }
-    void LateUpdate()
-    {
-        if(map==null)return;
-        map.enabled=GameLifecycle.Instance!=null&&GameLifecycle.Instance.Modes.AcceptsMovement;
-        if(!map.enabled)return;
-        map.transform.SetPositionAndRotation(transform.position+Vector3.up*650f,Quaternion.Euler(90,0,0));
-        if(Time.unscaledTime>=nextScan)
+        var terrains=Terrain.activeTerrains;
+        if(terrains.Length==0)yield break;
+        bool found=false;Bounds bounds=default;
+        foreach(var terrain in terrains)
         {
-            nextScan=Time.unscaledTime+1;
-            residents=FindObjectsByType<PopulationMember>(FindObjectsSortMode.None);
+            if(terrain==null||terrain.terrainData==null)continue;
+            var b=new Bounds(terrain.transform.position+terrain.terrainData.size*.5f,terrain.terrainData.size);
+            if(!found){bounds=b;found=true;}else bounds.Encapsulate(b);
         }
+        if(!found)yield break;
+        world=new Rect(bounds.min.x,bounds.min.z,bounds.size.x,bounds.size.z);
+        var pixels=new Color32[Resolution*Resolution];
+        // Cooperative budget. No rebake for actor movement, camera rotation or weather.
+        var timer=Stopwatch.StartNew();
+        for(int y=0;y<Resolution;y++)
+        {
+            float z=world.yMin+(y+.5f)/Resolution*world.height;
+            for(int x=0;x<Resolution;x++)
+            {
+                float wx=world.xMin+(x+.5f)/Resolution*world.width;
+                Color color=water;
+                foreach(var terrain in terrains)
+                {
+                    if(terrain==null||terrain.terrainData==null)continue;
+                    var origin=terrain.transform.position;var data=terrain.terrainData;var size=data.size;
+                    float u=(wx-origin.x)/size.x,v=(z-origin.z)/size.z;
+                    if(u<0||v<0||u>1||v>1)continue;
+                    float h=data.GetInterpolatedHeight(u,v)+origin.y;
+                    if(h>18.4f)
+                    {
+                        float slope=data.GetInterpolatedNormal(u,v).y;
+                        color=Color.Lerp(new Color(.23f,.34f,.22f),new Color(.48f,.43f,.32f),Mathf.InverseLerp(20,200,h));
+                        color*=Mathf.Lerp(.55f,1,Mathf.Clamp01(slope));
+                        if(Mathf.Repeat(h,10)<.65f)color*=.78f;
+                    }
+                    break;
+                }
+                pixels[y*Resolution+x]=color;
+                if((x&63)==0&&timer.Elapsed.TotalMilliseconds>=2)
+                {yield return null;timer.Restart();}
+            }
+        }
+        // Schematic building footprints from existing bounds. No world rendering or mesh readback.
+        var root=GameObject.Find("Trivium World");
+        if(root!=null)
+        {
+            foreach(var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if(renderer==null||renderer.GetComponentInParent<BuildingInterior>()==null)continue;
+                var b=renderer.bounds;
+                int x0=Mathf.Clamp(Mathf.FloorToInt((b.min.x-world.xMin)/world.width*Resolution),0,Resolution-1);
+                int x1=Mathf.Clamp(Mathf.CeilToInt((b.max.x-world.xMin)/world.width*Resolution),0,Resolution-1);
+                int y0=Mathf.Clamp(Mathf.FloorToInt((b.min.z-world.yMin)/world.height*Resolution),0,Resolution-1);
+                int y1=Mathf.Clamp(Mathf.CeilToInt((b.max.z-world.yMin)/world.height*Resolution),0,Resolution-1);
+                for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++)pixels[y*Resolution+x]=new Color(.49f,.43f,.34f);
+                if(timer.Elapsed.TotalMilliseconds>=2){yield return null;timer.Restart();}
+            }
+        }
+        atlas=new Texture2D(Resolution,Resolution,TextureFormat.RGB24,false){name="Static minimap atlas",wrapMode=TextureWrapMode.Clamp};
+        atlas.SetPixels32(pixels);atlas.Apply(false,true);ready=true;
+    }
+    void Update()
+    {
+        if(population==null&&Time.unscaledTime>=nextPopulationLookup)
+        {nextPopulationLookup=Time.unscaledTime+2;population=FindFirstObjectByType<PopulationStreamer>();}
     }
     void OnGUI()
     {
-        if(map==null||!map.enabled||surface==null||Event.current.type!=EventType.Repaint)return;
+        if(!ready||atlas==null||GameLifecycle.Instance==null||!GameLifecycle.Instance.Modes.AcceptsMovement||Event.current.type!=EventType.Repaint)return;
         float size=Mathf.Clamp(Screen.height*.26f,120,240);
-        Rect rect=new Rect(Screen.width-size-18,18,size,size);
+        var rect=new Rect(Screen.width-size-18,18,size,size);
         GUI.Box(new Rect(rect.x-4,rect.y-4,size+8,size+8),"");
-        GUI.DrawTexture(rect,surface,ScaleMode.StretchToFill,false);
+        var at=transform.position;
+        var crop=new Rect((at.x-Range-world.xMin)/world.width,(at.z-Range-world.yMin)/world.height,Range*2/world.width,Range*2/world.height);
+        GUI.DrawTextureWithTexCoords(rect,atlas,crop,false);
         var old=GUI.color;
         GUI.color=Color.white;GUI.Label(new Rect(rect.center.x-7,rect.y+2,20,22),"N");
-        GUI.color=new Color(1,.8f,.2f);
-        foreach(var npc in residents)
+        if(population!=null)foreach(var npc in population.Residents)
         {
-            if(npc==null||!npc.IsPresented||QuestJournal.Instance==null||!QuestJournal.Instance.HasOffer(npc.StableId))continue;
-            var p=map.WorldToViewportPoint(npc.transform.position);
-            if(p.x<0||p.x>1||p.y<0||p.y>1)continue;
-            GUI.Label(new Rect(rect.x+p.x*size-6,rect.y+(1-p.y)*size-10,20,22),"Q");
+            if(npc==null||population.Roster==null||population.Roster.IsDead(npc.StableId)||population.Industry.IsAway(npc.StableId))continue;
+            Vector3 delta=npc.transform.position-at;
+            if(Mathf.Abs(delta.x)>Range||Mathf.Abs(delta.z)>Range)continue;
+            bool quest=QuestJournal.Instance!=null&&QuestJournal.Instance.HasOffer(npc.StableId);
+            GUI.color=quest?new Color(1,.8f,.2f):new Color(.85f,.85f,.8f);
+            GUI.Label(new Rect(rect.center.x+delta.x/(2*Range)*size-5,rect.center.y-delta.z/(2*Range)*size-10,20,22),quest?"Q":"·");
         }
         GUI.color=Color.white;
         var matrix=GUI.matrix;
@@ -59,7 +114,7 @@ public sealed class IrenMinimap : MonoBehaviour
     }
     void OnDisable()
     {
-        if(map!=null){map.enabled=false;map.targetTexture=null;Destroy(map.gameObject);map=null;}
-        if(surface!=null){surface.Release();Destroy(surface);surface=null;}
+        StopAllCoroutines();ready=false;
+        if(atlas!=null)Destroy(atlas);atlas=null;
     }
 }

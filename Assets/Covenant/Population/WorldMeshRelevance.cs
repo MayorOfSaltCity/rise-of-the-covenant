@@ -33,8 +33,7 @@ public static class WorldMeshRelevance
     public static PerformanceTier Tier(MobilePerformance performance)
     {
         string name=QualitySettings.names[QualitySettings.GetQualityLevel()];
-        var cap=name.IndexOf("Low",System.StringComparison.OrdinalIgnoreCase)>=0?PerformanceTier.Low:
-            name.IndexOf("High",System.StringComparison.OrdinalIgnoreCase)>=0?PerformanceTier.High:PerformanceTier.Balanced;
+        var cap=PerformancePolicy.QualityTier(name);
         return performance==null?cap:(PerformanceTier)Mathf.Min((int)cap,(int)performance.Tier);
     }
     public static int VisibleBudget(PerformanceTier t)=>t==PerformanceTier.Low?18:t==PerformanceTier.High?40:30;
@@ -49,5 +48,8 @@ public static class WorldMeshRelevance
         terrain.treeCrossFadeLength=8;
         // Terrain detail rendering has its own distance culling; trees retain the existing budget.
         terrain.detailObjectDistance=tier==PerformanceTier.Low?35:tier==PerformanceTier.High?90:60;
+        terrain.heightmapPixelError=tier==PerformanceTier.Low?18:tier==PerformanceTier.High?7:12;
+        terrain.basemapDistance=tier==PerformanceTier.Low?90:tier==PerformanceTier.High?220:140;
+        terrain.drawInstanced=SystemInfo.supportsInstancing;
     }
 }

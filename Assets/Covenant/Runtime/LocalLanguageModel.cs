@@ -8,10 +8,13 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 namespace Covenant.Dialogue {
 public sealed class LocalLanguageModel : ILanguageModel {
+ static readonly SemaphoreSlim inferenceGate=new(1,1);
+ readonly Func<int> tokenBudget;
+ readonly int cooldownMilliseconds;
  readonly Action onStreamData;
  readonly Action<string> onText;
  readonly HttpClient client; readonly Uri endpoint; readonly string model;
- public LocalLanguageModel(HttpClient client,Uri endpoint,string model,Action onStreamData=null,Action<string> onText=null){this.client=client;this.endpoint=endpoint;this.model=model;this.onStreamData=onStreamData;this.onText=onText;}
+ public LocalLanguageModel(HttpClient client,Uri endpoint,string model,Action onStreamData=null,Action<string> onText=null,Func<int> tokenBudget=null,int cooldownMilliseconds=0){this.client=client;this.endpoint=endpoint;this.model=model;this.onStreamData=onStreamData;this.onText=onText;this.tokenBudget=tokenBudget;this.cooldownMilliseconds=Math.Max(0,cooldownMilliseconds);}
  static string PartialText(string json){
  // Read only the top-level Text string, never expose JSON metadata or incomplete escapes.
  using var input=new StringReader(json);
@@ -36,8 +39,14 @@ public sealed class LocalLanguageModel : ILanguageModel {
  return result.ToString();
  }
  public async Task<GeneratedDialogue> GenerateAsync(DialoguePrompt prompt,CancellationToken ct){
+ await inferenceGate.WaitAsync(ct);
+ try{return await GenerateCoreAsync(prompt,ct);}
+ finally{try{if(cooldownMilliseconds>0)await Task.Delay(cooldownMilliseconds,ct);}finally{inferenceGate.Release();}}
+ }
+ async Task<GeneratedDialogue> GenerateCoreAsync(DialoguePrompt prompt,CancellationToken ct){
  if(!endpoint.IsLoopback)throw new InvalidOperationException("Local endpoint required.");
- var body=JsonConvert.SerializeObject(new {model,stream=true,max_tokens=prompt.MaxTokens,messages=new[]{new{role="system",content=prompt.Instructions},new{role="user",content=prompt.Context}},response_format=new{type="json_object"}});
+ int tokens=Math.Min(prompt.MaxTokens,Math.Max(32,tokenBudget?.Invoke()??prompt.MaxTokens));
+ var body=JsonConvert.SerializeObject(new {model,stream=true,max_tokens=tokens,messages=new[]{new{role="system",content=prompt.Instructions},new{role="user",content=prompt.Context}},response_format=new{type="json_object"}});
  using var request=new HttpRequestMessage(HttpMethod.Post,endpoint){Content=new StringContent(body,Encoding.UTF8,"application/json")};
  using var response=await client.SendAsync(request,HttpCompletionOption.ResponseHeadersRead,ct);
  response.EnsureSuccessStatusCode();

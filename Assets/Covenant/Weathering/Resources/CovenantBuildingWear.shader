@@ -38,6 +38,7 @@ Shader "Covenant/Building Wear"
   half _UseSurfaceMask, _MicroStrength, _Roughness, _WallMasonry, _WallPlaster, _WallTimber;
   float _ReliefDepth;
   float _CovenantWetness, _CovenantSnow, _RoofSnow;
+  float _CovenantDetailTier;
 
   struct Input { float2 uv_MainTex; float3 worldPos; float3 geometricNormal; float localHeight; float3 viewDir; };
   void wearVertex(inout appdata_full v, out Input o)
@@ -67,13 +68,13 @@ Shader "Covenant/Building Wear"
    if(relief<.0001 || v.z<=.05) return uv;
    float2 ray=v.xy/max(.22,v.z)*relief;
    ray*=min(1,.042/max(.0001,length(ray)));
-   float layerStep=1.0/lerp(20.0,12.0,saturate(v.z));
+   float layerStep=1.0/lerp(8.0,4.0,saturate(v.z));
    float2 march=ray*layerStep;
    float2 at=uv, previous=uv;
    float layer=0, lastLayer=0;
    float depth=1-tex2Dgrad(_SurfaceMask,at,dx,dy).b;
    float lastDepth=depth;
-   [loop] for(int k=0;k<20;k++)
+   [loop] for(int k=0;k<8;k++)
    {
     if(layer>=depth) break;
     previous=at; lastLayer=layer; lastDepth=depth;
@@ -89,6 +90,22 @@ Shader "Covenant/Building Wear"
   {
    float3 p=i.worldPos;
    float3 n=normalize(i.geometricNormal);
+   float distanceToEye=distance(_WorldSpaceCameraPos,p);
+   // Packed maps provide distant relief/AO/roughness without procedural foliage or raymarching.
+   UNITY_BRANCH if(_CovenantDetailTier<.5||distanceToEye>lerp(18,32,saturate(_CovenantDetailTier-1)))
+   {
+    half4 packed=tex2D(_SurfaceMask,i.uv_MainTex);
+    half rough=lerp(_Roughness,packed.r,_UseSurfaceMask);
+    half cavity=lerp(1,packed.g,_UseSurfaceMask);
+    half snow=saturate(_CovenantSnow)*smoothstep(.18,.65,n.y)*_RoofSnow;
+    o.Albedo=tex2D(_MainTex,i.uv_MainTex).rgb*_Color.rgb*(1-saturate(_CovenantWetness)*.20);
+    o.Albedo=lerp(o.Albedo,half3(.86,.91,.96),snow);
+    o.Normal=normalize(lerp(UnpackScaleNormal(tex2D(_BumpMap,i.uv_MainTex),_BumpScale),half3(0,0,1),snow*.65));
+    o.Metallic=_Metallic*(1-snow);
+    o.Smoothness=lerp(lerp(1-rough,.57,saturate(_CovenantWetness)*.6),.25,snow);
+    o.Occlusion=cavity;o.Emission=o.Albedo*CovenantSurfaceBounce(p);o.Alpha=1;
+    return;
+   }
    float up=saturate(n.y), wall=1-saturate(abs(n.y)*2);
    float2 wallUV=float2(abs(n.x)>abs(n.z)?p.z:p.x,p.y);
    float2 plane=lerp(p.xz,wallUV,wall);
@@ -119,7 +136,7 @@ Shader "Covenant/Building Wear"
    float2 uv=i.uv_MainTex;
    float2 dx=ddx(uv), dy=ddy(uv);
    // Retire parallax when one fragment covers several centimetres of the surface.
-   float reliefFade=(1-smoothstep(.006,.026,max(length(dx),length(dy))))*wall;
+   float reliefFade=(1-smoothstep(.006,.026,max(length(dx),length(dy))))*wall*(1-smoothstep(7,15,distanceToEye))*saturate(_CovenantDetailTier-1);
    if(masonry>.5||plaster>.5) uv=masonryUV(uv,i.viewDir,dx,dy,reliefFade);
    half4 mask=tex2Dgrad(_SurfaceMask,uv,dx,dy);
    // Existing maps without a wall moss channel retain their original response.
@@ -144,9 +161,12 @@ Shader "Covenant/Building Wear"
    o.Albedo=color*lerp(1-saturate(_CovenantWetness)*.20,1-plasterDamp*.38,plaster);
    half3 normal=UnpackScaleNormal(tex2Dgrad(_BumpMap,uv,dx,dy),_BumpScale*lerp(1,1.25,masonry));
    float2 detailUV=uv*lerp(float2(160,160),float2(190,24),_WallTimber);
-   float micro=noise21(detailUV);
-   float2 gradient=float2(noise21(detailUV+float2(.35,0))-micro,noise21(detailUV+float2(0,.35))-micro);
-   normal.xy-=gradient*_MicroStrength*microFade*lerp(.48,.15,plaster);
+   UNITY_BRANCH if(microFade>.01&&distanceToEye<12&&_CovenantDetailTier>1.5)
+   {
+    float micro=noise21(detailUV);
+    float2 gradient=float2(noise21(detailUV+float2(.35,0))-micro,noise21(detailUV+float2(0,.35))-micro);
+    normal.xy-=gradient*_MicroStrength*microFade*lerp(.48,.15,plaster);
+   }
    o.Normal=normalize(normal);
    o.Metallic=_Metallic*(1-max(moss,vine));
    half wet=saturate(_CovenantWetness)*lerp(.35,.85,cavity);

@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using Covenant.Performance;
 using UnityEngine;
@@ -11,6 +12,7 @@ namespace Covenant.Weathering
     {
         const float Cell=8f;
         readonly Dictionary<Vector2Int,GameObject> chunks=new();
+        readonly Dictionary<Vector2Int,int> chunkLods=new();
         readonly List<Vector2Int> pending=new();
         readonly List<Vector3> vertices=new();
         readonly List<Vector2> uv=new();
@@ -22,6 +24,7 @@ namespace Covenant.Weathering
         Vector2Int centre=new(int.MinValue,int.MinValue);
         PerformanceTier tier;
         bool ready;
+        Coroutine building;
         public int ChunkCount=>chunks.Count;
         public int TriangleCount {get;private set;}
         void Start()
@@ -40,7 +43,8 @@ namespace Covenant.Weathering
             return performance==null?cap:WorldWearPolicy.EffectiveTier(cap,performance.Tier);
         }
         static int Radius(PerformanceTier t)=>t==PerformanceTier.Low?2:t==PerformanceTier.Balanced?3:4;
-        static int Candidates(PerformanceTier t)=>t==PerformanceTier.Low?96:t==PerformanceTier.Balanced?240:480;
+        static int Candidates(PerformanceTier t)=>t==PerformanceTier.Low?64:t==PerformanceTier.Balanced?144:240;
+        int Lod(Vector2Int id){int d=(id-centre).sqrMagnitude;return d<=2?0:d<=8?1:2;}
         void Update()
         {
             if(!ready||Camera.main==null)return;
@@ -49,11 +53,12 @@ namespace Covenant.Weathering
             var next=Tier();
             if(cell!=centre||next!=tier)
             {
+                if(building!=null){StopCoroutine(building);building=null;}
                 bool changeTier=next!=tier;
                 centre=cell;tier=next;
                 var remove=new List<Vector2Int>();
                 foreach(var pair in chunks)
-                    if(changeTier||Mathf.Max(Mathf.Abs(pair.Key.x-cell.x),Mathf.Abs(pair.Key.y-cell.y))>Radius(tier))remove.Add(pair.Key);
+                    if(changeTier||Mathf.Max(Mathf.Abs(pair.Key.x-cell.x),Mathf.Abs(pair.Key.y-cell.y))>Radius(tier)||chunkLods[pair.Key]!=Lod(pair.Key))remove.Add(pair.Key);
                 foreach(var id in remove)Remove(id);
                 pending.Clear();
                 int r=Radius(tier);
@@ -65,9 +70,9 @@ namespace Covenant.Weathering
                 pending.Sort((a,b)=>(a-cell).sqrMagnitude.CompareTo((b-cell).sqrMagnitude));
             }
             // Never rebuild the whole lawn in a single frame.
-            if(pending.Count>0)
+            if(building==null&&pending.Count>0)
             {
-                var id=pending[0];pending.RemoveAt(0);Build(id);
+                var id=pending[0];pending.RemoveAt(0);building=StartCoroutine(Build(id));
             }
         }
         sealed class SurfaceWindow
@@ -121,42 +126,59 @@ namespace Covenant.Weathering
             }
             root=default;density=0;return false;
         }
-        void Build(Vector2Int id)
+        IEnumerator Build(Vector2Int id)
         {
+            // Always yield once so the coroutine handle is assigned even for an empty cell.
+            yield return null;
             var windows=Windows(id);
             var rng=new System.Random(unchecked((int)WorldWearPolicy.CellSeed(id.x,id.y,819)));
             float Rand()=>(float)rng.NextDouble();
             vertices.Clear();indices.Clear();uv.Clear();colors.Clear();
             var origin=new Vector3(id.x*Cell,0,id.y*Cell);
-            int count=Candidates(tier);
+            int lod=Lod(id);
+            int count=Candidates(tier)/(lod==0?1:lod==1?2:4);
+            var timer=System.Diagnostics.Stopwatch.StartNew();
             for(int i=0;i<count;i++)
             {
+                // Distribute ground queries and mesh construction across frames, not just chunks.
+                if((i&7)==0&&timer.Elapsed.TotalMilliseconds>=1.25)
+                {yield return null;timer.Restart();}
                 float x=origin.x+Rand()*Cell,z=origin.z+Rand()*Cell;
                 if(!Ground(windows,x,z,out var root,out float density)||Rand()>density)continue;
                 float moisture=WorldWearPolicy.Moisture(x,z);
-                for(int b=0;b<4;b++)
+                for(int b=0;b<(lod==0?3:lod==1?2:1);b++)
                 {
                     float angle=Rand()*Mathf.PI*2;
                     Vector3 side=new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
                     float height=Mathf.Lerp(.14f,.48f,Rand())*Mathf.Lerp(.72f,1.15f,moisture);
                     float width=Mathf.Lerp(.017f,.042f,Rand());
                     var tint=Color.Lerp(new Color(.17f,.25f,.075f),new Color(.31f,.42f,.13f),Rand());
-                    AddBlade(root-origin+side*Rand()*.06f,side,height,width,tint);
+                    if(lod==2)AddDistantBlade(root-origin,side,height,width*1.5f,tint);
+                    else AddBlade(root-origin+side*Rand()*.06f,side,height,width,tint);
                 }
             }
             var chunk=new GameObject("Grass cell "+id.x+":"+id.y);
             chunk.transform.SetParent(transform);chunk.transform.position=origin;
             chunks.Add(id,chunk);
+            chunkLods.Add(id,lod);building=null;
             // Empty cells are cached too, so water, roads and desert don't continually requeue.
-            if(indices.Count==0)return;
+            if(indices.Count==0)yield break;
             var mesh=new Mesh{name="Folded grass blades",indexFormat=IndexFormat.UInt32};
             mesh.SetVertices(vertices);mesh.SetUVs(0,uv);mesh.SetColors(colors);mesh.SetTriangles(indices,0);
             mesh.RecalculateNormals();mesh.RecalculateBounds();
             var box=mesh.bounds;box.Expand(.45f);mesh.bounds=box;
             chunk.AddComponent<MeshFilter>().sharedMesh=mesh;
             var renderer=chunk.AddComponent<MeshRenderer>();renderer.sharedMaterial=material;
-            renderer.receiveShadows=true;renderer.shadowCastingMode=tier==PerformanceTier.High?ShadowCastingMode.TwoSided:ShadowCastingMode.Off;
+            renderer.receiveShadows=true;renderer.shadowCastingMode=ShadowCastingMode.Off;
             TriangleCount+=indices.Count/3;
+        }
+        void AddDistantBlade(Vector3 p,Vector3 side,float h,float width,Color tint)
+        {
+            int k=vertices.Count;
+            vertices.Add(p-side*width);vertices.Add(p+side*width);vertices.Add(p+Vector3.up*h);
+            uv.Add(new Vector2(0,0));uv.Add(new Vector2(1,0));uv.Add(new Vector2(.5f,1));
+            colors.Add(tint*.62f);colors.Add(tint*.62f);colors.Add(tint);
+            indices.Add(k);indices.Add(k+2);indices.Add(k+1);
         }
         void AddBlade(Vector3 p,Vector3 side,float h,float width,Color tint)
         {
@@ -172,7 +194,7 @@ namespace Covenant.Weathering
         }
         void Remove(Vector2Int id)
         {
-            if(!chunks.TryGetValue(id,out var g))return;chunks.Remove(id);
+            if(!chunks.TryGetValue(id,out var g))return;chunks.Remove(id);chunkLods.Remove(id);
             if(g==null)return;
             Mesh m=null;
             if(g.TryGetComponent<MeshFilter>(out var filter)&&filter!=null)m=filter.sharedMesh;
@@ -183,6 +205,11 @@ namespace Covenant.Weathering
         {
             foreach(var id in new List<Vector2Int>(chunks.Keys))Remove(id);
             if(material!=null)Destroy(material);
+        }
+        void OnDisable()
+        {
+            if(building!=null)StopCoroutine(building);building=null;
+            centre=new Vector2Int(int.MinValue,int.MinValue);
         }
     }
 }

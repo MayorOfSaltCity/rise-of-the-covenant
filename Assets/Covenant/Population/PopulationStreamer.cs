@@ -16,6 +16,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
     [SerializeField, Min(1)] int buildsPerTick = 2;
     [SerializeField] PopulationAnimationLibrary animationLibrary;
     PopulationMember[] members;
+    public IReadOnlyList<PopulationMember> Residents=>members??Array.Empty<PopulationMember>();
     [Serializable] sealed class ResidentState
     {
         public string Id;
@@ -34,6 +35,8 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
     sealed class Residency
     {
         public ResidentState State;
+        public PopulationLife Life;
+        public CharacterActions Actions;
         public float LastDemand,PreparedAt;
     }
     readonly Dictionary<string,Residency> residency=new Dictionary<string,Residency>(StringComparer.Ordinal);
@@ -45,6 +48,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
     float previousViewTime;
     Transform playerTransform;
     bool resumeLogicalClock=true;
+    int logicalCursor;
     PopulationNavigation navigation;
     PopulationClock clock;
     NpcWorldHost host;
@@ -141,7 +145,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             life.SetIndustry(Industry);
             life.SetHousing(Housing);
             member.InitializePresentation();
-            residency.Add(member.StableId,new Residency{State=new ResidentState
+            residency.Add(member.StableId,new Residency{Life=life,Actions=actions,State=new ResidentState
                 {Id=member.StableId,Position=member.transform.position,Destination=member.transform.position,
                 Rotation=member.transform.rotation,LastWorld=clock.WorldSeconds,NextTarget=0}});
         }
@@ -366,8 +370,13 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
     {
         if(!clock.Authoritative)return;
         if(resumeLogicalClock){resumeLogicalClock=false;foreach(var e in residency.Values){e.State.LastWorld=now;e.State.NextTarget=0;}return;}
-        foreach(var member in members)
+        // Each abstract resident advances from its own LastWorld timestamp, so staggering work
+        // changes presentation cadence without dropping elapsed simulation or bodily needs.
+        int count=(members.Length+3)/4;
+        for(int i=0;i<count;i++)
         {
+            if(logicalCursor>=members.Length)logicalCursor=0;
+            var member=members[logicalCursor++];
             if(!residency.TryGetValue(member.StableId,out var entry))continue;
             var state=entry.State;
             double elapsed=Math.Max(0,now-state.LastWorld);
@@ -381,7 +390,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             if(elapsed<=0)continue;
             if(now>=state.NextTarget)
             {
-                state.Destination=member.GetComponent<PopulationLife>().AbstractDestination(clock.Hour,out state.Resting,out state.InteriorDestination);
+                state.Destination=entry.Life.AbstractDestination(clock.Hour,out state.Resting,out state.InteriorDestination);
                 state.NextTarget=now+300;
             }
             bool moving=false;
@@ -401,7 +410,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
                 // cargo logic can read this logical location without allocating a physical body.
                 member.transform.SetPositionAndRotation(state.Position,state.Rotation);
             }
-            member.GetComponent<CharacterActions>()?.AdvanceAbstract((float)Math.Min(elapsed,86400),moving,state.Resting&&!moving);
+            entry.Actions?.AdvanceAbstract((float)Math.Min(elapsed,86400),moving,state.Resting&&!moving);
         }
     }
 
@@ -424,23 +433,18 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         Vector3 predicted=eye+eyeVelocity*2f;
         Vector3 player=playerTransform!=null?playerTransform.position:eye;
         var tier=WorldMeshRelevance.Tier(performance);
-        int visibleCap=members.Length; // Never evict a visible resident to satisfy a presentation budget.
+        int visibleCap=WorldMeshRelevance.VisibleBudget(tier);
         int reserve=WorldMeshRelevance.PreparedBudget(tier),totalCap=visibleCap+reserve;
         var candidates=new List<(PopulationMember member,WorldMeshRelevance.Demand demand,bool pinned)>();
         foreach(var member in members)
         {
             var entry=residency[member.StableId];
-            bool grouped=member.GetComponent<PopulationLife>()?.InPlayerGroup==true;
+            bool grouped=entry.Life.InPlayerGroup;
             if(Roster.IsDead(member.StableId)||(Industry.IsAway(member.StableId)&&!grouped))
             {if(member.Presentation!=PopulationMember.MeshState.MemoryOnly)Deactivate(member);continue;}
             Vector3 pos=member.IsPresented?member.transform.position:entry.State.Position;
             var demand=WorldMeshRelevance.Evaluate(view,pos,player,predicted,radius);
-            // Let Unity perform actual renderer frustum/occlusion culling.
-            // Keep nearby residents presented regardless of screen size or camera rotation.
-            float keepRange=Mathf.Max(radius,200f);
-            if((pos-player).sqrMagnitude<=keepRange*keepRange)
-                demand=new WorldMeshRelevance.Demand(true,true,0,demand.Priority);
-            bool pinned=grouped||member.IsPresented&&(member.GetComponent<PopulationLife>()?.ConversationHeld==true||Social?.Busy(member.StableId)==true);
+            bool pinned=grouped||member.IsPresented&&(entry.Life.ConversationHeld||Social?.Busy(member.StableId)==true);
             if(demand.Prepare||pinned)entry.LastDemand=t;
             candidates.Add((member,demand,pinned));
         }
@@ -448,7 +452,10 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         // is separate from the visible cap, not extra active AI.
         var ordered=candidates.OrderBy(x=>x.pinned?0:x.demand.Visible?1:2).ThenBy(x=>x.demand.Priority).ThenBy(x=>x.member.StableId,StringComparer.Ordinal).ToList();
         var wantedVisible=new HashSet<string>(ordered.Where(x=>x.pinned||x.demand.Visible).Take(visibleCap).Select(x=>x.member.StableId));
+        // Group members and conversations may exceed the visual budget. Their gameplay must not
+        // disappear mid-interaction; ordinary residents continue through the abstract ledger.
         foreach(var x in ordered.Where(x=>x.pinned))wantedVisible.Add(x.member.StableId);
+        totalCap=Mathf.Max(visibleCap,wantedVisible.Count)+reserve;
         var wanted=new HashSet<string>(wantedVisible);
         foreach(var x in ordered)
             if(x.demand.Prepare&&wanted.Count<totalCap)wanted.Add(x.member.StableId);
@@ -461,7 +468,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             {
                 // A small hysteresis window prevents thrashing when the camera crosses a boundary.
                 if(!x.demand.Prepare&&t-entry.LastDemand<4f&&retained<totalCap){member.HidePresentation();retained++;continue;}
-                if(member.Presentation==PopulationMember.MeshState.Prepared&&!member.HasGeneratedMesh&&t-entry.PreparedAt<8f){retained++;continue;}
+                if(member.Presentation==PopulationMember.MeshState.Prepared&&!member.HasGeneratedMesh&&t-entry.PreparedAt<8f&&retained<totalCap){retained++;continue;}
                 Deactivate(member);continue;
             }
             retained++;
@@ -568,7 +575,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             if(restoredResidents!=null&&restoredResidents.TryGetValue(member.StableId,out var saved))
             {
                 saved.LastWorld=clock.WorldSeconds;saved.NextTarget=0;
-                residency[member.StableId]=new Residency{State=saved};
+                residency[member.StableId].State=saved;
                 member.transform.SetPositionAndRotation(saved.Position,saved.Rotation);
                 actor.Actions.Condition.Restore(saved.Health,saved.Stamina,saved.Hunger,saved.Thirst,saved.Fatigue);
                 actor.RestoreOutcome(saved.Outcome,saved.Injury);

@@ -350,6 +350,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     NpcAutonomy autonomy;
     int revision = -1, seed;
     float retry, speed, lastPositionTime;
+    float lastAnimationTime,nextAnimationTime;
     Vector3 previousPosition;
     NpcActivity current = NpcActivity.Idle;
     bool configured, warned;
@@ -447,10 +448,10 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         var actor=GetComponent<Covenant.Combat.Combatant>();
         if(actor!=null&&!actor.Active){if(motion!=null)motion.enabled=false;animationDriver.Dispose();configured=false;return;}
         // Appearance may stream in after navigation. Missing clips do not disable an NPC's ability to route.
-        var humanoid=System.Array.Find(GetComponentsInChildren<Animator>(true),a=>a.avatar!=null&&a.avatar.isValid&&a.avatar.isHuman);
+        var humanoid=member.HumanoidAnimator;
         bool animated=animationDriver.Ensure(humanoid,library,member.Sheet,seed,member.AvatarRevision);
-        if(!animated&&!warned&&member.HasGeneratedMesh&&member.AvatarRevision>0&&GetComponentInChildren<Animator>()!=null)
-        {var candidate=humanoid??GetComponentInChildren<Animator>();var clips=library!=null?library.For(member.Sheet):null;
+        if(!animated&&!warned&&member.HasGeneratedMesh&&member.AvatarRevision>0&&member.AnyAnimator!=null)
+        {var candidate=humanoid??member.AnyAnimator;var clips=library!=null?library.For(member.Sheet):null;
             string reason=candidate.avatar==null?"avatar missing":!candidate.avatar.isValid?"avatar invalid":!candidate.avatar.isHuman?"avatar not humanoid":library==null?"Resources/PopulationAnimationLibrary missing":clips==null?"sex-specific clip set missing":clips.idle==null?"idle clip missing":clips.walk==null?"walk clip missing":!clips.idle.humanMotion?"idle clip not humanoid":!clips.walk.humanMotion?"walk clip not humanoid":"animation graph unavailable";
             Debug.LogWarning("Population animation not ready: "+reason+"; "+member.Sheet.StableId,this);warned=true;}
         if(navigation!=null&&navigation.Ready&&clock!=null&&Time.time>=retry&&(!configured||revision!=navigation.Revision))
@@ -459,7 +460,13 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         }
         var velocity=motion!=null&&motion.enabled?motion.Velocity:Vector3.zero;velocity.y=0;
         speed=Mathf.Lerp(speed,velocity.magnitude,1-Mathf.Exp(-Time.deltaTime*9));
-        if(animated)animationDriver.Tick(speed,Task(),Time.deltaTime);
+        if(animated&&Time.time>=nextAnimationTime)
+        {
+            float delta=lastAnimationTime>0?Mathf.Min(.25f,Time.time-lastAnimationTime):Time.deltaTime;
+            lastAnimationTime=Time.time;
+            nextAnimationTime=Time.time+(member.VisualLod>0&&!ConversationHeld&&!InPlayerGroup?1f/15f:0);
+            animationDriver.Tick(speed,Task(),delta);
+        }
         if(motion!=null&&Time.time-lastPositionTime>5f)
         {
             if(configured&&speed<.03f&&current==NpcActivity.Travel&&(transform.position-previousPosition).sqrMagnitude<.03f)

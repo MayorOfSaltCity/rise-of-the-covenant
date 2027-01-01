@@ -3,6 +3,8 @@ using UnityEngine;
 using UnityEngine.Profiling;
 namespace Covenant.Performance {
  public sealed class MobilePerformance:MonoBehaviour {
+ public static MobilePerformance Active{get;private set;}
+ public static PerformanceTier RenderTier{get{var cap=PerformancePolicy.QualityTier(QualitySettings.names[QualitySettings.GetQualityLevel()]);return Active==null?cap:(PerformanceTier)Mathf.Min((int)cap,(int)Active.Tier);}}
  [SerializeField] PerformanceTier initial=PerformanceTier.Balanced;
  [SerializeField,Min(64)]int memoryBudgetMB=512;
  [SerializeField,Min(1)]float sampleSeconds=10;
@@ -11,8 +13,8 @@ namespace Covenant.Performance {
  public long AllocatedBytes=>Profiler.GetTotalAllocatedMemoryLong();
  float elapsed,total,pressureUntil;int frames;bool thermal;
  public void SetThermalPressure(bool value){thermal=value;if(value)Apply(PerformanceTier.Low);}
- void OnEnable(){Application.lowMemory+=LowMemory;Apply(initial);}
- void OnDisable(){Application.lowMemory-=LowMemory;}
+ void OnEnable(){Active=this;Application.lowMemory+=LowMemory;Apply(initial);}
+ void OnDisable(){Application.lowMemory-=LowMemory;if(Active==this)Active=null;}
  void LowMemory(){pressureUntil=Time.unscaledTime+60;Apply(PerformanceTier.Low);}
  void OnApplicationPause(bool paused){elapsed=total=0;frames=0;if(paused)Application.targetFrameRate=15;else Apply(Tier);}
  void Update(){float dt=Time.unscaledDeltaTime;elapsed+=dt;total+=dt;frames++;if(elapsed<sampleSeconds)return;

@@ -169,7 +169,8 @@ public sealed class PopulationConversations : MonoBehaviour
         try
         {
             var settings=PopulationDialogueSettings.Read();
-            var engine=new DialogueEngine(host.World.Memory,new LocalLanguageModel(http,settings.endpoint,settings.model));
+            var engine=new DialogueEngine(host.World.Memory,new LocalLanguageModel(http,settings.endpoint,settings.model,
+                tokenBudget:()=>Covenant.Performance.PerformancePolicy.InferenceTokens(Covenant.Performance.MobilePerformance.RenderTier),cooldownMilliseconds:400));
             var session=new ConversationSession();string input=null;
             var spoken=new HashSet<string>();
             var episodes=new Dictionary<(string,string),Guid>();
