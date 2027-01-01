@@ -16,7 +16,7 @@ namespace Covenant.Climate
         ParticleSystem runtimeRain, runtimeSnow;
         Material precipitationMaterial;
         Material rainMaterial;
-        Texture2D precipitationTexture;
+        Texture2D precipitationTexture, rainTexture;
 
         // Older assembled worlds have a climate director but no authored precipitation emitters.
         // Retain authored references and only create the missing presentation.
@@ -53,6 +53,7 @@ namespace Covenant.Climate
             if (runtimeSnow != null) Destroy(runtimeSnow.gameObject);
             if (precipitationMaterial != null) Destroy(precipitationMaterial);
             if (rainMaterial != null) Destroy(rainMaterial);
+            if (rainTexture != null) Destroy(rainTexture);
             if (precipitationTexture != null) Destroy(precipitationTexture);
         }
 
@@ -124,12 +125,10 @@ namespace Covenant.Climate
             }
             else
             {
-                // Fixed, short droplet proportions instead of speed-dependent laser streaks.
-                main.startSize3D = true;
-                main.startSizeX = new ParticleSystem.MinMaxCurve(.045f, .075f);
-                main.startSizeY = new ParticleSystem.MinMaxCurve(.075f, .13f);
-                main.startSizeZ = 1f;
-                main.startColor = new Color(.94f, .98f, 1f, .38f);
+                // Keep ordinary billboards large enough to resolve the narrow droplet silhouette.
+                // Texture proportions supply the taper; no velocity stretch or 3D size streams.
+                main.startSize = new ParticleSystem.MinMaxCurve(.15f, .24f);
+                main.startColor = new Color(.94f, .98f, 1f, .70f);
             }
             main.gravityModifier = 0;
             main.maxParticles = isSnow ? 2200 : 2600;
@@ -156,7 +155,7 @@ namespace Covenant.Climate
             fade.color = gradient;
 
             var renderer = system.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = isSnow || rainMaterial == null ? precipitationMaterial : rainMaterial;
+            renderer.sharedMaterial = isSnow ? precipitationMaterial : rainMaterial;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
@@ -169,10 +168,33 @@ namespace Covenant.Climate
             var shader = Resources.Load<Shader>("CovenantRainDroplet");
             if (shader == null || !shader.isSupported)
             {
-                Debug.LogWarning("Covenant rain refraction shader is unavailable; using translucent particle fallback.", this);
-                return EnsureParticleMaterial();
+                Debug.LogWarning("Covenant rain refraction shader is unavailable; using visible droplet sprite.", this);
+                shader = Resources.Load<Shader>("CovenantDebris");
+                if (shader == null || !shader.isSupported) return false;
             }
-            rainMaterial = new Material(shader) { name = "Climate refractive rain (runtime)" };
+
+            // A real alpha sprite keeps droplets recognisable even if the screen grab has no contrast.
+            const int size = 64;
+            rainTexture = new Texture2D(size, size, TextureFormat.RGBA32, false, true)
+                { name = "Climate water droplet", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var pixels = new Color[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float u = (x + .5f) / size - .5f, v = (y + .5f) / size;
+                    float t = Mathf.Clamp01((v - .05f) / .90f);
+                    float width = .42f * Mathf.Pow(Mathf.Max(0, Mathf.Sin(Mathf.PI * t)), .65f) * (1 - .60f * t);
+                    float edge = Mathf.Abs(u) / Mathf.Max(.001f, width);
+                    float coverage = Mathf.Clamp01((width - Mathf.Abs(u)) * size);
+                    if (v <= .05f || v >= .95f) coverage = 0;
+                    float rim = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.58f, .94f, edge));
+                    float highlight = rim * Mathf.Clamp01(.55f - u * 2);
+                    float shade = Mathf.Lerp(.43f, 1f, highlight);
+                    pixels[y * size + x] = new Color(shade, shade, shade, coverage * Mathf.Lerp(.43f, .95f, rim));
+                }
+            rainTexture.SetPixels(pixels);
+            rainTexture.Apply(false, true);
+            rainMaterial = new Material(shader) { name = "Climate rain (runtime)", mainTexture = rainTexture };
             return true;
         }
 
