@@ -251,8 +251,11 @@ namespace Covenant.WorldBuilding
         }
 
         [MenuItem("Covenant/World/Rebuild Building Bevels")]
-        public static void Rebuild()
+        public static void Rebuild()=>RebuildSelected(null);
+
+        internal static void RebuildSelected(ISet<string> keys)
         {
+            if(keys!=null&&keys.Count==0)return;
             if(EditorApplication.isPlayingOrWillChangePlaymode)
                 throw new InvalidOperationException("Stop Play mode before rebuilding building bevels.");
             CovenantPrefabLibraryAudit.RequireIdle();
@@ -265,6 +268,7 @@ namespace Covenant.WorldBuilding
                 for(int i=0;i<paths.Length;i++)
                 {
                     string path=paths[i],key=Path.GetFileNameWithoutExtension(path);
+                    if(keys!=null&&!keys.Contains(key))continue;
                     EditorUtility.DisplayProgressBar("Building bevels",key,(float)i/Mathf.Max(1,paths.Length));
                     var prefab=PrefabUtility.LoadPrefabContents(path);
                     try
@@ -308,6 +312,7 @@ namespace Covenant.WorldBuilding
                     string next=AssetDatabase.GetAssetPath(original.sharedMesh),old=AssetDatabase.GetAssetPath(filter.sharedMesh);
                     if(!next.StartsWith(Output+"/",StringComparison.Ordinal))continue;
                     string key=Path.GetFileNameWithoutExtension(next).Replace("_Bevel","");
+                    if(keys!=null&&!keys.Contains(key))continue;
                     string oldName=Path.GetFileNameWithoutExtension(old);
                     if(oldName!=key&&oldName!=key+"_Rigid"&&oldName!=key+"_RigidV2"&&oldName!=key+"_Bevel")continue;
                     if(!old.StartsWith(Buildings+"/",StringComparison.Ordinal)&&!old.StartsWith(Cloth+"/",StringComparison.Ordinal)&&!old.StartsWith(Output+"/",StringComparison.Ordinal))continue;
