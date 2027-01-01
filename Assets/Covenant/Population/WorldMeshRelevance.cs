@@ -47,5 +47,7 @@ public static class WorldMeshRelevance
         terrain.treeBillboardDistance=tier==PerformanceTier.Low?35:tier==PerformanceTier.High?85:55;
         terrain.treeMaximumFullLODCount=tier==PerformanceTier.Low?28:tier==PerformanceTier.High?100:54;
         terrain.treeCrossFadeLength=8;
+        // Terrain detail rendering has its own distance culling; trees retain the existing budget.
+        terrain.detailObjectDistance=tier==PerformanceTier.Low?35:tier==PerformanceTier.High?90:60;
     }
 }
