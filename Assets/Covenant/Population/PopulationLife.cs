@@ -135,6 +135,21 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         InPlayerGroup=true;groupLeader=leader;GroupOrder=order;groupDestination=transform.position;groupAnchor=null;groupRetry=0;
         return true;
     }
+    Vector3 FormationPoint()
+    {
+        var companions=FindObjectsByType<PopulationLife>(FindObjectsSortMode.None)
+            .Where(x=>x.InPlayerGroup&&x.groupLeader==groupLeader&&x.GroupOrder==CivilianOrder.Follow&&x.member!=null)
+            .OrderBy(x=>x.member.StableId,StringComparer.Ordinal).ToArray();
+        int index=Array.IndexOf(companions,this);
+        if(index<0)index=0;
+        int row=index/2+1;
+        float side=index%2==0?-1f:1f;
+        Vector3 forward=groupLeader.forward;forward.y=0;
+        if(forward.sqrMagnitude<.01f)forward=Vector3.forward;
+        forward.Normalize();
+        Vector3 right=Vector3.Cross(Vector3.up,forward);
+        return groupLeader.position-forward*(row*2.4f)+right*(side*1.15f);
+    }
     RoutineSlot GroupDuty(RoutineSlot fallback)
     {
         if(!InPlayerGroup)return fallback;
@@ -153,13 +168,12 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         if(finished){RequestGroupOrder(groupLeader,CivilianOrder.None,true);return fallback;}
         if(GroupOrder==CivilianOrder.None)return fallback;
         // Companions retain their real work/travel itinerary; Iren accompanies them rather than diverting their task.
-        if(GroupOrder==CivilianOrder.Follow&&!groupRescue&&!string.IsNullOrEmpty(groupActivity))return fallback;
+        if(GroupOrder==CivilianOrder.Follow&&!groupRescue&&!string.IsNullOrEmpty(groupActivity)&&groupActivity!="travel")return fallback;
         if(GroupOrder==CivilianOrder.Wait)return new RoutineSlot{Activity=NpcActivity.Idle};
         Vector3 desired=groupDestination;
         if(GroupOrder==CivilianOrder.Follow)
         {
-            float angle=(seed & 255)*Mathf.PI*2/256f;
-            desired=groupLeader.position+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*2.5f;
+            desired=FormationPoint();
         }
         if(GroupOrder==CivilianOrder.Hide||GroupOrder==CivilianOrder.Flee)
         {
@@ -181,7 +195,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
             return new RoutineSlot{Activity=NpcActivity.Travel,Destination=groupAnchor};
         }
         if(Vector3.Distance(transform.position,desired)<1.5f)return new RoutineSlot{Activity=NpcActivity.Idle};
-        if(Time.time>=groupRetry){groupRetry=Time.time+.5f;if(navigation.TryReachable(transform.position,desired,out var reachable))groupAnchor=Anchor("CivilianGroup",reachable);else groupAnchor=null;}
+        if(Time.time>=groupRetry){groupRetry=Time.time+.5f;if(navigation.TryReachable(transform.position,desired,out var reachable)||navigation.TryReachable(transform.position,groupLeader.position-groupLeader.forward*2f,out reachable))groupAnchor=Anchor("CivilianGroup",reachable);else groupAnchor=null;}
         return new RoutineSlot{Activity=NpcActivity.Travel,Destination=groupAnchor};
     }
     Transform shelterAnchor;
