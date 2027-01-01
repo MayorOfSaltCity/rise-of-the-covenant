@@ -422,7 +422,7 @@ public static class CovenantSettlementDressing
             for (int i = 0; i < data.terrainLayers.Length; i++)
             {
                 var layer = data.terrainLayers[i]; if (layer == null) continue;
-                if (layer.name == "grass") grass += weights[0,0,i];
+                if (layer.name == "grass" || layer.name == "forest_grass") grass += weights[0,0,i];
                 if (layer.name == "paving" || layer.name == "dirt" || layer.name == "sand" || layer.name == "ash")
                     blocked += weights[0,0,i];
             }
