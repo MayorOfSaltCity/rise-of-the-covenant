@@ -114,18 +114,25 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
             if(industry.TrySurvivalTarget(member.StableId,out var desiredSurvival))
             {
                 var destination=points.Find("Survival");
-                if(destination==null||(survivalTarget-desiredSurvival).sqrMagnitude>1)
+                if(destination==null||!survivalRouteValid||survivalRouteRevision!=navigation.Revision||
+                    (survivalTarget-desiredSurvival).sqrMagnitude>1)
                 {
-                    if(Time.time>=nextSurvivalRoute){nextSurvivalRoute=Time.time+2;survivalTarget=desiredSurvival;
-                        if((industry.SurvivalUsesBuildingPoint(member.StableId)?
+                    destination=null;
+                    if(Time.time>=nextSurvivalRoute)
+                    {
+                        nextSurvivalRoute=Time.time+2;survivalTarget=desiredSurvival;
+                        survivalRouteRevision=navigation.Revision;
+                        survivalRouteValid=industry.SurvivalUsesBuildingPoint(member.StableId)?
                             navigation.TryReachableInterior(transform.position,desiredSurvival,out var reachable):
-                            navigation.TryReachable(transform.position,desiredSurvival,out reachable)))destination=Anchor("Survival",reachable);else destination=null;}
-                    else destination=null;
+                            navigation.TryReachable(transform.position,desiredSurvival,out reachable);
+                        if(survivalRouteValid)destination=Anchor("Survival",reachable);
+                    }
                 }
                 return new RoutineSlot{Activity=NpcActivity.Travel,Destination=destination};
             }
             return new RoutineSlot{Activity=NpcActivity.Idle};
         }
+        survivalRouteValid=false;
         switch(p.Action)
         {
             case FreeWillController.Intent.Break:return new RoutineSlot{Activity=NpcActivity.Rest,Destination=points.Find("Public")};
@@ -183,6 +190,8 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     string currentResidence;
     Vector3 survivalTarget;
     float nextSurvivalRoute;
+    bool survivalRouteValid;
+    int survivalRouteRevision=-1;
     PopulationOccupation role;
     string landmark;
     PopulationRoster roster;
@@ -225,7 +234,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         currentResidence=member.Sheet.Settlement;
         home=currentResidence==member.Sheet.AuthoredSettlement?authoredHome:industry?.ResidencePoint(currentResidence)??transform.position;
         landmark=currentResidence==member.Sheet.AuthoredSettlement?member.Sheet.HomeLandmark:null;orderRevision=-1;
-        if(motion!=null)motion.enabled=false;animation.Dispose();configured=false;retry=0;nextSurvivalRoute=0;
+        if(motion!=null)motion.enabled=false;animation.Dispose();configured=false;retry=0;nextSurvivalRoute=0;survivalRouteValid=false;
     }
     public void RefreshDuty()
     {
