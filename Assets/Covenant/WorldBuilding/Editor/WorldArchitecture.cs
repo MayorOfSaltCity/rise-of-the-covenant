@@ -11,7 +11,13 @@ namespace Covenant.WorldBuilding
     public static class WorldArchitecture
     {
         static readonly Dictionary<string, GameObject> prefabs = new Dictionary<string, GameObject>();
-        public static GameObject Prefab(string key) => prefabs[key];
+        public static GameObject Prefab(string key)
+        {
+            if(prefabs.TryGetValue(key,out var prefab)&&prefab!=null)return prefab;
+            prefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/World/Generated/Buildings/"+key+".prefab");
+            if(prefab!=null)prefabs[key]=prefab;
+            return prefab;
+        }
 
         static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
 
