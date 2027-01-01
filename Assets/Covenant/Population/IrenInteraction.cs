@@ -253,6 +253,22 @@ public sealed class IrenInteraction : MonoBehaviour
         }
         pending?.Cancel();pending=null;panel="";partner=null;hasRetry=false;playerChoices=Array.Empty<string>();PlayerInteractionState.PanelOpen=false;
     }
+    void CivilianCommands()
+    {
+        var life=partner!=null?partner.GetComponent<PopulationLife>():null;
+        if(life==null||!Reach(partner))return;
+        GUILayout.BeginHorizontal();
+        if(!life.InPlayerGroup&&GUILayout.Button("Add to group"))
+            status=life.RequestGroupOrder(transform,PopulationLife.CivilianOrder.None)?"Joined group":"Resident declines";
+        if(life.InPlayerGroup)
+        {
+            foreach(var order in new[]{PopulationLife.CivilianOrder.Follow,PopulationLife.CivilianOrder.Wait,PopulationLife.CivilianOrder.Hide,PopulationLife.CivilianOrder.Flee})
+                if(GUILayout.Button(order==PopulationLife.CivilianOrder.Wait?"Wait here":order==PopulationLife.CivilianOrder.Hide?"Hide here":order==PopulationLife.CivilianOrder.Follow?"Follow me":"Flee"))
+                {if(life.RequestGroupOrder(transform,order)){Close();status="Instruction accepted";}else status="Resident declines";break;}
+            if(PanelOpen&&GUILayout.Button("Release from group")){life.RequestGroupOrder(transform,PopulationLife.CivilianOrder.None,true);status="Released";}
+        }
+        GUILayout.EndHorizontal();
+    }
     void OnGUI()
     {
         if(actions==null||GameLifecycle.Instance==null||!GameLifecycle.Instance.Modes.AcceptsMovement)return;
@@ -273,6 +289,7 @@ public sealed class IrenInteraction : MonoBehaviour
         if(panel=="Talk")
         {
             GUILayout.Label(reply);
+            CivilianCommands();
             // The four options are actual model-produced lines, ordered by tone.
             if(pending==null&&playerChoices.Length==4)
             {
