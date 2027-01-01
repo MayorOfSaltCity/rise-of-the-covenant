@@ -12,3 +12,8 @@
 - Never use an executing environment for this repository. Do not execute code, shell commands, scripts, builds, or tests.
 - Perform repository operations through GitHub directly, including branch comparisons, file edits, pull requests and merges.
 - Report merge conflicts and unverified build or test status; do not claim execution or validation occurred.
+
+## Local asset library
+
+- Read `docs/asset-index.md` before making asset-dependent changes. The Markdown inventories record local asset paths, sizes and original blob IDs; they do not supply Unity GUIDs or serialized contents.
+- Keep asset payloads local and preserve original `.meta` files. Do not reintroduce indexed assets into GitHub or generate replacement worlds to fill their absence.

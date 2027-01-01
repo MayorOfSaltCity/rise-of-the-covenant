@@ -62,5 +62,51 @@ sysinfo.txt
 Thumbs.db
 Desktop.ini
 
-# Preserve authored Unity assets, .meta files, scenes,
-# ProjectSettings, Packages/manifest.json and packages-lock.json.
+
+# Local asset library; online inventory: docs/asset-index.md
+/Assets/**
+!/Assets/**/
+!/Assets/**/*.cs
+!/Assets/**/*.cs.meta
+!/Assets/**/*.asmdef
+!/Assets/**/*.asmdef.meta
+!/Assets/**/*.asmref
+!/Assets/**/*.asmref.meta
+!/Assets/**/*.shader
+!/Assets/**/*.shader.meta
+!/Assets/**/*.cginc
+!/Assets/**/*.cginc.meta
+!/Assets/**/*.hlsl
+!/Assets/**/*.hlsl.meta
+!/Assets/**/*.compute
+!/Assets/**/*.compute.meta
+!/Assets/**/*.shadergraph
+!/Assets/**/*.shadergraph.meta
+!/Assets/**/*.shadersubgraph
+!/Assets/**/*.shadersubgraph.meta
+!/Assets/**/*.json
+!/Assets/**/*.json.meta
+!/Assets/**/*.uss
+!/Assets/**/*.uss.meta
+!/Assets/**/*.uxml
+!/Assets/**/*.uxml.meta
+!/Assets/**/*.tss
+!/Assets/**/*.tss.meta
+!/Assets/**/*.mm
+!/Assets/**/*.mm.meta
+!/Assets/**/*.m
+!/Assets/**/*.m.meta
+!/Assets/**/*.h
+!/Assets/**/*.h.meta
+!/Assets/**/*.cpp
+!/Assets/**/*.cpp.meta
+!/Assets/**/*.c
+!/Assets/**/*.c.meta
+!/Assets/**/*.md
+!/Assets/**/*.md.meta
+!/Assets/**/*.txt
+!/Assets/**/*.txt.meta
+
+# Local design images
+/Design/**/*.png
+/Design/**/*.jpg

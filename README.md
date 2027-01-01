@@ -3,8 +3,11 @@
 ## World and population
 
 Open the project with Unity 6000.0.85f2. The world scene is
-`Assets/Scenes/GameWorld.unity`. The project-owned assets and their Unity
-`.meta` files are versioned; locally imported third-party assets are not.
+`Assets/Scenes/GameWorld.unity`. Game source remains versioned; asset payloads are kept locally.
+Read [the asset index](docs/asset-index.md) before syncing or restoring assets.
+Preserve a separate copy of local assets before pulling the removal commit, because
+Git can delete previously tracked files. Restore the original assets and `.meta`
+files afterward. A fresh clone needs the local asset library as well as third-party imports.
 
 For a fresh checkout, import UMA 2.14f6 and the licensed Fantasy Garment for
 UMA package into `Assets/UMA` and `Assets/FantasyGarment` respectively before

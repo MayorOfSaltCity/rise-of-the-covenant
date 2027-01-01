@@ -1,0 +1,90 @@
+# Assets/Medieval Props Pack 01
+
+[Asset index](../asset-index.md) · Snapshot `d6135f210469a650be5cfbec7d1f78326b04fa13`
+
+Paths are original project paths. Sizes are Git blob bytes, not Unity runtime memory. Metadata is listed separately; blob SHA is not a Unity GUID.
+
+| Original path | Bytes | Blob SHA |
+| --- | ---: | --- |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Old_Table_MetallicSmoothness.png | 1542237 | `da970f80c8b8807079f28f0d4ec0cb7b72b194fd` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Old_Table_MetallicSmoothness.png.meta | 2846 | `ca7a1e5d7f567d7f34393b03d88b99beae589239` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Old_Table_Normal.png | 7211725 | `2581babc3206ed53b956b47310fc5cfd2060b7f6` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Old_Table_Normal.png.meta | 2834 | `c3553bde130dfc64870d56519a0a4b158c4d86fe` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Rope_AlbedoTransparency.png | 1701134 | `c0ab6c25fcc3ea0863da85a3454e6e9e4be7547c` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Rope_AlbedoTransparency.png.meta | 2841 | `b0e575583f53db68931c2ef8d2d40cd7c64ce139` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Rope_MetallicSmoothness.png | 802144 | `bfc07a4ffa866fd28c37f6985ea6c4623392ebb0` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Rope_MetallicSmoothness.png.meta | 2841 | `912d8e6f591f04f5240870b099bdb56775bad8d4` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Rope_Normal.png | 2056908 | `ac35f1018c6af0f5c3e798a01e382f622504f033` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Rope_Normal.png.meta | 2829 | `9162f3eebf15d492eb43faa7598889809b50433d` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Tent_Cloth_AlbedoTransparency.png | 4473609 | `31288e2cd6553acfefbb9f9248efb5a1a43d2a75` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Tent_Cloth_AlbedoTransparency.png.meta | 2847 | `703a3c3fc9bce8c3852e0c887d13e4e473d131a1` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Tent_Cloth_MetallicSmoothness.png | 1993598 | `b15e9ad73f5b60cc3f8d08e28c7e271663ba0789` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Tent_Cloth_MetallicSmoothness.png.meta | 2847 | `9edc98ad3fbd41195eb00c1d355f3bfa37f94624` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Tent_Cloth_Normal.png | 9895028 | `37e57768fa1af01f10c83fa1e8e2f30064c4f92b` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Tent_Cloth_Normal.png.meta | 2835 | `deff3a71f5ee2fdb2862b31a7ad68ed33de64165` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Tent_Rope_AlbedoTransparency.png | 6893931 | `09c4f98d5bbf3d6a9aa84c383e7d6ab02a664959` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Tent_Rope_AlbedoTransparency.png.meta | 2846 | `e4d2d94e9e34e151c07b2f4a8017ca3261baee39` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Tent_Rope_MetallicSmoothness.png | 3786003 | `94cb56761a00946f346f3d19daf663cabebafff5` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Tent_Rope_MetallicSmoothness.png.meta | 2846 | `1642b6d5d395ed13e62d5945e582ee0b6141937a` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Tent_Rope_Normal.png | 10852179 | `ea490dd4e414851499ea6659f8b0bddedadb8b0e` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Tent_Rope_Normal.png.meta | 2834 | `146ea9a94af5cead503d813799e6a0973d59702a` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Tent_Wood_AlbedoTransparency.png | 6175145 | `ccd9d8223b7c73ab3c1a15226bbda276d6e8e779` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Tent_Wood_AlbedoTransparency.png.meta | 2846 | `e0488f84964fd7eb8cdc738d2680595b4ce50a26` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Tent_Wood_MetallicSmoothness.png | 95650 | `366c22dac93fbc596b1f5324914d68ff23cde333` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Tent_Wood_MetallicSmoothness.png.meta | 2846 | `b401f15356b9aa4ebd630510d0ccf62a18f80b78` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Tent_Wood_Normal.png | 6816469 | `82571557bf6202273218b3030ab145d875377db7` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Tent_Wood_Normal.png.meta | 2834 | `d57b56beb12072753245a4132f06121886c77b46` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Vase_1_AlbedoTransparency.png | 4706568 | `2d7ac04ac683a83f8504917e7b346f4e761c0a2e` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Vase_1_AlbedoTransparency.png.meta | 2843 | `c512c27f6ed94b39117e1d149d6e6563b3bd4a47` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Vase_1_MetallicSmoothness.png | 1700011 | `77a928e79c7a7141db64ef32a5954e2b58cf69d4` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Vase_1_MetallicSmoothness.png.meta | 2843 | `f667fca9bde3b54e484241683906fe98465321ee` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Vase_1_Normal.png | 7421535 | `44da0e17f7015b1b1468e7250df90650370dcddb` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Vase_1_Normal.png.meta | 2831 | `5257fb092d54ddcad7b524ede77d069fa5621104` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Vase_2_AlbedoTransparency.png | 4844561 | `a82a19de39d58eb0939c343b7d5c0f3a30bb3de3` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Vase_2_AlbedoTransparency.png.meta | 2843 | `05b6ae0b89efec2b31e966298041d76245eb7c17` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Vase_2_MetallicSmoothness.png | 2353496 | `a07b1ff3fac289a656d419f4d62676eefe697b10` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Vase_2_MetallicSmoothness.png.meta | 2843 | `a42dec06711896a29e05c1f1b819091dbf6e810b` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Vase_2_Normal.png | 7548647 | `ad056898b0db18f2c911fef3d0578a3aabfcfb46` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Vase_2_Normal.png.meta | 2831 | `25478f2d499a1b265d188e79e6e2c511e9c37f93` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Vase_3_AlbedoTransparency.png | 4841012 | `e01a867c7f4fa652de6c2dcde1e396ac7e29c846` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Vase_3_AlbedoTransparency.png.meta | 2843 | `d024b33dd45bbb3f85b4c35741a03d491a096229` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Vase_3_MetallicSmoothness.png | 2404581 | `3df0a23d5b97df92427887b0e9f0e8b3bd114d77` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Vase_3_MetallicSmoothness.png.meta | 2843 | `59be8b514494916f9f8fb2f026246d826a85c899` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Vase_3_Normal.png | 7813806 | `7271b6a6e195855b98c36c43342b4409d3621b82` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Vase_3_Normal.png.meta | 2831 | `54a2bc3b27916b3369db3d32101fd255b5dc27e3` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Vase_4_AlbedoTransparency.png | 4703270 | `3879e752199c1fb1c8ee1fa20ebcf9c838a68cad` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Vase_4_AlbedoTransparency.png.meta | 2843 | `4534442923e670837c2872b49616c5df29691a02` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Vase_4_MetallicSmoothness.png | 2573354 | `d84b568fc33d485dcc0abc4059b03fd527a3c6cd` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Vase_4_MetallicSmoothness.png.meta | 2843 | `ab69799d2f62c3b77f4a6c9a436d861cd0ce0310` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Vase_4_Normal.png | 7891375 | `b5cdae14f3f909b52c1e973535d9b07942d75244` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Vase_4_Normal.png.meta | 2831 | `745de53b9aa99bae727fb8a71de392085b3ca692` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Vase_5_AlbedoTransparency.png | 5016162 | `2d27b63e635183f2b4fc372b26bdc8e3062ef902` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Vase_5_AlbedoTransparency.png.meta | 2843 | `40fef80e30cf742eb4c945de21c49051fa1cb3cf` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Vase_5_MetallicSmoothness.png | 2767667 | `eb21d802de221038150de3aa403c5f340f95a594` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Vase_5_MetallicSmoothness.png.meta | 2843 | `a14ea1ba8722cf6d90f86f5f156e766ce0f2ce0a` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Vase_5_Normal.png | 7592836 | `f2211667920c329a019f73148096507a0650824a` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Vase_5_Normal.png.meta | 2831 | `52ca3d9c3a48ae29be73ce88f6a64fc965d092e6` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Wheel_Shaft_AlbedoTransparency.png | 5470548 | `53df1eff4612a0b9c7d8356a4c22d0dcb12a1880` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Wheel_Shaft_AlbedoTransparency.png.meta | 2848 | `591a86c574f8ac3961ce22b40e465a6dfdb57f3a` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Wheel_Shaft_MetallicSmoothness.png | 1644292 | `38b063c1ec3e3bd428837b6efca52e02338e9c93` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Wheel_Shaft_MetallicSmoothness.png.meta | 2848 | `7fb3923afe4291ba92133d5bcd432ff77354ec3f` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Wheel_Shaft_Normal.png | 5835968 | `f2e24badb32cfa37be052f7d7497dca2a8ea3be9` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Wheel_Shaft_Normal.png.meta | 2836 | `ca91e3c25fc4cec1b1c01b219862ca39dd07957c` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Wooden_Box_AlbedoTransparency.png | 5392424 | `b03c263aef8632f24c01f61881e911ba1300de39` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Wooden_Box_AlbedoTransparency.png.meta | 2847 | `1955459bcddb052b52236aac80f87d37b52f5840` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Wooden_Box_MetallicSmoothness.png | 1676290 | `f6d54de438b9bbab6b91155305ef0bab6c9c6930` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Wooden_Box_MetallicSmoothness.png.meta | 2847 | `e7b7bde5323be4f8e726f57e8566adea4f9da5a5` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Wooden_Box_Normal.png | 5994888 | `dabd68b8819a980343a40f34a723025dae84e44f` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Wooden_Box_Normal.png.meta | 2835 | `eb3b9dd0e5e3ff013e0c179675b6b78dbd734148` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Wooden_Bucket_AlbedoTransparency.png | 5778733 | `1a06c7bf30019723e1e5823508c6fbac29216e79` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Wooden_Bucket_AlbedoTransparency.png.meta | 2850 | `07b766a0495b859b563e20ba8c9522cde2c37d36` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Wooden_Bucket_MetallicSmoothness.png | 3021611 | `b8df13a0c73df8902d09bac7644a89cfdd2b42ad` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Wooden_Bucket_MetallicSmoothness.png.meta | 2850 | `a8e1f7d4602032c6324d0d64e00e3c96cb222cc1` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Wooden_Bucket_Normal.png | 6225112 | `053c131cf5cbc7baf26efde7fafe6e72eaf61021` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Wooden_Bucket_Normal.png.meta | 2838 | `4d0f782a33d9dd3d63a7bd204302e4cb3679f94c` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Wooden_Pallette_AlbedoTransparency.png | 5700606 | `8ad907b2420bcee6ce63d198bfe5557dbe1b2949` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Wooden_Pallette_AlbedoTransparency.png.meta | 2852 | `6bd5bbbe316638a0633c5390126cd7e1e0d3ba78` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Wooden_Pallette_MetallicSmoothness.png | 1468191 | `72926c9ab3785f1eae8abe73a10b3c8edece9ebe` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Wooden_Pallette_MetallicSmoothness.png.meta | 2852 | `84a19ab9e61458adf0c52e38dea2fe64f8719d0a` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Wooden_Pallette_Normal.png | 6164519 | `c5110aceac8dedf5703078e904b0b19f74303793` |
+| Assets/Medieval Props Pack 01/Universal Render Pipeline(URP)/Textures/Wooden_Pallette_Normal.png.meta | 2840 | `8300298fc26dd617ca08501812dae19ed8ff0926` |
