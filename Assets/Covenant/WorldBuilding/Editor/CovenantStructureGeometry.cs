@@ -7,6 +7,65 @@ using UnityEngine;
 /// <summary>Reads the authored doorstep quads instead of treating a prefab pivot as an entrance.</summary>
 internal static class CovenantStructureGeometry
 {
+    const string Generated="Assets/World/Generated/";
+    const string Buildings=Generated+"Buildings/";
+
+    static bool TryMeshKey(Mesh mesh,out string key)
+    {
+        key=null;if(mesh==null)return false;
+        string path=AssetDatabase.GetAssetPath(mesh);
+        string name=System.IO.Path.GetFileNameWithoutExtension(path);
+        if(path.StartsWith(Buildings,StringComparison.Ordinal))
+        {key=name;return !string.IsNullOrEmpty(key);}
+        // Cloth and bevel are derived presentation meshes. Their topology is not
+        // the authored box/quad topology used by doorway and foundation extraction.
+        if(path.StartsWith(Generated+"CityCloth/",StringComparison.Ordinal))
+        {
+            foreach(string suffix in new[]{"_RigidV2","_Rigid"})
+                if(name.EndsWith(suffix,StringComparison.Ordinal))
+                {key=name.Substring(0,name.Length-suffix.Length);return true;}
+        }
+        if(path.StartsWith(Generated+"ArchitectureBevel/",StringComparison.Ordinal)&&name.EndsWith("_Bevel",StringComparison.Ordinal))
+        {key=name.Substring(0,name.Length-"_Bevel".Length);return true;}
+        return false;
+    }
+
+    static bool TryPrefabKey(GameObject instance,out string key)
+    {
+        key=null;
+        if(!PrefabUtility.IsAnyPrefabInstanceRoot(instance))return false;
+        string path=PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(instance);
+        if(string.IsNullOrEmpty(path)||!path.StartsWith(Buildings,StringComparison.Ordinal))return false;
+        key=System.IO.Path.GetFileNameWithoutExtension(path);return !string.IsNullOrEmpty(key);
+    }
+
+    internal static bool TryGetBuildingKey(Transform root,out string key)
+    {
+        if(TryPrefabKey(root.gameObject,out key))return true;
+        var filter=root.GetComponent<MeshFilter>();
+        if(filter==null){key=null;return false;}
+        if(TryMeshKey(filter.sharedMesh,out key))return true;
+        var source=PrefabUtility.GetCorrespondingObjectFromSource(filter);
+        return source!=null&&TryMeshKey(source.sharedMesh,out key);
+    }
+
+    // Resolve the original structural asset without changing the scene instance's
+    // mesh, collider, cloth or bevel. Furniture and decorative children are excluded.
+    internal static bool TryGetAuthoredMesh(MeshFilter filter,out Mesh mesh)
+    {
+        mesh=null;if(filter==null)return false;
+        string key;
+        if(!TryPrefabKey(filter.gameObject,out key)&&!TryMeshKey(filter.sharedMesh,out key))
+        {
+            var source=PrefabUtility.GetCorrespondingObjectFromSource(filter);
+            if(source==null||!TryMeshKey(source.sharedMesh,out key))return false;
+        }
+        mesh=AssetDatabase.LoadAssetAtPath<Mesh>(Buildings+key+".asset");
+        if(mesh==null||mesh.vertexCount==0||!mesh.isReadable)
+            throw new InvalidOperationException("Missing or unreadable authored structural mesh "+Buildings+key+".asset for "+filter.name);
+        return true;
+    }
+
     internal struct Entrance
     {
         internal Vector3 threshold, forward;
@@ -17,8 +76,8 @@ internal static class CovenantStructureGeometry
         bool found=false; Bounds bounds=default;
         foreach(var filter in root.GetComponentsInChildren<MeshFilter>(true))
         {
-            if(filter.sharedMesh==null||!AssetDatabase.GetAssetPath(filter.sharedMesh).StartsWith("Assets/World/Generated/Buildings/",StringComparison.Ordinal))continue;
-            foreach(var v in filter.sharedMesh.vertices)
+            if(!TryGetAuthoredMesh(filter,out var authored))continue;
+            foreach(var v in authored.vertices)
             {
                 var p=root.InverseTransformPoint(filter.transform.TransformPoint(v));
                 p=Vector3.Scale(p,root.lossyScale);
@@ -33,8 +92,11 @@ internal static class CovenantStructureGeometry
         var result=new List<Entrance>();
         foreach(var filter in root.GetComponentsInChildren<MeshFilter>(true))
         {
-            var mesh=filter.sharedMesh;var renderer=filter.GetComponent<MeshRenderer>();
-            if(mesh==null||renderer==null||!AssetDatabase.GetAssetPath(mesh).StartsWith("Assets/World/Generated/Buildings/",StringComparison.Ordinal))continue;
+            if(!TryGetAuthoredMesh(filter,out var mesh))continue;
+            var key=System.IO.Path.GetFileNameWithoutExtension(AssetDatabase.GetAssetPath(mesh));
+            var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(Buildings+key+".prefab");
+            var renderer=prefab!=null?prefab.GetComponent<MeshRenderer>():filter.GetComponent<MeshRenderer>();
+            if(renderer==null)continue;
             var vertices=mesh.vertices;var materials=renderer.sharedMaterials;
             for(int sub=0;sub<mesh.subMeshCount&&sub<materials.Length;sub++)
             {
@@ -63,8 +125,7 @@ internal static class CovenantStructureGeometry
     {
         foreach(var filter in root.GetComponentsInChildren<MeshFilter>(true))
         {
-            var mesh=filter.sharedMesh;
-            if(mesh==null||!AssetDatabase.GetAssetPath(mesh).StartsWith("Assets/World/Generated/Buildings/",StringComparison.Ordinal))continue;
+            if(!TryGetAuthoredMesh(filter,out var mesh))continue;
             var vertices=mesh.vertices;
             for(int sub=0;sub<mesh.subMeshCount;sub++)
             {
