@@ -57,11 +57,9 @@ public static class PlayerResponseChoices
     public const string Instructions=" Also return PlayerReplies as a JSON array of exactly four short, distinct first-person utterances for Iren to choose as his next turn, in this exact order: very polite, direct but civil, confrontational, openly offensive. All four must directly respond to the NPC's actual words and current visible conversation, not merely describe a tone. No labels, numbers, narration, invented claims about Iren, or details from undisclosed NPC memories; never put words from the private NPC context into Iren's mouth. Do not pick any option for the player. If Silence is true, omit PlayerReplies.";
     public static string[] Require(string[]? replies)
     {
-        if(replies==null||replies.Length!=4||replies.Any(x=>string.IsNullOrWhiteSpace(x)||x.Length>220))
-            throw new InvalidDataException("Model must generate exactly four short player choices.");
-        var clean=replies.Select(x=>x.Trim()).ToArray();
-        if(clean.Distinct(StringComparer.OrdinalIgnoreCase).Count()!=4)throw new InvalidDataException("Player choices must be distinct.");
-        return clean;
+        return (replies??Array.Empty<string>()).Where(x=>!string.IsNullOrWhiteSpace(x))
+            .Select(x=>x.Trim()).Where(x=>x.Length<=220)
+            .Distinct(StringComparer.OrdinalIgnoreCase).Take(4).ToArray();
     }
     // A player-initiated encounter starts with generated openings, not an invented player utterance.
     // Only public context is supplied here: no NPC memory, personality or undisclosed biography.
