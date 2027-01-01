@@ -473,7 +473,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         // between public and work areas, and relief/stand-down restores rest and social duties.
         if(guard&&role!=PopulationOccupation.Bandit)
         {
-            if(order==MilitaryStandingOrder.HoldCheckpoints||order==MilitaryStandingOrder.ProtectAssembly)
+            if(HoldsPost)
                 slots=new[]{Slot(0,NpcActivity.Guard,workPoint)};
             else if(order==MilitaryStandingOrder.InvestigateReports)
                 slots=new[]{Slot(0,NpcActivity.Guard,workPoint),Slot(6,NpcActivity.Guard,socialPoint),Slot(12,NpcActivity.Guard,workPoint),Slot(18,NpcActivity.Guard,socialPoint)};
@@ -513,10 +513,11 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         nextActivityMove=Time.time+(order==MilitaryStandingOrder.ReinforcedPatrol?3:8)+Mathf.Abs(seed%9);
         if(value==NpcActivity.Rest || value==NpcActivity.Sleep)actions.Rest(value==NpcActivity.Sleep);
     }
+    bool HoldsPost => (order==MilitaryStandingOrder.HoldCheckpoints||order==MilitaryStandingOrder.ProtectAssembly)&&Mathf.Abs(seed%4)==0;
     bool ObservePersonOfInterest()
     {
         if(government==null||(role!=PopulationOccupation.Guard&&!PopulationMilitaryPolicy.IsService(role))||
-            order==MilitaryStandingOrder.StandDown||order==MilitaryStandingOrder.RoutinePatrol)return false;
+            order==MilitaryStandingOrder.StandDown)return false;
         int count=Physics.OverlapSphereNonAlloc(transform.position,12,watchBuffer,~0,QueryTriggerInteraction.Ignore);
         for(int i=0;i<count;i++)
         {
@@ -537,7 +538,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
             transform.rotation=Quaternion.RotateTowards(transform.rotation,Quaternion.LookRotation(delta),90);
             // Checkpoint personnel remain at their post. Investigators may approach, never
             // execute a conviction, attack or arrest from an allegation alone.
-            if((order==MilitaryStandingOrder.InvestigateReports||order==MilitaryStandingOrder.ReinforcedPatrol)&&delta.magnitude>3&&Time.time>=nextActivityMove)
+            if(!HoldsPost&&delta.magnitude>3&&Time.time>=nextActivityMove)
             {
                 nextActivityMove=Time.time+2;
                 var slot=routine.Current();
@@ -573,7 +574,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         if(value==NpcActivity.Socialise&&Evening&&industry!=null&&industry.TryTaproomPoint(member.StableId,out var taproom)&&
             Vector3.Distance(transform.position,taproom)<2)return;
         if(value==NpcActivity.Guard&&ObservePersonOfInterest())return;
-        if(value==NpcActivity.Guard&&(order==MilitaryStandingOrder.HoldCheckpoints||order==MilitaryStandingOrder.ProtectAssembly))
+        if(value==NpcActivity.Guard&&HoldsPost)
         {
             // Hold the designated post, scan rather than inadvertently wandering away from it.
             if(Time.time>=nextActivityMove)
@@ -588,7 +589,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
             return;
         }
         if(Time.time<nextActivityMove)return;
-        nextActivityMove=Time.time+(order==MilitaryStandingOrder.ReinforcedPatrol?5:12)+Mathf.Abs(seed%13);
+        nextActivityMove=Time.time+(value==NpcActivity.Guard?2:12)+Mathf.Abs(seed%4);
         var slot=routine.Current();if(slot==null||slot.Activity!=value||slot.Destination==null)return;
         var centre=value==NpcActivity.Guard?
             ((transform.position-workBase).sqrMagnitude<(transform.position-socialBase).sqrMagnitude?socialBase:workBase):
@@ -596,7 +597,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         for(int i=0;i<8;i++)
         {
             float a=(seed%360+i*137.5f+Mathf.Floor(Time.time)*37)*Mathf.Deg2Rad;
-            var candidate=centre+new Vector3(Mathf.Cos(a),0,Mathf.Sin(a))*(value==NpcActivity.Guard?2:3+i*.35f);
+            var candidate=centre+new Vector3(Mathf.Cos(a),0,Mathf.Sin(a))*(value==NpcActivity.Guard?5+i*1.5f:3+i*.35f);
             if((candidate-transform.position).sqrMagnitude<4)continue;
             if(navigation.TryReachable(transform.position,candidate,out var next))
             {slot.Destination.position=next;break;}
