@@ -29,15 +29,33 @@ namespace Covenant.WorldBuilding
                 s.Box("darktimber", 0, h * .55f, .08f, w, .08f, .08f);
             });
 
-        static void Door(WorldShape s, float x, float y, float z, float yaw, float w = 1.3f, float h = 2.3f) =>
+        static void Door(WorldShape s, float x, float y, float z, float yaw, float w = 1.3f, float h = 2.3f, bool open = false) =>
             s.At(V(x, y, z), yaw, () =>
             {
-                s.Box("timber", 0, 0, .05f, w, h, .1f);
+                if(!open)s.Box("timber", 0, 0, .05f, w, h, .1f);
                 s.Box("darktimber", 0, h, .1f, w + .5f, .25f, .3f);
                 foreach (var side in new[] { -w / 2 - .1f, w / 2 + .1f }) s.Box("darktimber", side, 0, .1f, .2f, h, .25f);
-                s.Box("iron", w * .3f, h * .45f, .14f, .12f, .12f, .06f);
+                if(!open)s.Box("iron", w * .3f, h * .45f, .14f, .12f, .12f, .06f);
                 s.Box("ashlar", 0, -.25f, .5f, w + .6f, .25f, 1f);
             });
+
+        // Hollow wall shell with a continuous opening through every material band.
+        // The plinth/floor already supplies the walkable surface.
+        static void RoomWalls(WorldShape s,string material,float w,float d,float y,float h,float doorX,float doorY,float doorW,float doorH)
+        {
+            const float t=.25f;
+            s.Box(material,0,y,-d/2+t/2,w,h,t);
+            foreach(int sign in new[]{-1,1})s.Box(material,sign*(w/2-t/2),y,0,t,h,d-2*t);
+            float left=doorX-doorW/2,right=doorX+doorW/2;
+            void Front(float a,float b,float bottom,float height)
+            {
+                if(b-a>.001f&&height>.001f)s.Box(material,(a+b)/2,bottom,d/2-t/2,b-a,height,t);
+            }
+            Front(-w/2,left,y,h);Front(right,w/2,y,h);
+            Front(left,right,y,Mathf.Clamp(doorY-y,0,h));
+            float top=Mathf.Max(y,doorY+doorH);
+            Front(left,right,top,y+h-top);
+        }
 
         static void Windows(WorldShape s, float w, float d, float y, bool front = true)
         {
@@ -89,8 +107,10 @@ namespace Covenant.WorldBuilding
         {
             float w = 7 + r.Next(3), d = 8 + r.Next(2), ground = 3.2f, upper = r.Next(3) == 0 ? 0 : 2.9f;
             Plinth(s, "basalt", w, d);
-            s.Box("ashlar", 0, .3f, 0, w, ground, d);
-            Door(s, r.Next(2) == 0 ? -1.6f : 1.6f, .3f, d / 2, 0);
+            float doorX=r.Next(2)==0?-1.6f:1.6f;
+            RoomWalls(s,"ashlar",w,d,.3f,ground,doorX,.3f,1.8f,2.3f);
+            Door(s,doorX,.3f,d/2,0,1.8f,2.3f,true);
+            s.Interior=WorldInteriorDesign.Residence(w,d,.35f,doorX);
             Window(s, 0, 1.3f, d / 2, 0, 1.2f, 1.1f, "lamp");
             Windows(s, w, d, 1.3f, false);
             float top = .3f + ground;
@@ -124,6 +144,7 @@ namespace Covenant.WorldBuilding
 
         static void ForgeStall(WorldShape s, Random r)
         {
+            s.Interior=WorldInteriorDesign.Stall(true);
             foreach (var x in new[] { -3f, 3f }) { Post(s, x, -2.5f, 3.6f); Post(s, x, 2.5f, 3f); }
             s.Hexa("cloth_red", V(-3.4f, 2.95f, 3f), V(3.4f, 2.95f, 3f), V(3.4f, 3.6f, -2.9f), V(-3.4f, 3.6f, -2.9f),
                 V(-3.4f, 3.05f, 3f), V(3.4f, 3.05f, 3f), V(3.4f, 3.7f, -2.9f), V(-3.4f, 3.7f, -2.9f));
@@ -290,6 +311,7 @@ namespace Covenant.WorldBuilding
 
         static void MarketStall(WorldShape s, Random r)
         {
+            s.Interior=WorldInteriorDesign.Stall(false);
             string cloth = new[] { "cloth_red", "cloth_blue", "cloth_ochre" }[r.Next(3)];
             foreach (var x in new[] { -1.8f, 1.8f }) { Post(s, x, -1.2f, 3f, .15f, "timber"); Post(s, x, 1.2f, 2.5f, .15f, "timber"); }
             s.Hexa(cloth, V(-2.1f, 2.4f, 1.7f), V(2.1f, 2.4f, 1.7f), V(2.1f, 3f, -1.4f), V(-2.1f, 3f, -1.4f),
@@ -330,15 +352,30 @@ namespace Covenant.WorldBuilding
             foreach (var x in new[] { -w / 2 + .3f, 0, w / 2 - .3f })
                 foreach (var z in new[] { -d / 2 + .3f, 0, d / 2 - .3f }) s.Box("darktimber", x, -3, z, .35f, floor + 3, .35f);
             s.Box("timber", 0, floor, .8f, w + 1, .3f, d + 2.4f);
-            s.Box("whitewash", 0, floor + .3f, 0, w, 3, d);
+            RoomWalls(s,"whitewash",w,d,floor+.3f,3,0,floor+.3f,1.8f,2.3f);
+            s.Interior=WorldInteriorDesign.Residence(w,d,floor+.3f,0);
             foreach (var x in new[] { -w / 2, w / 2 }) foreach (var z in new[] { -d / 2, d / 2 }) s.Box("timber", x, floor + .3f, z, .25f, 3, .25f);
-            Door(s, 0, floor + .3f, d / 2, 0);
+            Door(s,0,floor+.3f,d/2,0,1.8f,2.3f,true);
             Windows(s, w, d, floor + 1.4f, false);
             foreach (var x in new[] { -w / 2 + 1.1f, w / 2 - 1.1f }) Window(s, x, floor + 1.4f, d / 2, 0);
             s.Gable(r.Next(3) == 0 ? "greentile" : "thatch", "whitewash", 0, floor + 3.3f, 0, w, d, w * .5f, 1.1f);
             for (int i = 0; i < 6; i++) s.Box("timber", 0, -.3f, d / 2 + 4.2f - i * .4f, 1.6f, .3f + (i + 1) * .24f, .4f);
             foreach (var x in new[] { -w / 2 - .4f, -1.4f, 1.4f, w / 2 + .4f }) s.Box("timber", x, floor + .3f, d / 2 + 1.9f, .12f, 1, .12f);
             foreach (var x in new[] { -(w / 2 + 1.8f) / 2, (w / 2 + 1.8f) / 2 }) s.Box("timber", x, floor + 1.2f, d / 2 + 1.9f, w / 2 - 1f, .1f, .1f);
+        }
+
+        static void Inn(WorldShape s, Random r)
+        {
+            const float w=12,d=11,h=3.6f;
+            Plinth(s,"ashlar",w,d);
+            RoomWalls(s,"plaster",w,d,.3f,h,0,.3f,2.4f,2.6f);
+            Door(s,0,.3f,d/2,0,2.4f,2.6f,true);
+            Windows(s,w,d,1.3f,false);
+            Window(s,-3.4f,1.3f,d/2,0);
+            Window(s,3.4f,1.3f,d/2,0);
+            s.Gable("thatch","plaster",0,.3f+h,0,w,d,3.1f);
+            s.Banner("banner_free",-2.5f,3.6f,d/2+.25f,1.1f,1.5f);
+            s.Interior=WorldInteriorDesign.Inn(w,d,.35f);
         }
 
         static void Barn(WorldShape s, Random r)
@@ -435,8 +472,9 @@ namespace Covenant.WorldBuilding
             float w = 7 + r.Next(2), d = 7, h = r.Next(2) == 0 ? 3.4f : 6.4f;
             string wall = r.Next(2) == 0 ? "whitewash" : "sandstone";
             Plinth(s, "sandstone", w, d);
-            s.Box(wall, 0, .3f, 0, w, h, d);
-            Door(s, -1.5f, .3f, d / 2, 0);
+            RoomWalls(s,wall,w,d,.3f,h,-1.5f,.3f,1.8f,2.3f);
+            Door(s,-1.5f,.3f,d/2,0,1.8f,2.3f,true);
+            s.Interior=WorldInteriorDesign.Residence(w,d,.35f,-1.5f);
             Window(s, 1.6f, 1.3f, d / 2, 0);
             Windows(s, w, d, 1.3f, false);
             if (h > 4) { Windows(s, w, d, 4.4f); s.Box("sandstone", 0, 3.5f, 0, w + .2f, .2f, d + .2f); }
@@ -482,9 +520,10 @@ namespace Covenant.WorldBuilding
         static void Warehouse(WorldShape s, Random r)
         {
             Plinth(s, "sandstone", 10, 16);
-            s.Box("sandstone", 0, .3f, 0, 10, 5, 16);
+            RoomWalls(s,"sandstone",10,16,.3f,5,0,.3f,3,3.6f);
             s.Arch("brick", 0, .3f, 8.1f, 3, 2.2f, .5f, .3f, .4f);
-            s.Box("darktimber", 0, .3f, 8.03f, 3, 3.6f, .06f);
+            s.Box("ashlar",0,.05f,8.5f,3.6f,.25f,1f);
+            s.Interior=WorldInteriorDesign.Warehouse(10,16,.35f);
             Windows(s, 10, 16, 3.2f, false);
             s.Gable("terracotta", "sandstone", 0, 5.3f, 0, 10, 16, 3.4f, .4f);
             for (int i = 0; i < 4; i++) s.Box("timber", 5.9f, 0, -5 + i * 1.5f, 1.2f, 1.1f, 1.2f);
@@ -552,11 +591,12 @@ namespace Covenant.WorldBuilding
         {
             float w = 10 + r.Next(3), d = 8;
             Plinth(s, "marble", w, d);
-            s.Box("marble", 0, .3f, 0, w, 3.4f, d);
+            RoomWalls(s,"marble",w,d,.3f,3.4f,0,.3f,1.8f,2.7f);
+            s.Interior=WorldInteriorDesign.Residence(w,d,.35f,0);
             s.Box("brick", 0, 3.7f, 0, w, 3.2f, d);
             s.Box("marble", 0, 3.6f, 0, w + .3f, .3f, d + .3f);
             s.Box("marble", 0, 6.9f, 0, w + .4f, .35f, d + .4f);
-            Door(s, 0, .3f, d / 2, 0, 1.8f, 2.7f);
+            Door(s,0,.3f,d/2,0,1.8f,2.7f,true);
             foreach (var x in new[] { -w / 2 + 1.8f, w / 2 - 1.8f }) Window(s, x, 1.3f, d / 2, 0, 1.1f, 1.5f);
             Windows(s, w, d, 1.3f, false);
             Windows(s, w, d, 4.6f);
@@ -657,10 +697,11 @@ namespace Covenant.WorldBuilding
         {
             float w = 6.5f + r.Next(3), d = 7;
             Plinth(s, "ruinstone", w, d);
-            s.Box("ruinstone", 0, .3f, 0, w, 1.6f, d);
-            s.Box("ochre", 0, 1.9f, 0, w - .15f, 2, d - .15f);
+            RoomWalls(s,"ruinstone",w,d,.3f,1.6f,-1.2f,.3f,1.8f,2.3f);
+            RoomWalls(s,"ochre",w-.15f,d-.15f,1.9f,2,-1.2f,.3f,1.8f,2.3f);
+            s.Interior=WorldInteriorDesign.Residence(w,d,.35f,-1.2f);
             foreach (var x in new[] { -w / 2, w / 2 }) foreach (var z in new[] { -d / 2, d / 2 }) s.Box("timber", x, 1.9f, z, .25f, 2, .25f);
-            Door(s, -1.2f, .3f, d / 2, 0);
+            Door(s,-1.2f,.3f,d/2,0,1.8f,2.3f,true);
             Window(s, 1.6f, 1.9f, d / 2, 0, .9f, 1, "lamp");
             Windows(s, w, d, 1.9f, false);
             s.Gable(r.Next(2) == 0 ? "thatch" : "terracotta", "ochre", 0, 3.9f, 0, w, d, w * .4f, .7f);
@@ -773,6 +814,7 @@ namespace Covenant.WorldBuilding
             }
 
             Many("EmberHouse", EmberHouse, 6);
+            One("Inn", Inn);
             Many("ForgeStall", ForgeStall, 2);
             One("CommunalFurnace", CommunalFurnace);
             One("EmberTemple", EmberTemple);
@@ -826,25 +868,122 @@ namespace Covenant.WorldBuilding
             AssetDatabase.SaveAssets();
         }
 
+        // Existing worlds can upgrade generated prefabs in place without reassembling the map.
+        [MenuItem("Covenant/World/Upgrade Building Interiors")]
+        public static void UpgradeInteriors()
+        {
+            CovenantPrefabLibraryAudit.RequireIdle();
+            const string folder="Assets/World/Generated/Buildings";
+            if(!AssetDatabase.IsValidFolder(folder))throw new InvalidOperationException("Existing generated buildings are missing.");
+            string backup=Path.Combine("Logs","BuildingInteriorUpgrade",DateTime.UtcNow.ToString("yyyyMMdd-HHmmssfff"));
+            Directory.CreateDirectory(backup);
+            void Upgrade(string key,Action<WorldShape,Random> design,int seed)
+            {
+                string prefabPath=folder+"/"+key+".prefab", meshPath=folder+"/"+key+".asset";
+                var existing=AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+                if(existing==null)
+                {
+                    if(key=="Inn")Save(folder,key,design,seed);
+                    return;
+                }
+                if(AssetDatabase.LoadAssetAtPath<Mesh>(meshPath)==null)throw new InvalidOperationException("Missing generated mesh: "+meshPath);
+                File.Copy(prefabPath,Path.Combine(backup,key+".prefab"),true);
+                File.Copy(meshPath,Path.Combine(backup,key+".asset"),true);
+                string interiorPath=Path.GetDirectoryName(folder)+"/Interiors/"+key+".asset";
+                if(File.Exists(interiorPath))File.Copy(interiorPath,Path.Combine(backup,key+".interior.asset"),true);
+                var shape=new WorldShape();design(shape,new Random(seed));
+                var instance=PrefabUtility.LoadPrefabContents(prefabPath);
+                try
+                {
+                    ApplyShape(folder,key,shape,instance);
+                    if(PrefabUtility.SaveAsPrefabAsset(instance,prefabPath)==null)
+                        throw new InvalidOperationException("Could not update prefab "+key);
+                }
+                finally{PrefabUtility.UnloadPrefabContents(instance);}
+            }
+            void Many(string key,Action<WorldShape,Random> design,int count=4)
+            {for(int i=0;i<count;i++)Upgrade(key+i,design,17+i*31);}
+            Many("EmberHouse",EmberHouse,6);Many("RiverHouse",RiverHouse);
+            Many("PortHouse",PortHouse,6);Many("FreeHouse",FreeHouse);Many("Manor",Manor);
+            Many("MarketStall",MarketStall);Many("ForgeStall",ForgeStall,2);
+            Upgrade("Warehouse",Warehouse,1);Upgrade("Inn",Inn,1);
+            AssetDatabase.SaveAssets();
+            Debug.Log("Building interiors updated in place; backup: "+backup);
+        }
+
+        static Mesh PersistMesh(Mesh mesh,string path)
+        {
+            var existing=AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if(existing==null){AssetDatabase.CreateAsset(mesh,path);return mesh;}
+            EditorUtility.CopySerialized(mesh,existing);
+            EditorUtility.SetDirty(existing);UnityEngine.Object.DestroyImmediate(mesh);return existing;
+        }
+
+        static Material[] Materials(string root,string[] names)
+        {
+            var result=new Material[names.Length];
+            for(int i=0;i<names.Length;i++)
+            {
+                result[i]=AssetDatabase.LoadAssetAtPath<Material>(root+"/Materials/"+names[i]+".mat");
+                if(result[i]==null)throw new InvalidOperationException("Missing generated material "+names[i]);
+            }
+            return result;
+        }
+
+        static void ApplyShape(string folder,string key,WorldShape shape,GameObject instance)
+        {
+            string root=Path.GetDirectoryName(folder).Replace('\\','/');
+            var shell=shape.ToMesh(key,out var names);
+            var shellMaterials=Materials(root,names);
+            var mesh=PersistMesh(shell,folder+"/"+key+".asset");
+            if(!instance.TryGetComponent<MeshFilter>(out var filter))filter=instance.AddComponent<MeshFilter>();
+            if(!instance.TryGetComponent<MeshRenderer>(out var renderer))renderer=instance.AddComponent<MeshRenderer>();
+            if(!instance.TryGetComponent<MeshCollider>(out var collider))collider=instance.AddComponent<MeshCollider>();
+            filter.sharedMesh=mesh;renderer.sharedMaterials=shellMaterials;
+            collider.sharedMesh=null;collider.sharedMesh=mesh;
+            var renderers=new List<Renderer>{renderer};
+
+            if(shape.Interior!=null)
+            {
+                if(!instance.TryGetComponent<BuildingInterior>(out var layout))layout=instance.AddComponent<BuildingInterior>();
+                shape.Interior.Bind(layout);
+                if(shape.Interior.Kind!=BuildingInterior.Use.Shop&&shape.Interior.Kind!=BuildingInterior.Use.Workshop)
+                {
+                    string interiorFolder=root+"/Interiors";
+                    if(!AssetDatabase.IsValidFolder(interiorFolder))AssetDatabase.CreateFolder(root,"Interiors");
+                    var furniture=shape.Interior.Furniture.ToMesh(key+" furnishings",out var furnitureNames);
+                    var furnitureMaterials=Materials(root,furnitureNames);
+                    var furnitureMesh=PersistMesh(furniture,interiorFolder+"/"+key+".asset");
+                    var existing=instance.transform.Find("Generated furnishings");
+                    var child=existing!=null?existing.gameObject:new GameObject("Generated furnishings");
+                    child.transform.SetParent(instance.transform,false);
+                    if(!child.TryGetComponent<MeshFilter>(out var childFilter))childFilter=child.AddComponent<MeshFilter>();
+                    if(!child.TryGetComponent<MeshRenderer>(out var childRenderer))childRenderer=child.AddComponent<MeshRenderer>();
+                    if(!child.TryGetComponent<MeshCollider>(out var childCollider))childCollider=child.AddComponent<MeshCollider>();
+                    childFilter.sharedMesh=furnitureMesh;childRenderer.sharedMaterials=furnitureMaterials;
+                    childCollider.sharedMesh=null;childCollider.sharedMesh=furnitureMesh;
+                    GameObjectUtility.SetStaticEditorFlags(child,StaticEditorFlags.BatchingStatic|StaticEditorFlags.OccludeeStatic);
+                    renderers.Add(childRenderer);
+                }
+            }
+            if(!instance.TryGetComponent<LODGroup>(out var group))group=instance.AddComponent<LODGroup>();
+            group.SetLODs(new[]{new LOD(.012f,renderers.ToArray())});group.RecalculateBounds();
+            // Hollow interiors should not act like the former solid occluder.
+            var flags=StaticEditorFlags.BatchingStatic|StaticEditorFlags.OccludeeStatic;
+            if(shape.Interior==null)flags|=StaticEditorFlags.OccluderStatic;
+            GameObjectUtility.SetStaticEditorFlags(instance,flags);
+        }
+
         static void Save(string folder, string key, Action<WorldShape, Random> design, int seed)
         {
-            var shape = new WorldShape();
-            design(shape, new Random(seed));
-            var mesh = shape.ToMesh(key, out var names);
-            AssetDatabase.CreateAsset(mesh, folder + "/" + key + ".asset");
-            var instance = new GameObject(key);
-            instance.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var materials = new Material[names.Length];
-            for (int i = 0; i < names.Length; i++)
-                materials[i] = WorldTextures.Mat(names[i]);
-            instance.AddComponent<MeshRenderer>().sharedMaterials = materials;
-            instance.AddComponent<MeshCollider>().sharedMesh = mesh;
-            var group = instance.AddComponent<LODGroup>();
-            group.SetLODs(new[] { new LOD(.012f, new Renderer[] { instance.GetComponent<MeshRenderer>() }) });
-            group.RecalculateBounds();
-            GameObjectUtility.SetStaticEditorFlags(instance, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.OccluderStatic);
-            prefabs[key] = PrefabUtility.SaveAsPrefabAsset(instance, folder + "/" + key + ".prefab");
-            UnityEngine.Object.DestroyImmediate(instance);
+            var shape=new WorldShape();design(shape,new Random(seed));
+            var instance=new GameObject(key);
+            try
+            {
+                ApplyShape(folder,key,shape,instance);
+                prefabs[key]=PrefabUtility.SaveAsPrefabAsset(instance,folder+"/"+key+".prefab");
+            }
+            finally{UnityEngine.Object.DestroyImmediate(instance);}
         }
     }
 }
