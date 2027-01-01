@@ -302,7 +302,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
     void OnRelocated(string id,Vector3 destination)
     {
         var member=members.FirstOrDefault(m=>m.StableId==id);if(member==null||!residency.TryGetValue(id,out var entry))return;
-        Deactivate(member);entry.State.Position=entry.State.Destination=destination;entry.State.NextTarget=0;
+        Deactivate(member);entry.State.Position=entry.State.Destination=destination;entry.State.NextTarget=0;entry.State.InteriorDestination=false;
         member.transform.position=destination;ReflectAssignments();
         host.World.Memory.Add(new Memory(Guid.NewGuid(),id,id,member.Sheet.Settlement,DateTimeOffset.UnixEpoch.AddSeconds(clock.WorldSeconds),"Relocated in search of sustenance to "+member.Sheet.Settlement));
     }
@@ -335,7 +335,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
     void Deactivate(PopulationMember member)
     {
         if(member.IsPresented&&residency.TryGetValue(member.StableId,out var entry))
-        {entry.State.Position=member.transform.position;entry.State.Rotation=member.transform.rotation;}
+        {CapturePresentedLocation(member,entry.State);entry.State.NextTarget=0;}
         if(host!=null)host.Unregister(member.GetComponent<NpcIdentity>());
         if(member.Presentation!=PopulationMember.MeshState.MemoryOnly)member.EvictPresentation();
         else if(member.gameObject.activeSelf)member.gameObject.SetActive(false);
@@ -475,12 +475,19 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         }
     }
 
+    void CapturePresentedLocation(PopulationMember member,ResidentState state)
+    {
+        state.Position=member.transform.position;state.Rotation=member.transform.rotation;
+        state.InteriorDestination=member.GetComponent<PopulationLife>()?.AtBuildingPoint()==true;
+        if(state.InteriorDestination)state.Destination=state.Position;
+    }
+
     ResidentState[] CaptureResidents()
     {
         foreach(var member in members)
         {
             var st=residency[member.StableId].State;
-            if(member.IsPresented){st.Position=member.transform.position;st.Rotation=member.transform.rotation;}
+            if(member.IsPresented)CapturePresentedLocation(member,st);
             var actor=member.GetComponent<Combatant>();var c=actor.Actions.Condition;
             st.Health=c.Health;st.Stamina=c.Stamina;st.Hunger=c.Hunger;st.Thirst=c.Thirst;st.Fatigue=c.Fatigue;
             st.Outcome=actor.Outcome;st.Injury=actor.Injury;
