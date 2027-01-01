@@ -29,6 +29,9 @@ public sealed class IrenInteraction : MonoBehaviour
     string[] playerChoices=Array.Empty<string>();
     string failedMessage="";
     PopulationMember incoming;
+    CancellationTokenSource invitationToken;
+    System.Threading.Tasks.Task<GeneratedDialogue> invitation;
+    ConversationSession invitationSession;
     public bool IsConversingWith(PopulationMember npc)=>PanelOpen&&panel=="Talk"&&partner==npc;
     public bool HasIncoming(PopulationMember npc)=>incoming==npc&&!PanelOpen;
     public bool CanReceiveNpcConversation=>!PanelOpen&&incoming==null&&actions!=null&&actions.Condition.Conscious&&GameLifecycle.Instance!=null&&GameLifecycle.Instance.Modes.AcceptsMovement;
@@ -89,7 +92,8 @@ public sealed class IrenInteraction : MonoBehaviour
         // The NPC's social controller requests a specific encounter. Nearest-resident scanning is only for manual actions.
         if(Input.GetKeyDown(KeyCode.E))
         {
-            if(!CollectWildlife()&&!DrawWellWater())Open("Talk");
+            if(incoming!=null&&Reach(incoming)){OpenFor("Talk",incoming,true);}
+            else if(!CollectWildlife()&&!DrawWellWater())Open("Talk");
         }
         if(Input.GetKeyDown(KeyCode.T))Open("Trade");
         if(Input.GetKeyDown(KeyCode.F))Attack();
@@ -98,13 +102,13 @@ public sealed class IrenInteraction : MonoBehaviour
     public bool ReserveNpcConversation(PopulationMember npc)
     {
         if(!CanReceiveNpcConversation||npc==null||!npc.isActiveAndEnabled)return false;
-        incoming=npc;return true;
+        incoming=npc;invitationToken=new CancellationTokenSource();invitationSession=new ConversationSession();invitation=PrepareInvitation(npc,invitationSession,invitationToken.Token);return true;
     }
-    public void CancelNpcConversation(PopulationMember npc){if(incoming==npc)incoming=null;}
+    public void CancelNpcConversation(PopulationMember npc){if(incoming==npc){incoming=null;invitationToken?.Cancel();invitationToken?.Dispose();invitationToken=null;invitation=null;invitationSession=null;}}
     public bool ReceiveNpcConversation(PopulationMember npc)
     {
         if(!HasIncoming(npc)||!Reach(npc)||GameLifecycle.Instance==null||!GameLifecycle.Instance.Modes.AcceptsMovement)return false;
-        return OpenFor("Talk",npc,true);
+        return false; // Arrival is an invitation, never automatic acceptance.
     }
     void Open(string kind)=>OpenFor(kind,target,false);
     bool OpenFor(string kind,PopulationMember requested,bool initiated)
@@ -115,17 +119,55 @@ public sealed class IrenInteraction : MonoBehaviour
         if(kind=="Talk")streamer?.Social?.PauseForPlayer();
         if(kind=="Talk"&&streamer?.Conversations==null){Debug.LogWarning("Dialogue world memory unavailable.");status="Conversation unavailable.";return false;}
         if(incoming!=null&&incoming!=requested)incoming.GetComponent<PopulationLife>()?.EndPlayerConversation(this);
-        incoming=null;
+        var prepared=initiated&&incoming==requested?invitation:null;
+        var preparedSession=invitationSession;var preparedToken=invitationToken;
+        if(!initiated&&incoming!=null)CancelNpcConversation(incoming);
+        incoming=null;invitation=null;invitationSession=null;invitationToken=null;
         partner=requested;turns=0;panel=kind;PlayerInteractionState.PanelOpen=true;status="";reply="";playerChoices=Array.Empty<string>();session=new ConversationSession();
         conversationId=Guid.NewGuid();npcInitiated=initiated;hasRetry=false;
         if(kind=="Talk")
         {
             partner.GetComponent<PopulationLife>()?.HoldPlayerConversation(this);
             streamer.Conversations.MarkEncounter(partner.StableId,"CH001",Now);
-            if(initiated)Speak("",true);
+            if(initiated&&prepared!=null){session=preparedSession;AcceptInvitation(prepared,preparedToken,requested,conversationId);}
+            else if(initiated)Speak("",true);
             else Speak("",true,choicesOnly:true); // generate openings; none are spoken until selected
         }
         return true;
+    }
+    async System.Threading.Tasks.Task<GeneratedDialogue> PrepareInvitation(PopulationMember resident,ConversationSession preparedSession,CancellationToken ct)
+    {
+        try
+        {
+            var npc=resident.GetComponent<NpcIdentity>();var host=FindFirstObjectByType<NpcWorldHost>();
+            if(npc==null||host==null)return null;
+            using var deadline=CancellationTokenSource.CreateLinkedTokenSource(ct);
+            deadline.CancelAfter(TimeSpan.FromSeconds(45));
+            if(streamer.Social!=null){streamer.Social.PauseForPlayer();await streamer.Social.WaitForPlayerInference(deadline.Token);}
+            var settings=PopulationDialogueSettings.Read();
+            var model=new LocalLanguageModel(http,settings.endpoint,settings.model,()=>deadline.CancelAfter(TimeSpan.FromSeconds(45)));
+            var request=new DialogueRequest(npc.Id,"CH001",npc.Occupation,new EnvironmentContext(npc.HomeSettlement,"","",QuestWorldClock.SimulationTimestamp.ToString("HH:mm"),resident.GetComponent<PopulationLife>()?.Activity??""),npc.Personality,npc.Emotion,host.World.RelationshipsOf(npc.Id),Intent.Greeting,"",Array.Empty<QuestContext>(),new[]{"CH001",npc.HomeSettlement})
+            {SpeakerName=npc.DisplayName,SpeakerBiography=npc.Biography,ConversationInitiator=npc.Id,OfferPlayerChoices=true,SurvivalContext=streamer.Industry?.DescribeSurvival(resident.StableId)};
+            return await new DialogueEngine(host.World.Memory,model).SpeakAsync(request,preparedSession,deadline.Token);
+        }
+        catch(Exception){return null;}
+    }
+    async void AcceptInvitation(System.Threading.Tasks.Task<GeneratedDialogue> prepared,CancellationTokenSource token,PopulationMember resident,Guid id)
+    {
+        pending=token;
+        try
+        {
+            var response=await prepared;
+            if(token.IsCancellationRequested||pending!=token||conversationId!=id||partner!=resident)return;
+            pending=null;
+            if(response==null){session=new ConversationSession();Speak("",true);return;}
+            if(response.Silence){Close();return;}
+            var npc=resident.GetComponent<NpcIdentity>();var host=FindFirstObjectByType<NpcWorldHost>();
+            if(npc==null||host==null){Close();return;}
+            reply=response.Text;playerChoices=response.PlayerReplies??Array.Empty<string>();
+            streamer.Conversations.RecordDialogueTurn(host.World,id,npc.Id,"CH001",npc.HomeSettlement,Now,npc.Id,reply);
+        }
+        finally{if(pending==token)pending=null;token.Dispose();}
     }
     double Now=>QuestWorldClock.SimulationTimestamp.ToUnixTimeSeconds();
     bool Permit(NpcIdentity npc,string message)
@@ -393,6 +435,7 @@ public sealed class IrenInteraction : MonoBehaviour
             if(target==null&&animal!=null&&GUILayout.Button("Hunt [F]"))Attack();
             if(corpse&&GUILayout.Button("Collect meat [E]"))CollectWildlife();
             if(streamer?.Industry?.PlayerWellNearby(transform.position)==true&&GUILayout.Button("Draw water [E]"))DrawWellWater();
+            if(incoming!=null&&Reach(incoming)&&GUILayout.Button(incoming.DisplayName+" wants to talk [E]"))OpenFor("Talk",incoming,true);
             GUILayout.Label(status);GUILayout.EndArea();return;
         }
         GUILayout.BeginArea(new Rect(Screen.width*.2f,Screen.height*.15f,Screen.width*.6f,Screen.height*.7f),GUI.skin.box);
@@ -435,7 +478,7 @@ public sealed class IrenInteraction : MonoBehaviour
         }
         if(pending==null)GUILayout.Label(status);if(GUILayout.Button("Close"))Close();GUILayout.EndArea();
     }
-    void OnDisable(){Close();}
+    void OnDisable(){if(incoming!=null)CancelNpcConversation(incoming);Close();}
     void OnDestroy(){foreach(var icon in merchantIcons.Values)if(icon!=null)Destroy(icon);merchantIcons.Clear();if(fist!=null)Destroy(fist);foreach(var item in definitions)Destroy(item);if(catalogue!=null)Destroy(catalogue);}
 }
 
