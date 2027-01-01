@@ -217,10 +217,9 @@ internal sealed class CovenantContourLayout
         {
             centres[i]=Vector2.Lerp(a,b,i/(float)count);levels[i]=Mathf.Lerp(from,to,i/(float)count);
         }
-        for(int i=0;i<count;i++)
+        // Validate the tread actually being emitted, not the next (higher) step.
+        bool Supported(Vector2 p,Vector2 q,float y)
         {
-            var p=centres[i];var q=centres[i+1];float y=Mathf.Max(levels[i],levels[i+1]);
-            // Reject a flight that would be swallowed by an intervening bump or require an oversized embankment.
             foreach(var t in new[]{0f,.5f,1f})
             {
                 var sample=Vector2.Lerp(p,q,t);
@@ -230,7 +229,11 @@ internal sealed class CovenantContourLayout
                     if(natural>y+.06f||y-natural>1.30f)return false;
                 }
             }
+            return true;
         }
+        if(!Supported(begin,a,from)||!Supported(b,finish,to))return false;
+        for(int i=0;i<count;i++)
+            if(!Supported(centres[i],centres[i+1],levels[i]))return false;
         for(int i=0;i<count;i++)
         {
             var p=centres[i];var q=centres[i+1];float y=levels[i];
@@ -241,12 +244,20 @@ internal sealed class CovenantContourLayout
             float gr=Mathf.Min(y,ground(r)-.08f),gr2=Mathf.Min(y,ground(r2)-.08f);
             mesh.Quad(V(l2,gl2),V(l2,y),V(l,y),V(l,gl));
             mesh.Quad(V(r,gr),V(r,y),V(r2,y),V(r2,gr2));
-            float other=Mathf.Min(levels[i],levels[i+1]);
-            if(rise>=0)mesh.Quad(V(l,other),V(l,y),V(r,y),V(r,other));
-            else mesh.Quad(V(r2,other),V(r2,y),V(l2,y),V(l2,other));
+            float next=levels[i+1];
+            if(next>y)mesh.Quad(V(l2,y),V(l2,next),V(r2,next),V(r2,y));
+            else if(next<y)mesh.Quad(V(r2,next),V(r2,y),V(l2,y),V(l2,next));
         }
-        mesh.Quad(V(begin+side,from),V(a+side,from),V(a-side,from),V(begin-side,from));
-        mesh.Quad(V(b+side,to),V(finish+side,to),V(finish-side,to),V(b-side,to));
+        void Landing(Vector2 p,Vector2 q,float y)
+        {
+            var l=p+side;var r=p-side;var l2=q+side;var r2=q-side;
+            mesh.Quad(V(l,y),V(l2,y),V(r2,y),V(r,y));
+            float Base(Vector2 point)=>Mathf.Min(y,ground(point)-.08f);
+            mesh.Quad(V(l2,Base(l2)),V(l2,y),V(l,y),V(l,Base(l)));
+            mesh.Quad(V(r,Base(r)),V(r,y),V(r2,y),V(r2,Base(r2)));
+        }
+        Landing(begin,a,from);
+        Landing(b,finish,to);
         return true;
     }
 
