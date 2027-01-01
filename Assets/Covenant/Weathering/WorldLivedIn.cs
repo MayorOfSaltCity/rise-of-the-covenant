@@ -15,6 +15,7 @@ namespace Covenant.Weathering
         const float Cell = 6f;
         static readonly int WetnessId = Shader.PropertyToID("_CovenantWetness");
         static readonly int RainWetnessId = Shader.PropertyToID("_CovenantRainWetness");
+        static readonly int RainPuddlesId = Shader.PropertyToID("_CovenantRainPuddles");
         static readonly int SnowId = Shader.PropertyToID("_CovenantSnow");
         static readonly int PuddleId = Shader.PropertyToID("_CovenantPuddles");
         const float WeatherRadius = 112f, WeatherCell = 16f;
@@ -22,7 +23,7 @@ namespace Covenant.Weathering
         Mesh weatherMesh;
         MeshRenderer weatherRenderer;
         int weatherX = int.MinValue, weatherZ = int.MinValue;
-        float snowpack, puddles, rainWetness;
+        float snowpack, puddles, rainWetness, rainPuddles;
         readonly Dictionary<Material, Material> weathered = new Dictionary<Material, Material>();
         readonly Dictionary<Renderer, Material[]> originals = new Dictionary<Renderer, Material[]>();
         readonly List<UnityEngine.Object> owned = new List<UnityEngine.Object>();
@@ -236,14 +237,16 @@ namespace Covenant.Weathering
             float melted = Mathf.Min(snowpack, meltRate * dt);
             snowpack = Mathf.Clamp01(snowpack + snow * .045f * dt - melted);
             float drying = Mathf.Lerp(.004f, .016f, Mathf.InverseLerp(0, 30, weather.Temperature));
-            // Rain visibly wets ground within seconds. Track rain separately so meltwater and snow retain their existing presentation.
-            rainWetness = Mathf.Clamp01(rainWetness + dt * (rain * .22f - (rain > 0 ? 0 : drying)));
-            wetness = Mathf.Clamp01(wetness + dt * (rain * .22f - (rain > 0 ? 0 : drying)) + melted * .85f);
-            // Standing water follows wet ground, preferentially collecting in flat areas and basins.
-            puddles = Mathf.Clamp01(puddles + dt * (rain * .16f * Mathf.InverseLerp(.12f, .65f, wetness) -
-                (rain > 0 ? 0 : drying * .55f)) + melted * .45f);
+            // Saturate to a damp surface, not a continuous water layer, even during a long storm.
+            rainWetness = Mathf.MoveTowards(rainWetness, rain * .85f, dt * (rain > 0 ? .12f : drying));
+            wetness = Mathf.Clamp01(wetness + dt * (rain * .10f * (1 - wetness) - (rain > 0 ? 0 : drying)) + melted * .85f);
+            // Separate bounded rain pooling from the original snowmelt contribution.
+            float rainPoolTarget = .65f * rain * Mathf.InverseLerp(.25f, .75f, rainWetness);
+            rainPuddles = Mathf.MoveTowards(rainPuddles, rainPoolTarget, dt * (rain > 0 ? .025f : drying * .8f));
+            puddles = Mathf.Clamp01(puddles - dt * (rain > 0 ? 0 : drying * .55f) + melted * .45f);
             Shader.SetGlobalFloat(WetnessId, wetness);
             Shader.SetGlobalFloat(RainWetnessId, rainWetness);
+            Shader.SetGlobalFloat(RainPuddlesId, rainPuddles);
             Shader.SetGlobalFloat(SnowId, snowpack);
             Shader.SetGlobalFloat(PuddleId, puddles);
         }
@@ -267,7 +270,7 @@ namespace Covenant.Weathering
         void UpdateTerrainWeather(Vector3 centre)
         {
             if (weatherRenderer == null) return;
-            bool visible = wetness > .001f || snowpack > .001f || puddles > .001f;
+            bool visible = wetness > .001f || snowpack > .001f || puddles > .001f || rainPuddles > .001f;
             weatherRenderer.enabled = visible;
             if (!visible) return;
             int x = Mathf.FloorToInt(centre.x / WeatherCell), z = Mathf.FloorToInt(centre.z / WeatherCell);
@@ -665,6 +668,7 @@ namespace Covenant.Weathering
             if (weatherRenderer != null) weatherRenderer.enabled = false;
             Shader.SetGlobalFloat(WetnessId, 0);
             Shader.SetGlobalFloat(RainWetnessId, 0);
+            Shader.SetGlobalFloat(RainPuddlesId, 0);
             Shader.SetGlobalFloat(SnowId, 0);
             Shader.SetGlobalFloat(PuddleId, 0);
             RestoreFireSurfaces();
@@ -681,6 +685,7 @@ namespace Covenant.Weathering
             foreach(var asset in owned) if(asset!=null) Destroy(asset);
             Shader.SetGlobalFloat(WetnessId,0);
             Shader.SetGlobalFloat(RainWetnessId,0);
+            Shader.SetGlobalFloat(RainPuddlesId,0);
             Shader.SetGlobalFloat(SnowId,0);
             Shader.SetGlobalFloat(PuddleId,0);
         }
