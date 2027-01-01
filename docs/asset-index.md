@@ -6,6 +6,15 @@ This inventory records paths and sizes at removal. Blob IDs describe the previou
 
 Removal affects future commits, not historical Git objects. Other machines must back up their assets before syncing tracked deletions and restore them afterward. Online agents must request relevant local serialized content or metadata when needed.
 
+## Local-only imports
+
+- `Assets/ObjectiveEnvironment_Assets/Realistic Terrain Textures Lite/`:
+  terrain textures and maps, terrain layers, materials, sample scenes and terrain
+  data, plus HDRP and URP packages. Restore the directory and its `.meta` files
+  separately on a fresh checkout.
+
+## Previously tracked assets
+
 - [assets-001.md](asset-index/assets-001.md) (200 files)
 - [assets-002.md](asset-index/assets-002.md) (200 files)
 - [assets-003.md](asset-index/assets-003.md) (200 files)
