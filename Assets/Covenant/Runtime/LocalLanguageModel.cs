@@ -1,5 +1,6 @@
 using System;
 using System.Net.Http;
+using System.IO;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -11,10 +12,28 @@ public sealed class LocalLanguageModel : ILanguageModel {
  public LocalLanguageModel(HttpClient client,Uri endpoint,string model){this.client=client;this.endpoint=endpoint;this.model=model;}
  public async Task<GeneratedDialogue> GenerateAsync(DialoguePrompt prompt,CancellationToken ct){
  if(!endpoint.IsLoopback)throw new InvalidOperationException("Local endpoint required.");
- var body=JsonConvert.SerializeObject(new {model,stream=false,max_tokens=prompt.MaxTokens,messages=new[]{new{role="system",content=prompt.Instructions},new{role="user",content=prompt.Context}},response_format=new{type="json_object"}});
- using var response=await client.PostAsync(endpoint,new StringContent(body,Encoding.UTF8,"application/json"),ct);
+ var body=JsonConvert.SerializeObject(new {model,stream=true,max_tokens=prompt.MaxTokens,messages=new[]{new{role="system",content=prompt.Instructions},new{role="user",content=prompt.Context}},response_format=new{type="json_object"}});
+ using var request=new HttpRequestMessage(HttpMethod.Post,endpoint){Content=new StringContent(body,Encoding.UTF8,"application/json")};
+ using var response=await client.SendAsync(request,HttpCompletionOption.ResponseHeadersRead,ct);
  response.EnsureSuccessStatusCode();
- var json=JObject.Parse(await response.Content.ReadAsStringAsync());
- return JsonConvert.DeserializeObject<GeneratedDialogue>((string)json["choices"][0]["message"]["content"]);
+ using var stream=await response.Content.ReadAsStreamAsync();
+ using var reader=new StreamReader(stream);
+ using var cancel=ct.Register(()=>stream.Dispose());
+ var content=new StringBuilder();
+ try {
+ while(true){
+ ct.ThrowIfCancellationRequested();
+ var line=await reader.ReadLineAsync();
+ if(line==null)break;
+ if(!line.StartsWith("data:",StringComparison.Ordinal))continue;
+ var data=line.Substring(5).Trim();
+ if(data=="[DONE]")break;
+ var json=JObject.Parse(data);
+ var delta=(string)json.SelectToken("choices[0].delta.content");
+ if(delta!=null)content.Append(delta);
+ }
+ }catch(Exception) when(ct.IsCancellationRequested){throw new OperationCanceledException(ct);}
+ ct.ThrowIfCancellationRequested();
+ return JsonConvert.DeserializeObject<GeneratedDialogue>(content.ToString());
  }
 }}
