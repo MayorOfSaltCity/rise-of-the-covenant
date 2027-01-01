@@ -20,6 +20,8 @@ namespace Covenant.Climate
         Texture2D precipitationTexture, rainTexture;
         float nextBudget;
         PerformanceTier renderTier;
+        Material budgetMaterial;
+        PerformanceTier budgetShaderTier;
 
         // Older assembled worlds have a climate director but no authored precipitation emitters.
         // Retain authored references and only create the missing presentation.
@@ -97,19 +99,21 @@ namespace Covenant.Climate
             if(Time.unscaledTime>=nextBudget)
             {
                 nextBudget=Time.unscaledTime+.5f;renderTier=MobilePerformance.RenderTier;
-                if(rainMaterial!=null)
+                if(rainMaterial!=null&&(budgetMaterial!=rainMaterial||budgetShaderTier!=renderTier))
                 {
+                    budgetMaterial=rainMaterial;budgetShaderTier=renderTier;
                     var shader=Resources.Load<Shader>(renderTier==PerformanceTier.High?"CovenantRainDroplet":"CovenantDebris");
-                    if(shader!=null&&shader.isSupported)rainMaterial.shader=shader;
+                    if(shader!=null&&shader.isSupported&&rainMaterial.shader!=shader)rainMaterial.shader=shader;
                 }
                 if(climate!=null)Apply(climate.Current);
             }
+            if((runtimeRain==null||!runtimeRain.isPlaying)&&(runtimeFineRain==null||!runtimeFineRain.isPlaying)&&(runtimeSnow==null||!runtimeSnow.isPlaying))return;
             // Position only the emitters, never the particles already falling in world space.
             var camera = Camera.main;
             if (camera == null) return;
-            if (runtimeRain != null) runtimeRain.transform.position = camera.transform.position + Vector3.up * 8f;
-            if (runtimeFineRain != null) runtimeFineRain.transform.position = camera.transform.position + Vector3.up * 8f;
-            if (runtimeSnow != null) runtimeSnow.transform.position = camera.transform.position + Vector3.up * 5f;
+            if (runtimeRain != null && runtimeRain.isPlaying) runtimeRain.transform.position = camera.transform.position + Vector3.up * 8f;
+            if (runtimeFineRain != null && runtimeFineRain.isPlaying) runtimeFineRain.transform.position = camera.transform.position + Vector3.up * 8f;
+            if (runtimeSnow != null && runtimeSnow.isPlaying) runtimeSnow.transform.position = camera.transform.position + Vector3.up * 5f;
         }
 
         static void UpdateRuntimeEmitter(ParticleSystem system, Camera camera, WeatherState w, bool isSnow)
