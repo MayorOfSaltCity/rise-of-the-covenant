@@ -1027,12 +1027,28 @@ public static class CovenantWorldAssembly
         return false;
     }
 
+    static List<CovenantStructureGeometry.Entrance> AccessPoints(Transform building,string key,Bounds bounds)
+    {
+        var doors=CovenantStructureGeometry.Entrances(building);
+        if(doors.Count!=0)return doors;
+        // Open stalls have no raised door threshold. Approach their front from the
+        // actual ground surface, rather than interpreting their fabric canopy as a door.
+        if(!key.StartsWith("ForgeStall",StringComparison.Ordinal)&&!key.StartsWith("MarketStall",StringComparison.Ordinal))return doors;
+        var layout=BuildingInterior.On(building);
+        var point=layout!=null?layout.Entrance:building.position+
+            Quaternion.Euler(0,building.eulerAngles.y,0)*new Vector3(bounds.center.x,0,bounds.max.z+.4f);
+        point.y=Ground(P(point.x,point.z));
+        var forward=building.forward;forward.y=0;forward.Normalize();
+        doors.Add(new CovenantStructureGeometry.Entrance{threshold=point,forward=forward,width=1.5f});
+        return doors;
+    }
+
     static void ConnectEntrances()
     {
         // Local town spines use measured doorway positions, not roof bounds.
         foreach(var town in entrances.GroupBy(e=>e.building.parent))
         {
-            var nodes=town.SelectMany(e=>CovenantStructureGeometry.Entrances(e.building))
+            var nodes=town.SelectMany(e=>AccessPoints(e.building,e.key,e.bounds))
                 .Select(d=>P(d.threshold.x,d.threshold.z)+P(d.forward.x,d.forward.z)*1.3f)
                 .Where(p=>Dry(p)&&!OnBuilding(p,null)).Distinct().ToList();
             if(nodes.Count<2)continue;
@@ -1058,7 +1074,7 @@ public static class CovenantWorldAssembly
         // square plaza. Try an existing street first, then another nearby routed street.
         foreach(var e in entrances)
         {
-            var doors=CovenantStructureGeometry.Entrances(e.building);
+            var doors=AccessPoints(e.building,e.key,e.bounds);
             if(doors.Count==0)
             {
                 Debug.LogWarning("Entrance geometry unresolved: "+e.building.parent.name+"/"+e.building.name+" at "+e.building.position);
