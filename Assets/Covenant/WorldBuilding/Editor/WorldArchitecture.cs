@@ -914,7 +914,8 @@ namespace Covenant.WorldBuilding
             Many("MarketStall",MarketStall);Many("ForgeStall",ForgeStall,2);
             Upgrade("Warehouse",Warehouse,1);Upgrade("Inn",Inn,1);
             AssetDatabase.SaveAssets();
-            Debug.Log("Building interiors updated in place; backup: "+backup);
+            int repaired=CovenantBuildingSurfaceRepair.RepairLoadedMeshes();
+            Debug.Log("Building interiors updated in place; repaired mesh overrides: "+repaired+"; backup: "+backup);
         }
 
         static Mesh PersistMesh(Mesh mesh,string path)

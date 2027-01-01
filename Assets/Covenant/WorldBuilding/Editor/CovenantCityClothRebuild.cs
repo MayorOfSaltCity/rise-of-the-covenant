@@ -96,6 +96,8 @@ public static class CovenantCityClothRebuild
                     if(collider!=null){collider.sharedMesh=null;collider.sharedMesh=body;}
                     var group=new GameObject(Container);group.transform.SetParent(prefab.transform,false);
                     var renderers=new List<Renderer>{prefab.GetComponent<MeshRenderer>()};
+                    var furniture=prefab.transform.Find("Generated furnishings");
+                    if(furniture!=null)renderers.AddRange(furniture.GetComponentsInChildren<Renderer>(true));
                     for(int k=0;k<patches.Count;k++)
                     {
                         var patch=patches[k];
@@ -193,7 +195,7 @@ public static class CovenantCityClothRebuild
     {
         var world=GameObject.Find("Trivium World");
         if(world==null){Debug.Log("Open GameWorld to inspect updated city prefab instances.");return;}
-        int changed=0;
+        int changed=Covenant.WorldBuilding.CovenantBuildingSurfaceRepair.RepairLoadedMeshes();
         foreach(var filter in world.GetComponentsInChildren<MeshFilter>(true))
         {
             if(filter==null||filter.sharedMesh==null)continue;
@@ -202,16 +204,23 @@ public static class CovenantCityClothRebuild
             else if(path.StartsWith(Output+"/",StringComparison.Ordinal)&&(path.EndsWith("_Rigid.asset",StringComparison.Ordinal)||path.EndsWith("_RigidV2.asset",StringComparison.Ordinal)))
                 key=System.IO.Path.GetFileNameWithoutExtension(path).Replace("_RigidV2","").Replace("_Rigid","");
             else continue;
-            var body=AssetDatabase.LoadAssetAtPath<Mesh>(Output+"/"+key+"_Rigid.asset");
             var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(Buildings+"/"+key+".prefab");
+            var body=prefab!=null?prefab.GetComponent<MeshFilter>()?.sharedMesh:null;
             var originalContainer=prefab!=null?prefab.transform.Find(Container):null;
             if(body==null||originalContainer==null)continue;
             bool altered=false;
             if(filter.sharedMesh!=body)
             {
+                // Prefab instances were already repaired above; don't overwrite remaining custom overrides.
+                if(PrefabUtility.IsPartOfPrefabInstance(filter))continue;
+                var renderer=filter.GetComponent<MeshRenderer>();
+                var sourceRenderer=prefab.GetComponent<MeshRenderer>();
+                if(renderer==null||sourceRenderer==null||sourceRenderer.sharedMaterials.Length!=body.subMeshCount)continue;
+                renderer.sharedMaterials=sourceRenderer.sharedMaterials;
                 filter.sharedMesh=body;if(PrefabUtility.IsPartOfPrefabInstance(filter))PrefabUtility.RecordPrefabInstancePropertyModifications(filter);altered=true;
                 var collider=filter.GetComponent<MeshCollider>();
-                if(collider!=null){collider.sharedMesh=null;collider.sharedMesh=body;if(PrefabUtility.IsPartOfPrefabInstance(collider))PrefabUtility.RecordPrefabInstancePropertyModifications(collider);}
+                var sourceCollider=prefab.GetComponent<MeshCollider>();
+                if(collider!=null&&sourceCollider!=null&&sourceCollider.sharedMesh!=null){collider.sharedMesh=null;collider.sharedMesh=sourceCollider.sharedMesh;if(PrefabUtility.IsPartOfPrefabInstance(collider))PrefabUtility.RecordPrefabInstancePropertyModifications(collider);}
             }
             var generated=filter.transform.Find(Container);
             if(generated==null)
@@ -226,7 +235,7 @@ public static class CovenantCityClothRebuild
                 var levels=lod.GetLODs();var rigid=filter.GetComponent<MeshRenderer>();
                 if(levels.Length>0&&rigid!=null&&skins.Any(s=>!levels[0].renderers.Contains(s)))
                 {
-                    levels[0].renderers=new Renderer[]{rigid}.Concat(skins.Cast<Renderer>()).ToArray();
+                    levels[0].renderers=levels[0].renderers.Where(r=>r!=null).Concat(new Renderer[]{rigid}).Concat(skins.Cast<Renderer>()).Distinct().ToArray();
                     lod.SetLODs(levels);lod.RecalculateBounds();if(PrefabUtility.IsPartOfPrefabInstance(lod))PrefabUtility.RecordPrefabInstancePropertyModifications(lod);altered=true;
                 }
             }

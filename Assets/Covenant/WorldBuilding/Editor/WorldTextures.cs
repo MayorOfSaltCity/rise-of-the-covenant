@@ -135,7 +135,9 @@ namespace Covenant.WorldBuilding
                 WorldWearPolicy.Configure(material,shader);
                 var (albedo,normal,mask)=BakePhysical(key,pattern,relief,material.GetFloat("_Roughness"),true);
                 material.SetTexture("_MainTex",albedo);
+                material.SetTextureScale("_MainTex",Vector2.one/metres);
                 material.SetTexture("_BumpMap",normal);
+                material.SetTextureScale("_BumpMap",Vector2.one/metres);
                 material.SetTexture("_SurfaceMask",mask);
                 material.SetFloat("_UseSurfaceMask",1);
                 EditorUtility.SetDirty(material);
@@ -219,7 +221,9 @@ namespace Covenant.WorldBuilding
                 normals[i]=new Color(n.x*.5f+.5f,n.y*.5f+.5f,n.z*.5f+.5f,1);
             }
             material.SetTexture("_MainTex",Save(key,colors,false,false,size));
+            material.SetTextureScale("_MainTex",Vector2.one/metres);
             material.SetTexture("_BumpMap",Save(key+"_n",normals,true,false,size));
+            material.SetTextureScale("_BumpMap",Vector2.one/metres);
             material.SetTexture("_SurfaceMask",Save(key+"_pbr",masks,false,false,size,true,true));
             material.SetFloat("_UseSurfaceMask",1);
             material.SetFloat("_WallMasonry",1);
@@ -314,7 +318,9 @@ namespace Covenant.WorldBuilding
                 normals[i]=new Color(n.x*.5f+.5f,n.y*.5f+.5f,n.z*.5f+.5f,1);
             }
             material.SetTexture("_MainTex",Save(key,colors,false,false,size));
+            material.SetTextureScale("_MainTex",Vector2.one/metres);
             material.SetTexture("_BumpMap",Save(key+"_n",normals,true,false,size));
+            material.SetTextureScale("_BumpMap",Vector2.one/metres);
             material.SetTexture("_SurfaceMask",Save(key+"_pbr",masks,false,false,size,true,true));
             material.SetFloat("_UseSurfaceMask",1);
             material.SetFloat("_WallPlaster",1);
@@ -743,6 +749,7 @@ namespace Covenant.WorldBuilding
             material.mainTexture = albedo;
             material.mainTextureScale = Vector2.one / metres;
             material.SetTexture("_BumpMap", normal);
+            material.SetTextureScale("_BumpMap",Vector2.one/metres);
             material.EnableKeyword("_NORMALMAP");
             material.SetFloat("_Glossiness", smoothness);
             material.SetFloat("_Metallic", metallic);
