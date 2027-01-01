@@ -54,7 +54,7 @@ public sealed class IrenInteraction : MonoBehaviour
             foreach(Good good in Enum.GetValues(typeof(Good)))if(good!=Good.Count)
             {
                 var item=ScriptableObject.CreateInstance<ItemDefinition>();item.Id="industry."+good;item.DisplayName=good.ToString();
-                item.MaxStack=20;item.Weight=1;item.BaseValue=5;item.Kind=ItemKind.Material;if(good==Good.Food||good==Good.Fish||good==Good.Water){item.Kind=ItemKind.Consumable;item.Food=good==Good.Water?0:40;item.Water=good==Good.Water?60:0;}definitions.Add(item);
+                item.MaxStack=20;item.Weight=1;item.BaseValue=5;item.Kind=ItemKind.Material;if(good==Good.Food||good==Good.Fish||good==Good.Water){item.Kind=ItemKind.Consumable;item.Food=good==Good.Water?0:40;item.Water=good==Good.Water?60:0;}else if(good==Good.Mead){item.Kind=ItemKind.Consumable;item.Food=0;item.Water=10;item.BaseValue=8;}definitions.Add(item);
             }
             catalogue.Configure(definitions.ToArray());owner.ConfigureRuntime("CH001",catalogue);owner.Inventory.Credit(25);
         }
