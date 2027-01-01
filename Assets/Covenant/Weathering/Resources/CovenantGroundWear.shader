@@ -11,7 +11,7 @@ Shader "Covenant/Ground Wear"
   #pragma target 3.0
   #include "SurfaceBounce.cginc"
   struct Input { float2 uv_Wear; float4 color : COLOR; float3 worldPos; };
-  float _CovenantWetness;
+  float _CovenantWetness, _CovenantSnow;
   float hash21(float2 p) { p=frac(p*float2(.1031,.1030)); p+=dot(p,p.yx+33.33); return frac((p.x+p.y)*p.x); }
   float noise21(float2 p)
   {
@@ -26,7 +26,9 @@ Shader "Covenant/Ground Wear"
    float patch=smoothstep(.19,.62,n*.8+detail*.2);
    o.Albedo=i.color.rgb*lerp(.62,1.23,detail)*(1-saturate(_CovenantWetness)*.27);
    o.Emission=o.Albedo*CovenantSurfaceBounce(i.worldPos);
-   o.Alpha=edge*patch*i.color.a;
+   float snowPatch=noise21(i.worldPos.xz*.72)*.7+noise21(i.worldPos.xz*2.7)*.3;
+   float snow=smoothstep(.025,.19,_CovenantSnow-(1-snowPatch)*.66);
+   o.Alpha=edge*patch*i.color.a*(1-snow);
   }
   ENDCG
  }
