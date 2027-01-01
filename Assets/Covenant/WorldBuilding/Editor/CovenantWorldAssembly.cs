@@ -253,16 +253,14 @@ public static class CovenantWorldAssembly
                 obj.transform.SetParent(parent);
                 obj.transform.position = new Vector3(tx * TileSize, 0, tz * TileSize);
                 terrains[tx, tz] = obj.GetComponent<Terrain>();
+                terrains[tx, tz].allowAutoConnect = false;
                 terrains[tx, tz].heightmapPixelError = 6;
                 terrains[tx, tz].basemapDistance = 900;
                 terrains[tx, tz].materialTemplate = TerrainMaterial();
                 // Rendering only: Built-in Standard uses layer normal maps with instancing.
                 terrains[tx, tz].drawInstanced = true;
             }
-        for (int z = 0; z < TilesZ; z++)
-            for (int x = 0; x < TilesX; x++)
-                terrains[x, z].SetNeighbors(x > 0 ? terrains[x - 1, z] : null, z + 1 < TilesZ ? terrains[x, z + 1] : null,
-                    x + 1 < TilesX ? terrains[x + 1, z] : null, z > 0 ? terrains[x, z - 1] : null);
+        CovenantSettlementTerrain.DisconnectNeighbors(terrains.Cast<Terrain>().ToArray());
         return terrains;
     }
 
@@ -1337,6 +1335,7 @@ public static class CovenantWorldAssembly
             int regionalFailures=failedRoutes;
             ConnectEntrances(); // Plan the local grading corridors on the regional surface.
             // Final local terrain must exist before foundations or entrance flights are built.
+            CovenantSettlementTerrain.DisconnectNeighbors(terrains.Cast<Terrain>().ToArray());
             for(int z=0;z<TilesZ;z++)for(int x=0;x<TilesX;x++)
             {
                 var terrain=terrains[x,z];var data=terrain.terrainData;var samples=new float[TileRes,TileRes];
