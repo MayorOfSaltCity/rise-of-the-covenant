@@ -39,6 +39,9 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         public CharacterActions Actions;
         public float LastDemand,PreparedAt;
     }
+    readonly List<(PopulationMember member,WorldMeshRelevance.Demand demand,bool pinned)> candidates=new List<(PopulationMember,WorldMeshRelevance.Demand,bool)>();
+    readonly HashSet<string> wantedVisible=new HashSet<string>(StringComparer.Ordinal);
+    readonly HashSet<string> wanted=new HashSet<string>(StringComparer.Ordinal);
     readonly Dictionary<string,Residency> residency=new Dictionary<string,Residency>(StringComparer.Ordinal);
     Covenant.Performance.MobilePerformance performance;
     Covenant.Performance.PerformanceTier previousTier=(Covenant.Performance.PerformanceTier)(-1);
@@ -435,7 +438,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         var tier=WorldMeshRelevance.Tier(performance);
         int visibleCap=WorldMeshRelevance.VisibleBudget(tier);
         int reserve=WorldMeshRelevance.PreparedBudget(tier),totalCap=visibleCap+reserve;
-        var candidates=new List<(PopulationMember member,WorldMeshRelevance.Demand demand,bool pinned)>();
+        candidates.Clear();
         foreach(var member in members)
         {
             var entry=residency[member.StableId];
@@ -450,13 +453,24 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
         }
         // Preserve conversation participants, then choose screen-relevant residents; prepared capacity
         // is separate from the visible cap, not extra active AI.
-        var ordered=candidates.OrderBy(x=>x.pinned?0:x.demand.Visible?1:2).ThenBy(x=>x.demand.Priority).ThenBy(x=>x.member.StableId,StringComparer.Ordinal).ToList();
-        var wantedVisible=new HashSet<string>(ordered.Where(x=>x.pinned||x.demand.Visible).Take(visibleCap).Select(x=>x.member.StableId));
+        candidates.Sort((a,b)=>{
+            int rank=(a.pinned?0:a.demand.Visible?1:2).CompareTo(b.pinned?0:b.demand.Visible?1:2);
+            if(rank!=0)return rank;
+            int priority=a.demand.Priority.CompareTo(b.demand.Priority);
+            return priority!=0?priority:StringComparer.Ordinal.Compare(a.member.StableId,b.member.StableId);
+        });
+        var ordered=candidates;
+        wantedVisible.Clear();
+        foreach(var x in ordered)
+        {
+            if(wantedVisible.Count>=visibleCap)break;
+            if(x.pinned||x.demand.Visible)wantedVisible.Add(x.member.StableId);
+        }
         // Group members and conversations may exceed the visual budget. Their gameplay must not
         // disappear mid-interaction; ordinary residents continue through the abstract ledger.
-        foreach(var x in ordered.Where(x=>x.pinned))wantedVisible.Add(x.member.StableId);
+        foreach(var x in ordered)if(x.pinned)wantedVisible.Add(x.member.StableId);
         totalCap=Mathf.Max(visibleCap,wantedVisible.Count)+reserve;
-        var wanted=new HashSet<string>(wantedVisible);
+        wanted.Clear();wanted.UnionWith(wantedVisible);
         foreach(var x in ordered)
             if(x.demand.Prepare&&wanted.Count<totalCap)wanted.Add(x.member.StableId);
         int retained=0;
@@ -467,7 +481,7 @@ public sealed class PopulationStreamer : MonoBehaviour, IOptionalSaveParticipant
             if(!wanted.Contains(member.StableId))
             {
                 // A small hysteresis window prevents thrashing when the camera crosses a boundary.
-                if(!x.demand.Prepare&&t-entry.LastDemand<4f&&retained<totalCap){member.HidePresentation();retained++;continue;}
+                if(!x.demand.Prepare&&t-entry.LastDemand<4f&&retained<totalCap){if(member.IsPresented){CapturePresentedLocation(member,entry.State);host.Unregister(member.GetComponent<NpcIdentity>());member.HidePresentation();}retained++;continue;}
                 if(member.Presentation==PopulationMember.MeshState.Prepared&&!member.HasGeneratedMesh&&t-entry.PreparedAt<8f&&retained<totalCap){retained++;continue;}
                 Deactivate(member);continue;
             }
