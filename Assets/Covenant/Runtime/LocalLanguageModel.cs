@@ -8,8 +8,9 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 namespace Covenant.Dialogue {
 public sealed class LocalLanguageModel : ILanguageModel {
+ readonly Action onStreamData;
  readonly HttpClient client; readonly Uri endpoint; readonly string model;
- public LocalLanguageModel(HttpClient client,Uri endpoint,string model){this.client=client;this.endpoint=endpoint;this.model=model;}
+ public LocalLanguageModel(HttpClient client,Uri endpoint,string model,Action onStreamData=null){this.client=client;this.endpoint=endpoint;this.model=model;this.onStreamData=onStreamData;}
  public async Task<GeneratedDialogue> GenerateAsync(DialoguePrompt prompt,CancellationToken ct){
  if(!endpoint.IsLoopback)throw new InvalidOperationException("Local endpoint required.");
  var body=JsonConvert.SerializeObject(new {model,stream=true,max_tokens=prompt.MaxTokens,messages=new[]{new{role="system",content=prompt.Instructions},new{role="user",content=prompt.Context}},response_format=new{type="json_object"}});
@@ -30,7 +31,7 @@ public sealed class LocalLanguageModel : ILanguageModel {
  if(data=="[DONE]")break;
  var json=JObject.Parse(data);
  var delta=(string)json.SelectToken("choices[0].delta.content");
- if(delta!=null)content.Append(delta);
+ if(!string.IsNullOrEmpty(delta)){content.Append(delta);onStreamData?.Invoke();}
  }
  }catch(Exception) when(ct.IsCancellationRequested){throw new OperationCanceledException(ct);}
  ct.ThrowIfCancellationRequested();
