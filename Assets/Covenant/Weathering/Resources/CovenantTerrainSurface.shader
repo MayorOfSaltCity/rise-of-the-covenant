@@ -23,6 +23,11 @@ Shader "Covenant/Terrain Surface"
   [HideInInspector] _Smoothness1 ("Smoothness 1", Range(0,1)) = 0
   [HideInInspector] _Smoothness2 ("Smoothness 2", Range(0,1)) = 0
   [HideInInspector] _Smoothness3 ("Smoothness 3", Range(0,1)) = 0
+  [HideInInspector] _Mask0 ("Mask 0", 2D) = "gray" {}
+  [HideInInspector] _Mask1 ("Mask 1", 2D) = "gray" {}
+  [HideInInspector] _Mask2 ("Mask 2", 2D) = "gray" {}
+  [HideInInspector] _Mask3 ("Mask 3", 2D) = "gray" {}
+  _HeightRelief ("Height relief strength", Range(0,0.4)) = 0.12
   [HideInInspector] _MainTex ("Base map", 2D) = "white" {}
   [HideInInspector] _BaseColor ("Base color", Color) = (1,1,1,1)
   [HideInInspector] _TerrainHolesTexture ("Holes", 2D) = "white" {}
@@ -45,6 +50,8 @@ Shader "Covenant/Terrain Surface"
   #include "TerrainSplatmapCommon.cginc"
   #include "CovenantTerrainSurfaceWeather.cginc"
   sampler2D _CovenantDepressionMask;
+  sampler2D _Mask0, _Mask1, _Mask2, _Mask3;
+  half _HeightRelief;
   half _Metallic0,_Metallic1,_Metallic2,_Metallic3;
   half _Smoothness0,_Smoothness1,_Smoothness2,_Smoothness3;
   void surf(Input IN, inout SurfaceOutputStandard o)
@@ -54,7 +61,14 @@ Shader "Covenant/Terrain Surface"
    fixed4 mixed;
    half4 smoothness=half4(_Smoothness0,_Smoothness1,_Smoothness2,_Smoothness3);
    SplatmapMix(IN,smoothness,control,weight,mixed,o.Normal);
-   o.Albedo=mixed.rgb;
+   // Blue channel stores imported micro-height, not terrain elevation.
+   // Preserve painted weights and use only the active layer samples.
+   half height = 0;
+   if (control.r > .001) height += control.r * tex2D(_Mask0, TRANSFORM_TEX(IN.tc.xy, _Splat0)).b;
+   if (control.g > .001) height += control.g * tex2D(_Mask1, TRANSFORM_TEX(IN.tc.xy, _Splat1)).b;
+   if (control.b > .001) height += control.b * tex2D(_Mask2, TRANSFORM_TEX(IN.tc.xy, _Splat2)).b;
+   if (control.a > .001) height += control.a * tex2D(_Mask3, TRANSFORM_TEX(IN.tc.xy, _Splat3)).b;
+   o.Albedo=mixed.rgb * (1 - _HeightRelief * saturate(.5 - height) * 2);
    o.Alpha=weight;
    o.Smoothness=mixed.a;
    o.Metallic=dot(control,half4(_Metallic0,_Metallic1,_Metallic2,_Metallic3));
