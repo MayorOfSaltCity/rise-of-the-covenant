@@ -24,6 +24,7 @@ public sealed class IrenPlayer:MonoBehaviour,ISaveParticipant {
  actions=GetComponent<CharacterActions>();if(actions==null)actions=gameObject.AddComponent<CharacterActions>();combat=GetComponent<Combatant>();if(combat==null)combat=gameObject.AddComponent<Combatant>();if(combat.Actions==null)combat.ConfigurePopulation(actions,CombatRank.Civilian,"CH001");
  if(GetComponent<IrenInteraction>()==null)gameObject.AddComponent<IrenInteraction>();
  if(GetComponent<IrenMinimap>()==null)gameObject.AddComponent<IrenMinimap>();
+ Covenant.Runtime.TerrainGrounding.PlaceActor(transform,transform.position,transform.rotation);
  save=WorldSaveService.Instance;save?.Register(this);}
  void LateUpdate(){if(motion==null)return;var life=GameLifecycle.Instance;if(life==null||!life.Modes.AcceptsMovement)return;
  if(member!=null&&animationDriver.Ensure(member.HumanoidAnimator,library,member.Sheet,1,member.AvatarRevision))animationDriver.Tick(Vector3.ProjectOnPlane(motion.Velocity,Vector3.up).magnitude,PopulationMotionTask.None,Time.deltaTime);
@@ -33,6 +34,6 @@ public sealed class IrenPlayer:MonoBehaviour,ISaveParticipant {
  void Bar(string label,float value,Color color){GUILayout.Label(label);var rect=GUILayoutUtility.GetRect(230,10);if(Event.current.type!=EventType.Repaint)return;GUI.Box(rect,"");var old=GUI.color;GUI.color=color;GUI.DrawTexture(new Rect(rect.x,rect.y,rect.width*Mathf.Clamp01(value/100),rect.height),Texture2D.whiteTexture);GUI.color=old;}
  public string Capture(){var c=actions.Condition;return JsonUtility.ToJson(new State{Position=transform.position,Rotation=transform.rotation,Health=c.Health,Stamina=c.Stamina,Hunger=c.Hunger,Thirst=c.Thirst,Fatigue=c.Fatigue});}
  public void Validate(string payload){var s=JsonUtility.FromJson<State>(payload);if(s==null)throw new System.ArgumentException("Invalid Iren state");foreach(var v in new[]{s.Health,s.Stamina,s.Hunger,s.Thirst,s.Fatigue})if(float.IsNaN(v)||v<0||v>100)throw new System.ArgumentException("Invalid condition");foreach(var v in new[]{s.Position.x,s.Position.y,s.Position.z,s.Rotation.x,s.Rotation.y,s.Rotation.z,s.Rotation.w})if(float.IsNaN(v)||float.IsInfinity(v))throw new System.ArgumentException("Invalid transform");}
- public void Restore(string payload){Validate(payload);var s=JsonUtility.FromJson<State>(payload);motor.enabled=false;transform.SetPositionAndRotation(s.Position,s.Rotation);motor.enabled=true;actions.Condition.Restore(s.Health,s.Stamina,s.Hunger,s.Thirst,s.Fatigue);}
+ public void Restore(string payload){Validate(payload);var s=JsonUtility.FromJson<State>(payload);motor.enabled=false;Covenant.Runtime.TerrainGrounding.PlaceActor(transform,s.Position,s.Rotation);motor.enabled=true;actions.Condition.Restore(s.Health,s.Stamina,s.Hunger,s.Thirst,s.Fatigue);}
  void OnDestroy(){animationDriver.Dispose();save?.Unregister(this);}
 }

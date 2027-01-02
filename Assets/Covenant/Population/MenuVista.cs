@@ -1,6 +1,7 @@
 using UnityEngine;
 using Covenant.Core;
 using Covenant.Weathering;
+using Covenant.Runtime;
 public sealed class MenuVista:MonoBehaviour {
  [SerializeField] Transform hillside,volcano;
  [SerializeField] GameObject[] equippedPresentation;
@@ -19,12 +20,12 @@ public sealed class MenuVista:MonoBehaviour {
  if(!presenting)return;float t=Time.unscaledTime;
  if(craterGlow!=null)craterGlow.intensity=glowIntensity*(.85f+.15f*Mathf.Sin(t*1.7f)+.08f*Mathf.Sin(t*4.3f));
  if(lightning!=null){if(t>=nextFlash){flashUntil=t+.15f;nextFlash=t+8+Mathf.PerlinNoise(t,2)*12;}lightning.enabled=t<flashUntil;}}
- void Begin(){view=Camera.main;if(view==null)return;if((hillside==null||volcano==null)&&!Resolve())return;foreach(var member in FindObjectsByType<PopulationMember>(FindObjectsInactive.Include,FindObjectsSortMode.None))if(member.Id=="CH001"){iren=member;break;}if(iren!=null){originalPosition=iren.transform.position;originalRotation=iren.transform.rotation;iren.transform.position=hillside.position;iren.transform.LookAt(new Vector3(volcano.position.x,hillside.position.y,volcano.position.z));}presenting=true;previousPosition=view.transform.position;previousRotation=view.transform.rotation;
+ void Begin(){view=Camera.main;if(view==null)return;if((hillside==null||volcano==null)&&!Resolve())return;var hill=hillside.position;if(TerrainGrounding.TryHeight(hill,out float height)){hill.y=height+.12f;hillside.position=hill;}foreach(var member in FindObjectsByType<PopulationMember>(FindObjectsInactive.Include,FindObjectsSortMode.None))if(member.Id=="CH001"){iren=member;break;}if(iren!=null){originalPosition=iren.transform.position;originalRotation=iren.transform.rotation;TerrainGrounding.PlaceActor(iren.transform,hillside.position,iren.transform.rotation);iren.transform.LookAt(new Vector3(volcano.position.x,hillside.position.y,volcano.position.z));}presenting=true;previousPosition=view.transform.position;previousRotation=view.transform.rotation;
  var direction=Vector3.ProjectOnPlane(volcano.position-hillside.position,Vector3.up).normalized;if(direction.sqrMagnitude<.01f)direction=Vector3.forward;
- var right=Vector3.Cross(Vector3.up,direction);view.transform.position=hillside.position-direction*5+right*2+Vector3.up*2.2f;view.transform.LookAt(Vector3.Lerp(hillside.position+Vector3.up*1.5f,volcano.position,.08f));
+ var right=Vector3.Cross(Vector3.up,direction);view.transform.position=TerrainGrounding.AboveGround(hillside.position-direction*5+right*2+Vector3.up*2.2f,2.2f);view.transform.LookAt(Vector3.Lerp(hillside.position+Vector3.up*1.5f,volcano.position,.08f));
  foreach(var item in equippedPresentation??System.Array.Empty<GameObject>())if(item!=null)item.SetActive(true);
  var plume=GetComponent<VolcanicPlume>();if(plume==null)plume=gameObject.AddComponent<VolcanicPlume>();if(plume.InitializeAt(volcano.position)){plume.MenuPresentation=true;foreach(var legacy in new[]{smoke,embers})if(legacy!=null)legacy.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);}else{foreach(var legacy in new[]{smoke,embers})if(legacy!=null)legacy.Play(true);}foreach(var p in new[]{clouds,ash})if(p!=null){var main=p.main;main.useUnscaledTime=true;p.Play(true);}
  if(craterGlow!=null)craterGlow.enabled=!plume.Ready;nextFlash=Time.unscaledTime+8;}
- void End(){presenting=false;var plume=GetComponent<VolcanicPlume>();if(plume!=null)plume.MenuPresentation=false;if(iren!=null)iren.transform.SetPositionAndRotation(originalPosition,originalRotation);if(generated!=null){Destroy(generated);hillside=null;volcano=null;}if(view!=null)view.transform.SetPositionAndRotation(previousPosition,previousRotation);foreach(var item in equippedPresentation??System.Array.Empty<GameObject>())if(item!=null)item.SetActive(false);foreach(var p in new[]{smoke,clouds,ash,embers})if(p!=null){var main=p.main;main.useUnscaledTime=false;}if(lightning!=null)lightning.enabled=false;}
+ void End(){presenting=false;var plume=GetComponent<VolcanicPlume>();if(plume!=null)plume.MenuPresentation=false;if(iren!=null)TerrainGrounding.PlaceActor(iren.transform,originalPosition,originalRotation);if(generated!=null){Destroy(generated);hillside=null;volcano=null;}if(view!=null)view.transform.SetPositionAndRotation(TerrainGrounding.AboveGround(previousPosition,2.2f),previousRotation);foreach(var item in equippedPresentation??System.Array.Empty<GameObject>())if(item!=null)item.SetActive(false);foreach(var p in new[]{smoke,clouds,ash,embers})if(p!=null){var main=p.main;main.useUnscaledTime=false;}if(lightning!=null)lightning.enabled=false;}
  void OnDisable(){if(presenting)End();}
 }

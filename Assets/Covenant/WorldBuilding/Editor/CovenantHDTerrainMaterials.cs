@@ -10,7 +10,7 @@ public static class CovenantHDTerrainMaterials
     const string Root = "Assets/World/Textures/HD/";
     static readonly Dictionary<string, string> Sets = new Dictionary<string, string>
     {
-        {"grass", "grass_ground"}, {"forest_grass", "leafy_grass"},
+        {"grass", "leafy_grass"}, {"forest_grass", "leafy_grass"},
         {"rock", "rocky_terrain_02"}, {"soil", "farm_soil"},
         {"dirt", "grass_path_3"}, {"paving", "cobblestone_floor_09"}
     };
@@ -122,8 +122,19 @@ public static class CovenantHDTerrainMaterials
     }
 
     [MenuItem("Covenant/World/Apply HD Terrain Materials")]
-    public static void Apply()
+    public static void Apply() => ApplySets(Sets);
+
+    [MenuItem("Covenant/World/Repair Grass and Ground Anchors")]
+    public static void RepairGrassAndGroundAnchors()
     {
+        if (!ApplySets(new Dictionary<string, string> { {"grass", "leafy_grass"}, {"forest_grass", "leafy_grass"} })) return;
+        Covenant.WorldBuilding.CovenantGroundAnchors.Refresh();
+        AssetDatabase.SaveAssets();
+    }
+
+    static bool ApplySets(Dictionary<string, string> sets)
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Exit Play mode first.");
         CovenantPrefabLibraryAudit.RequireIdle();
         var scene = SceneManager.GetActiveScene();
         if (scene.path != "Assets/Scenes/GameWorld.unity")
@@ -136,13 +147,13 @@ public static class CovenantHDTerrainMaterials
             if (!terrain.terrainData) continue;
             terrains.Add(terrain);
             foreach (var layer in terrain.terrainData.terrainLayers)
-                if (layer && Sets.ContainsKey(layer.name)) layers.Add(layer);
+                if (layer && sets.ContainsKey(layer.name)) layers.Add(layer);
         }
         if (layers.Count == 0) throw new InvalidOperationException("No matching terrain layers found.");
         Covenant.WorldBuilding.CovenantTerrainWeatherBinding.RequireShaders();
         Covenant.WorldBuilding.CovenantTerrainHeightBinding.Validate(terrains);
         var maps = new Dictionary<string, (Texture2D diffuse, Texture2D normal)>();
-        foreach (var pair in Sets)
+        foreach (var pair in sets)
         {
             string prefix = Root + pair.Value + "/" + pair.Value;
             var diffuse = AssetDatabase.LoadAssetAtPath<Texture2D>(prefix + "_diff_4k.jpg");
@@ -154,22 +165,25 @@ public static class CovenantHDTerrainMaterials
             if (string.IsNullOrEmpty(AssetDatabase.GetAssetPath(layer)))
                 throw new InvalidOperationException("Unsaved terrain layer: " + layer.name);
         if (!EditorUtility.DisplayDialog("Apply HD terrain materials",
-            "Replace albedo and normal maps on existing shared terrain layers? Heights, paint weights and layer order remain unchanged.", "Apply", "Cancel")) return;
+            "Replace albedo and normal maps on existing shared terrain layers? Heights, paint weights and layer order remain unchanged.", "Apply", "Cancel")) return false;
         var packed = new Dictionary<string, Texture2D>();
-        foreach (var pair in Sets) packed.Add(pair.Key, PackSmoothness(pair.Value));
         var masks = new Dictionary<string, Texture2D>();
-        foreach (var pair in Sets) masks.Add(pair.Key, PackTerrainMask(pair.Value));
+        foreach (var set in new HashSet<string>(sets.Values))
+        {
+            packed.Add(set, PackSmoothness(set));
+            masks.Add(set, PackTerrainMask(set));
+        }
         foreach (var layer in layers)
         {
             Undo.RecordObject(layer, "Apply HD terrain textures");
             var map = maps[layer.name];
-            layer.diffuseTexture = packed[layer.name];
+            layer.diffuseTexture = packed[sets[layer.name]];
             layer.normalMapTexture = map.normal;
             layer.normalScale = 1f;
             layer.metallic = 0f;
             layer.smoothness = 1f;
             layer.smoothnessSource = TerrainLayerSmoothnessSource.DiffuseAlphaChannel;
-            layer.maskMapTexture = masks[layer.name];
+            layer.maskMapTexture = masks[sets[layer.name]];
             layer.maskMapRemapMin = Vector4.zero;
             layer.maskMapRemapMax = Vector4.one;
             EditorUtility.SetDirty(layer);
@@ -184,5 +198,6 @@ public static class CovenantHDTerrainMaterials
         AssetDatabase.SaveAssets();
         UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
         Debug.Log("HD terrain textures, height bindings and weather materials applied to " + layers.Count + " layers. Sand and ash unchanged.");
+        return true;
     }
 }

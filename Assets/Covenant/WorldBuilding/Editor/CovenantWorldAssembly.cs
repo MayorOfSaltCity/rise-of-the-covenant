@@ -1439,6 +1439,7 @@ public static class CovenantWorldAssembly
             foreach(var root in scene.GetRootGameObjects().Where(g=>g.name=="Trivium People"||g.CompareTag("Player")))
             {
                 var actors=root.GetComponentsInChildren<CharacterController>(true).Select(c=>c.transform)
+                    .Concat(root.GetComponentsInChildren<PopulationMember>(true).Select(m=>m.transform))
                     .Concat(root.GetComponentsInChildren<UnityEngine.AI.NavMeshAgent>(true).Select(a=>a.transform)).Distinct();
                 foreach(var actor in actors)
                 {
@@ -1463,6 +1464,7 @@ public static class CovenantWorldAssembly
                 CovenantLandscapeRelief.Apply(terrains.Cast<Terrain>().ToArray(),roads.Select(r=>new CovenantSettlementTerrain.Street(r.a,r.b,r.half,r.paint)));
             EditorSceneManager.MarkSceneDirty(scene);
             CovenantTerrainWeatherBinding.Refresh(terrains.Cast<Terrain>().ToList());
+            CovenantGroundAnchors.Refresh();
             if(!EditorSceneManager.SaveScene(scene))throw new InvalidOperationException("Unable to save refit scene");
             SaveRegionalNetwork(regionalRoads,regionalFootways);
             AssetDatabase.SaveAssets();
