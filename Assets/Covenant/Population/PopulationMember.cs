@@ -114,7 +114,7 @@ public sealed class PopulationMember : MonoBehaviour
             skin.updateWhenOffscreen=false;
         }
         foreach(var animator in animators)
-            if(animator!=null)animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;
+            if(animator!=null){animator.enabled=true;animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;}
     }
     void LateUpdate()
     {

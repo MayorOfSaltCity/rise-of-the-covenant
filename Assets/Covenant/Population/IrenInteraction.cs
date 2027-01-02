@@ -24,6 +24,9 @@ public sealed class IrenInteraction : MonoBehaviour
     PopulationMember target, partner;
     PopulationStreamer streamer;
     float nextScan; int turns;
+    const float ConversationIdleSeconds=45f;
+    float conversationIdle;
+    void TouchConversation(){conversationIdle=0;}
     Guid conversationId;
     bool npcInitiated,hasRetry,failedOpening,failedChoicesOnly;
     string[] playerChoices=Array.Empty<string>();
@@ -35,6 +38,11 @@ public sealed class IrenInteraction : MonoBehaviour
     string invitationPreview="";
     string liveReply="";
     public bool IsConversingWith(PopulationMember npc)=>PanelOpen&&panel=="Talk"&&partner==npc;
+    bool CanContinueTalk(PopulationMember npc)
+    {
+        if(!IsConversingWith(npc)||npc==null||!npc.IsPresented||!npc.isActiveAndEnabled)return false;
+        var combat=npc.GetComponent<Combatant>();return combat==null||combat.Active;
+    }
     public bool HasIncoming(PopulationMember npc)=>incoming==npc&&!PanelOpen;
     public bool CanReceiveNpcConversation=>!PanelOpen&&incoming==null&&actions!=null&&actions.Condition.Conscious&&GameLifecycle.Instance!=null&&GameLifecycle.Instance.Modes.AcceptsMovement;
     string panel="", reply="", status="";
@@ -82,7 +90,17 @@ public sealed class IrenInteraction : MonoBehaviour
         if(PanelOpen)
         {
             if(Input.GetKeyDown(KeyCode.Escape))Close();
-            else if(!Reach(partner,panel=="Talk"?3.5f:2.5f)){status="Conversation interrupted: resident is no longer reachable.";Close();}
+            else if(panel=="Talk")
+            {
+                if(!CanContinueTalk(partner))Close();
+                else if(pending!=null)TouchConversation(); // model latency is never player inactivity
+                else
+                {
+                    conversationIdle+=Time.unscaledDeltaTime;
+                    if(conversationIdle>=ConversationIdleSeconds){status="Conversation ended after 45 seconds of inactivity.";Close();}
+                }
+            }
+            else if(!Reach(partner)){status="Resident is no longer reachable.";Close();}
             return;
         }
         if(Time.time>=nextScan)
@@ -127,6 +145,7 @@ public sealed class IrenInteraction : MonoBehaviour
         incoming=null;invitation=null;invitationSession=null;invitationToken=null;
         partner=requested;turns=0;panel=kind;PlayerInteractionState.PanelOpen=true;status="";reply="";playerChoices=Array.Empty<string>();session=new ConversationSession();
         conversationId=Guid.NewGuid();npcInitiated=initiated;hasRetry=false;
+        TouchConversation();
         if(kind=="Talk")
         {
             partner.GetComponent<PopulationLife>()?.HoldPlayerConversation(this);
@@ -163,10 +182,11 @@ public sealed class IrenInteraction : MonoBehaviour
             if(token.IsCancellationRequested||pending!=token||conversationId!=id||partner!=resident)return;
             pending=null;
             if(response==null){session=new ConversationSession();Speak("",true);return;}
-            if(response.Silence){Close();return;}
+            if(response.Silence){liveReply="";status=resident.DisplayName+" has nothing further to add.";TouchConversation();return;}
             var npc=resident.GetComponent<NpcIdentity>();var host=FindFirstObjectByType<NpcWorldHost>();
             if(npc==null||host==null){Close();return;}
             liveReply="";reply=response.Text;playerChoices=response.PlayerReplies??Array.Empty<string>();
+            TouchConversation();
             streamer.Conversations.RecordDialogueTurn(host.World,id,npc.Id,"CH001",npc.HomeSettlement,Now,npc.Id,reply);
         }
         finally{if(pending==token)pending=null;token.Dispose();}
@@ -175,6 +195,9 @@ public sealed class IrenInteraction : MonoBehaviour
     bool Permit(NpcIdentity npc,string message)
     {
         var mind=streamer?.Conversations;if(mind==null)return false;
+        // Once the exchange is accepted, short turn-count/personality budgets do not
+        // dismiss the resident. Player dismissal or the idle timer owns its lifetime.
+        if(turns>0){turns++;TouchConversation();return true;}
         var decision=mind.Assess(npc,"CH001",Now,partner.GetComponent<PopulationLife>()?.IndustryWorking==true,turns,turns==0,FindFirstObjectByType<NpcWorldHost>()?.World);
         if(decision==ConversationMind.Decision.Continue){turns++;return true;}
         var host=FindFirstObjectByType<NpcWorldHost>();
@@ -187,17 +210,18 @@ public sealed class IrenInteraction : MonoBehaviour
             var will=streamer.FreeWill.Get(npc.Id);
             if(will!=null){will.Action=FreeWillController.Intent.Fight;will.Opponent="CH001";will.Until=(long)(Now/3600)+1;will.Armed=false;}
         }
-        Debug.Log($"Dialogue encounter ended: {npc.Id} {decision}");
-        status=npc.DisplayName+" ends the conversation.";
-        Close();return false;
+        Debug.Log($"Dialogue response declined: {npc.Id} {decision}; awaiting player dismissal or inactivity timeout.");
+        status=npc.DisplayName+" does not wish to continue speaking.";
+        playerChoices=Array.Empty<string>();TouchConversation();return false;
     }
     async void Speak(string message,bool opening=false,bool retry=false,bool choicesOnly=false,int tone=-1)
     {
-        if(pending!=null||!Reach(partner,3.5f)||(!opening&&string.IsNullOrWhiteSpace(message)))return;
+        if(pending!=null||!CanContinueTalk(partner)||(!opening&&string.IsNullOrWhiteSpace(message)))return;
         var npc=partner.GetComponent<NpcIdentity>();
         var host=FindFirstObjectByType<NpcWorldHost>();
         if(npc==null||host==null||streamer?.Conversations==null){Debug.LogWarning("Dialogue context unavailable.");status="Conversation unavailable.";return;}
         if(!choicesOnly&&!retry&&(!opening||!npcInitiated)&&!Permit(npc,message))return;
+        TouchConversation();
         var turnSession=session;var id=conversationId;var mind=streamer.Conversations;var resident=partner;
         // The speaking player was physically present and heard. Store the statement as an utterance,
         // not as a verified world fact, even if inference fails. Retrying must not record it twice.
@@ -227,7 +251,7 @@ public sealed class IrenInteraction : MonoBehaviour
             if(choicesOnly)
             {
                 var generated=await PlayerResponseChoices.OpeningAsync(model,"Iren",npc.DisplayName,npc.HomeSettlement,npc.Occupation,deadline.Token);
-                if(!token.IsCancellationRequested&&pending==token&&conversationId==id&&Reach(partner,3.5f)&&partner==resident)
+                if(!token.IsCancellationRequested&&pending==token&&conversationId==id&&CanContinueTalk(partner)&&partner==resident)
                     playerChoices=generated;
                 return;
             }
@@ -239,22 +263,23 @@ public sealed class IrenInteraction : MonoBehaviour
                 Array.Empty<QuestContext>(),new[]{"CH001",npc.HomeSettlement})
                 {SpeakerName=npc.DisplayName,SpeakerBiography=npc.Biography,ConversationInitiator=npcInitiated?npc.Id:"CH001",OfferPlayerChoices=true,SurvivalContext=streamer.Industry?.DescribeSurvival(resident.StableId)};
             var response=await engine.SpeakAsync(request,turnSession,deadline.Token);
-            if(!token.IsCancellationRequested&&pending==token&&conversationId==id&&Reach(partner,3.5f)&&partner==resident)
+            if(!token.IsCancellationRequested&&pending==token&&conversationId==id&&CanContinueTalk(partner)&&partner==resident)
             {
-                if(response.Silence){mind.Refused(npc.Id,"CH001",Now);status=npc.DisplayName+" ends the conversation.";Close();}
+                if(response.Silence){mind.Refused(npc.Id,"CH001",Now);status=npc.DisplayName+" has nothing further to add.";playerChoices=Array.Empty<string>();TouchConversation();}
                 else
                 {
                     status="";reply=response.Text;playerChoices=response.PlayerReplies??Array.Empty<string>();
+                    TouchConversation();
                     mind.RecordDialogueTurn(host.World,id,npc.Id,"CH001",npc.HomeSettlement,Now,npc.Id,reply);
                     if(response.PositiveWeight.HasValue&&response.NegativeWeight.HasValue&&response.PositiveWeight.Value>0&&response.NegativeWeight.Value>0&&Mathf.Abs(response.PositiveWeight.Value-response.NegativeWeight.Value)<=.1f&&npc.Personality.Aggression<.65f)
-                    {mind.ResolveDisagreement(host.World,npc,"CH001",Now,response.PositiveWeight.Value,response.NegativeWeight.Value);status=npc.DisplayName+": "+reply;Close();}
+                    {mind.ResolveDisagreement(host.World,npc,"CH001",Now,response.PositiveWeight.Value,response.NegativeWeight.Value);status=npc.DisplayName+": "+reply;}
                 }
             }
         }
         catch(OperationCanceledException) when(token.IsCancellationRequested){}
         catch(Exception ex)
         {
-            if(!token.IsCancellationRequested&&pending==token&&conversationId==id&&Reach(partner,3.5f))
+            if(!token.IsCancellationRequested&&pending==token&&conversationId==id&&CanContinueTalk(partner))
             {
                 failedMessage=message;failedOpening=opening;failedChoicesOnly=choicesOnly;hasRetry=true;
                 status="Conversation unavailable. Try again.";
@@ -325,7 +350,7 @@ public sealed class IrenInteraction : MonoBehaviour
             streamer?.Conversations?.MarkEncounter(partner.StableId,"CH001",Now);
             partner.GetComponent<PopulationLife>()?.EndPlayerConversation(this);
         }
-        pending?.Cancel();pending=null;liveReply="";panel="";partner=null;hasRetry=false;playerChoices=Array.Empty<string>();PlayerInteractionState.PanelOpen=false;
+        pending?.Cancel();pending=null;liveReply="";panel="";partner=null;hasRetry=false;playerChoices=Array.Empty<string>();PlayerInteractionState.PanelOpen=false;TouchConversation();
     }
     void CivilianCommands()
     {
@@ -452,7 +477,10 @@ public sealed class IrenInteraction : MonoBehaviour
             if(incoming!=null&&Reach(incoming)&&GUILayout.Button(incoming.DisplayName+" wants to talk [E]"))OpenFor("Talk",incoming,true);
             GUILayout.Label(status);GUILayout.EndArea();return;
         }
-        GUILayout.BeginArea(new Rect(Screen.width*.2f,Screen.height*.15f,Screen.width*.6f,Screen.height*.7f),GUI.skin.box);
+        var dialogueArea=new Rect(Screen.width*.2f,Screen.height*.15f,Screen.width*.6f,Screen.height*.7f);
+        if(panel=="Talk"&&dialogueArea.Contains(Event.current.mousePosition)&&
+            (Event.current.type==EventType.MouseDown||Event.current.type==EventType.ScrollWheel||Event.current.type==EventType.KeyDown))TouchConversation();
+        GUILayout.BeginArea(dialogueArea,GUI.skin.box);
         GUILayout.Label(partner!=null?partner.DisplayName:"Resident");
         if(panel=="Talk")
         {
@@ -490,7 +518,7 @@ public sealed class IrenInteraction : MonoBehaviour
             }
             GUILayout.EndScrollView();
         }
-        if(pending==null)GUILayout.Label(status);if(GUILayout.Button("Close"))Close();GUILayout.EndArea();
+        if(pending==null)GUILayout.Label(status);if(GUILayout.Button(panel=="Talk"?"Dismiss":"Close"))Close();GUILayout.EndArea();
     }
     void OnDisable(){if(incoming!=null)CancelNpcConversation(incoming);Close();}
     void OnDestroy(){foreach(var icon in merchantIcons.Values)if(icon!=null)Destroy(icon);merchantIcons.Clear();if(fist!=null)Destroy(fist);foreach(var item in definitions)Destroy(item);if(catalogue!=null)Destroy(catalogue);}

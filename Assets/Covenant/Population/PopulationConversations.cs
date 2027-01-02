@@ -81,6 +81,9 @@ public sealed class PopulationConversations : MonoBehaviour
     {
         if(approaching!=null)
         {
+            // Acceptance transfers ownership to the dialogue panel. Cancelling the old
+            // approach here would clear the confirmed conversation's locomotion hold.
+            if(player!=null&&player.IsConversingWith(approaching)){approaching=null;return;}
             player?.CancelNpcConversation(approaching);
             approaching.GetComponent<PopulationLife>()?.EndPlayerConversation(player);
         }
@@ -92,8 +95,9 @@ public sealed class PopulationConversations : MonoBehaviour
         if(player==null){CancelApproach();return;}
         if(approaching!=null)
         {
+            if(player.IsConversingWith(approaching)){approaching=null;return;}
             if(!Available(approaching)||world.FreeWill.Get(approaching.StableId)?.Action==FreeWillController.Intent.Fight||
-                approaching.GetComponent<PopulationLife>()?.HasShelterRoute==true||!player.HasIncoming(approaching)||Now>=approachUntil||
+                approaching.GetComponent<PopulationLife>()?.HasShelterRoute==true||!player.HasIncoming(approaching)||Time.unscaledTime>=approachUntil||
                 Vector3.Distance(player.transform.position,approaching.transform.position)>12)
             {CancelApproach();return;}
             // Only the resident who requested the encounter may open its dialogue panel.
@@ -117,7 +121,7 @@ public sealed class PopulationConversations : MonoBehaviour
         if(player.ReceiveNpcConversation(candidate))return;
         if(!candidate.GetComponent<PopulationLife>().TryApproachPlayer(player))
         {player.CancelNpcConversation(candidate);return;}
-        approaching=candidate;approachUntil=Now+900;nextApproachPath=Time.time+1;
+        approaching=candidate;approachUntil=Time.unscaledTime+45f;nextApproachPath=Time.time+1;
     }
     public string Speech(string id)=>speech.TryGetValue(id,out var value)?value:"";
     bool Available(PopulationMember m)=>m!=null&&m.IsPresented&&m.isActiveAndEnabled&&m.GetComponent<CharacterActions>()?.Condition.Conscious==true;

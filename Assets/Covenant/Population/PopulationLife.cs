@@ -226,6 +226,8 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     RoutineSlot OverrideDuty(RoutineSlot slot)
     {
         constructionWorking=false;industryWorking=false;
+        if(playerContact!=null&&playerContact.IsConversingWith(member))
+            return new RoutineSlot{Activity=NpcActivity.Idle,Destination=null};
         var p=freeWill?.Get(member.Sheet.StableId);
         if(p==null||points==null)return slot;
         if(HasShelterRoute&&p.Action!=FreeWillController.Intent.Fight)return new RoutineSlot{Activity=NpcActivity.Travel,Destination=shelterAnchor};
@@ -476,7 +478,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     PopulationMotionTask Task()
     {
         if(!configured)return PopulationMotionTask.None;
-        if(playerContact!=null&&playerContact.IsConversingWith(member)&&freeWill?.Get(member.Sheet.StableId)?.Action!=FreeWillController.Intent.Fight)
+        if(playerContact!=null&&playerContact.IsConversingWith(member))
         {
             var face=playerContact.transform.position-transform.position;face.y=0;
             if(face.sqrMagnitude>.02f)transform.rotation=Quaternion.RotateTowards(transform.rotation,Quaternion.LookRotation(face),Time.deltaTime*180);

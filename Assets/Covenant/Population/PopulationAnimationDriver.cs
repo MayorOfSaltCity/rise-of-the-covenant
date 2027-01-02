@@ -25,6 +25,12 @@ public sealed class PopulationAnimationDriver
 
     public bool Ensure(Animator candidate,PopulationAnimationLibrary source,PopulationCharacterSheet sheet,int variationSeed,int revision)
     {
+        // Regional quality changes must not leave a presented body frozen.
+        if(candidate!=null)
+        {
+            if(!candidate.enabled)candidate.enabled=true;
+            if(candidate.cullingMode!=AnimatorCullingMode.AlwaysAnimate)candidate.cullingMode=AnimatorCullingMode.AlwaysAnimate;
+        }
         if(graph.IsValid()&&candidate!=null&&animator==candidate&&avatar==candidate.avatar&&library==source&&avatarRevision==revision)return true;
         if(candidate==null||candidate.avatar==null||!candidate.avatar.isValid||!candidate.avatar.isHuman||
            source==null||source.For(sheet)==null||!source.For(sheet).Valid){Dispose();return false;}
