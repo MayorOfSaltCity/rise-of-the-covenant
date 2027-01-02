@@ -8,6 +8,7 @@ Removal affects future commits, not historical Git objects. Other machines must 
 
 ## Local-only imports
 
+- [HD texture maps](asset-index/assets-040.md) (131 maps in 29 sets, with map roles, paths, Unity GUIDs and SHA-256 hashes). Imported locally into `Assets/World/Textures/HD/`; preserve image and metadata files together.
 - [Realistic Terrain Textures Lite](asset-index/assets-039.md) (118 files, including the folder `.meta` file). Restore the directory and its `.meta` files separately on a fresh checkout.
 
 ## Previously tracked assets
