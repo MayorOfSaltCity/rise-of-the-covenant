@@ -44,16 +44,29 @@ inline void CovenantApplyTerrainWeather(float3 worldPos, float3 geometricNormal,
     smoothness=lerp(smoothness,.62,max(wet,rain)*(1-snow));
     smoothness=lerp(smoothness,.94,puddle);
     smoothness=lerp(smoothness,.25,snow);
+    // Two staggered ripple fields avoid synchronized, repeating rain rings.
+    // Fade subpixel ripples to prevent distant shimmer and wasted work.
     float2 ripple=0;
-    if(puddle>.001 && rain>.001)
+    float pixelWidth=max(length(ddx(p)),length(ddy(p)));
+    float rippleDetail=1-smoothstep(.025,.085,pixelWidth);
+    if(puddle>.001 && rain>.001 && rippleDetail>.001)
     {
-        float2 q=p*13;
-        float2 cell=floor(q);
-        float2 offset=frac(q)-.5;
-        float radius=length(offset);
-        float phase=frac(_Time.y*1.7+CovenantWeatherHash(cell));
-        float wave=sin((radius-phase*.7)*42)*exp(-abs(radius-phase*.7)*22);
-        ripple=offset/max(radius,.001)*wave*.12*rain;
+        [unroll] for(int layer=0;layer<2;layer++)
+        {
+            float2 q=p*(layer==0?11.0:16.0)+layer*float2(.37,.71);
+            float2 cell=floor(q);
+            float2 center=.5+(float2(CovenantWeatherHash(cell+19.1),
+                CovenantWeatherHash(cell+47.3))-.5)*.24;
+            float2 offset=frac(q)-center;
+            float radius=length(offset);
+            float phase=frac(_Time.y*(layer==0?1.45:1.91)+CovenantWeatherHash(cell+layer*31.0));
+            float delta=radius-phase*.58;
+            float envelope=exp(-abs(delta)*26)*sin(phase*3.14159265);
+            envelope*=1-smoothstep(.24,.37,radius);
+            float wave=sin(delta*48)*envelope;
+            ripple+=offset/max(radius,.001)*wave*.075;
+        }
+        ripple*=rain*rippleDetail;
     }
     half3 waterNormal=normalize(half3(ripple.x,ripple.y,1));
     tangentNormal=normalize(lerp(tangentNormal,waterNormal,puddle));
