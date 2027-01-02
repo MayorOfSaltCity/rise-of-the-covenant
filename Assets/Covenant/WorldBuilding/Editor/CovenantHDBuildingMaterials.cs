@@ -15,6 +15,7 @@ namespace Covenant.WorldBuilding
         {
             {"ashlar","rock_wall_13"}, {"basalt","rock_wall_16"},
             {"ruinstone","rustic_stone_wall_02"}, {"cobble","cobblestone_floor_09"},
+            {"sandstone","rock_wall_17"}, {"slate","dark_rock"}, {"blueslate","dark_rock_02"},
             {"thatch","thatch_roof_angled"}
         };
         sealed class Surface
@@ -66,7 +67,7 @@ namespace Covenant.WorldBuilding
                 EditorUtility.SetDirty(s.material);
             }
             AssetDatabase.SaveAssets();
-            Debug.Log("HD building maps applied. Existing timber, plaster, brick, glass and other unmatched materials retained.");
+            Debug.Log("HD building maps applied. Existing timber, plaster, brick, marble, glass and other unmatched materials retained.");
         }
 
         static Texture2D Pack(Surface s)
