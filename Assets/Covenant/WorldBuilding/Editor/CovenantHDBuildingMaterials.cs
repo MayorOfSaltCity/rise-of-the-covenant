@@ -25,7 +25,18 @@ namespace Covenant.WorldBuilding
             public string key;
         }
         [MenuItem("Covenant/World/Apply HD Building Materials")]
-        public static void Apply()
+        public static void Apply() => ApplySets(Sets);
+
+        [MenuItem("Covenant/World/Roof Materials/Angled Thatch")]
+        static void AngledThatch() => ApplyRoof("thatch_roof_angled");
+        [MenuItem("Covenant/World/Roof Materials/Reed 03")]
+        static void Reed03() => ApplyRoof("reed_roof_03");
+        [MenuItem("Covenant/World/Roof Materials/Reed 04")]
+        static void Reed04() => ApplyRoof("reed_roof_04");
+
+        static void ApplyRoof(string set) => ApplySets(new Dictionary<string,string> { {"thatch",set} });
+
+        static void ApplySets(Dictionary<string,string> assignments)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
                 throw new InvalidOperationException("Exit Play mode first.");
@@ -34,7 +45,7 @@ namespace Covenant.WorldBuilding
             if (!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
                 throw new InvalidOperationException("Building weather shader unavailable.");
             var surfaces = new List<Surface>();
-            foreach (var pair in Sets)
+            foreach (var pair in assignments)
             {
                 var material = AssetDatabase.LoadAssetAtPath<Material>(Generated + "Materials/" + pair.Key + ".mat");
                 if (!material) { Debug.LogWarning("Missing building material: " + pair.Key); continue; }
@@ -75,7 +86,9 @@ namespace Covenant.WorldBuilding
             const int size = 2048;
             string folder = Generated + "HDMaterialMasks";
             if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder(Generated.TrimEnd('/'), "HDMaterialMasks");
-            string path = folder + "/" + s.key + "_pbr.png";
+            string path = folder + "/" + s.key + "_" + s.height.name.Replace("_disp_4k", "") + "/" + s.key + "_pbr.png";
+            string variantFolder = Path.GetDirectoryName(path).Replace('\\', '/');
+            if (!AssetDatabase.IsValidFolder(variantFolder)) AssetDatabase.CreateFolder(folder, Path.GetFileName(variantFolder));
             var previous = RenderTexture.active;
             var rt = RenderTexture.GetTemporary(size,size,0,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
             var image = new Texture2D(size,size,TextureFormat.RGBA32,false,true);
