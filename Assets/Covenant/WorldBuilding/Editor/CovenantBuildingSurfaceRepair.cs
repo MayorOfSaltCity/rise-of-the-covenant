@@ -70,7 +70,7 @@ namespace Covenant.WorldBuilding
                 || path == Root + "ArchitectureBevel/" + key + "_Bevel.asset";
         }
 
-        internal static int RepairLoadedMeshes()
+        internal static int RepairLoadedMeshes(System.Collections.Generic.ISet<string> keys=null)
         {
             int repaired = 0;
             foreach (var filter in UnityEngine.Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include, FindObjectsSortMode.None))
@@ -79,6 +79,7 @@ namespace Covenant.WorldBuilding
                 string path = PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(filter.gameObject);
                 if (string.IsNullOrEmpty(path) || !path.StartsWith(Buildings, StringComparison.Ordinal)) continue;
                 string key = Path.GetFileNameWithoutExtension(path);
+                if(keys!=null&&!keys.Contains(key))continue;
                 var source = PrefabUtility.GetCorrespondingObjectFromSource(filter);
                 if (source == null || !IsGeneratedMesh(source.sharedMesh, key)) continue;
                 bool altered = false;

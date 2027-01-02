@@ -85,6 +85,28 @@ namespace Covenant.Weathering
             "marble" => .0058f, "brick" => .0136f, "ruinstone" => .015f, _ => 0
         };
 
+        public static void ConfigureWindowGlass(Material material)
+        {
+            if (material == null) return;
+            material.color = new Color(.82f,.92f,.96f,.16f);
+            material.mainTexture = null;
+            material.SetFloat("_BumpScale",.12f);
+            material.SetFloat("_Glossiness",.86f);
+            material.SetFloat("_Metallic",0);
+            material.SetFloat("_Mode",3);
+            material.SetInt("_SrcBlend",(int)UnityEngine.Rendering.BlendMode.One);
+            material.SetInt("_DstBlend",(int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            material.SetInt("_ZWrite",0);
+            material.DisableKeyword("_ALPHATEST_ON");
+            material.DisableKeyword("_ALPHABLEND_ON");
+            material.EnableKeyword("_ALPHAPREMULTIPLY_ON");
+            material.DisableKeyword("_EMISSION");
+            material.SetColor("_EmissionColor",Color.black);
+            material.globalIlluminationFlags=MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+            material.SetOverrideTag("RenderType","Transparent");
+            material.renderQueue=3000;
+        }
+
         public static bool Configure(Material material, Shader shader)
         {
             if (material == null || shader == null || !shader.isSupported || !EligibleMaterial(material.name)) return false;
@@ -108,7 +130,7 @@ namespace Covenant.Weathering
             material.SetFloat("_WallMasonry", IsMasonry(material.name) ? 1 : 0);
             material.SetFloat("_WallPlaster", IsPlaster(material.name) ? 1 : 0);
             material.SetFloat("_WallTimber", IsTimber(material.name) ? 1 : 0);
-            material.SetFloat("_ReliefDepth", MasonryRelief(material.name));
+            material.SetFloat("_ReliefDepth", IsPlaster(material.name) ? .0065f : MasonryRelief(material.name));
             if (IsMasonry(material.name) || IsPlaster(material.name) || IsTimber(material.name))
                 material.SetFloat("_Metallic", 0);
             material.SetFloat("_Grime", wear.x);

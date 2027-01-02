@@ -17,6 +17,8 @@ public static class WorldMeshRelevance
         Vector3 point=location+Vector3.up;
         float d=Vector3.Distance(view.transform.position,point);
         float nearby=Vector3.Distance(player,location);
+        if(nearby>=radius*.67f&&nearby>=23&&d>radius&&(predictedEye-point).sqrMagnitude>(radius+34)*(radius+34))
+            return new Demand(false,false,1,200+Mathf.Min(d,nearby));
         var vp=view.WorldToViewportPoint(point);
         float pixels=view.orthographic?view.pixelHeight*1.8f/Mathf.Max(.1f,view.orthographicSize*2):
             view.pixelHeight*1.8f/(2*Mathf.Max(1,d)*Mathf.Tan(view.fieldOfView*Mathf.Deg2Rad*.5f));
@@ -25,7 +27,7 @@ public static class WorldMeshRelevance
         // A near reserve handles quick camera turns. Outer band opens only where a future view is plausible.
         bool visible=nearby<23||(inView&&d<=radius&&pixels>=12);
         bool prepare=visible||nearby<radius*.67f||
-            (expanded&&Vector3.Distance(predictedEye,point)<=radius+34);
+            (expanded&&(predictedEye-point).sqrMagnitude<=(radius+34)*(radius+34));
         int lod=pixels>=65||nearby<20?0:1;
         float priority=(visible?0:200)+Mathf.Min(d,nearby)-(inView?12:0);
         return new Demand(visible,prepare,lod,priority);
@@ -33,8 +35,7 @@ public static class WorldMeshRelevance
     public static PerformanceTier Tier(MobilePerformance performance)
     {
         string name=QualitySettings.names[QualitySettings.GetQualityLevel()];
-        var cap=name.IndexOf("Low",System.StringComparison.OrdinalIgnoreCase)>=0?PerformanceTier.Low:
-            name.IndexOf("High",System.StringComparison.OrdinalIgnoreCase)>=0?PerformanceTier.High:PerformanceTier.Balanced;
+        var cap=PerformancePolicy.QualityTier(name);
         return performance==null?cap:(PerformanceTier)Mathf.Min((int)cap,(int)performance.Tier);
     }
     public static int VisibleBudget(PerformanceTier t)=>t==PerformanceTier.Low?18:t==PerformanceTier.High?40:30;
@@ -47,5 +48,10 @@ public static class WorldMeshRelevance
         terrain.treeBillboardDistance=tier==PerformanceTier.Low?35:tier==PerformanceTier.High?85:55;
         terrain.treeMaximumFullLODCount=tier==PerformanceTier.Low?28:tier==PerformanceTier.High?100:54;
         terrain.treeCrossFadeLength=8;
+        // Terrain detail rendering has its own distance culling; trees retain the existing budget.
+        terrain.detailObjectDistance=tier==PerformanceTier.Low?35:tier==PerformanceTier.High?90:60;
+        terrain.heightmapPixelError=tier==PerformanceTier.Low?18:tier==PerformanceTier.High?7:12;
+        terrain.basemapDistance=tier==PerformanceTier.Low?90:tier==PerformanceTier.High?220:140;
+        terrain.drawInstanced=SystemInfo.supportsInstancing;
     }
 }

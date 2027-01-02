@@ -1,4 +1,4 @@
-using System.Linq;
+using System.Collections.Generic;
 using UnityEngine.Rendering;
 using UMA;
 using UMA.CharacterSystem;
@@ -26,11 +26,35 @@ public sealed class PopulationMember : MonoBehaviour
     bool managed;
     int visualLod=-1;
     bool visibleMeshReady;
+    readonly List<Renderer> renderers=new List<Renderer>();
+    readonly List<SkinnedMeshRenderer> skins=new List<SkinnedMeshRenderer>();
+    readonly List<Animator> animators=new List<Animator>();
+    Animator humanoid;
+    int cachedRevision=-1;
+    float nextVisualScan;
+    bool visualDirty=true;
+    public int VisualLod=>visualLod;
+    public Animator HumanoidAnimator { get { CacheVisuals();return humanoid; } }
+    public Animator AnyAnimator { get { CacheVisuals();return animators.Count>0?animators[0]:null; } }
+    void OnTransformChildrenChanged(){visualDirty=true;}
+    void CacheVisuals()
+    {
+        if(!visualDirty&&cachedRevision==AvatarRevision&&Time.unscaledTime<nextVisualScan)return;
+        // UMA can finish below a grandchild after RecipeUpdated. Retry at a bounded rate while
+        // waiting, and invalidate immediately on recipe or direct hierarchy changes.
+        GetComponentsInChildren<Renderer>(true,renderers);
+        skins.Clear();
+        foreach(var renderer in renderers)if(renderer is SkinnedMeshRenderer skin)skins.Add(skin);
+        GetComponentsInChildren<Animator>(true,animators);
+        humanoid=null;
+        foreach(var animator in animators)if(animator!=null&&animator.avatar!=null&&animator.avatar.isValid&&animator.avatar.isHuman){humanoid=animator;break;}
+        cachedRevision=AvatarRevision;visualDirty=false;nextVisualScan=Time.unscaledTime+.5f;
+    }
     public bool IsPresented=>gameObject.activeInHierarchy&&(!managed||Presentation==MeshState.Visible);
-    public bool HasGeneratedMesh=>GetComponentsInChildren<SkinnedMeshRenderer>(true).Any(r=>r.sharedMesh!=null&&r.sharedMesh.vertexCount>0);
+    public bool HasGeneratedMesh { get { CacheVisuals();foreach(var skin in skins)if(skin!=null&&skin.sharedMesh!=null&&skin.sharedMesh.vertexCount>0)return true;return false; } }
     public void InitializePresentation()
     {
-        managed=true;Presentation=MeshState.MemoryOnly;visualLod=-1;
+        managed=true;Presentation=MeshState.MemoryOnly;visualLod=-1;SyncFootprints();
     }
     public void PreparePresentation()
     {
@@ -76,24 +100,28 @@ public sealed class PopulationMember : MonoBehaviour
     }
     void ApplyRenderState()
     {
+        SyncFootprints();
         if(!managed)return;
+        CacheVisuals();
         bool visible=Presentation==MeshState.Visible;
-        foreach(var r in GetComponentsInChildren<Renderer>(true))r.forceRenderingOff=!visible;
-        if(!visible){foreach(var animator in GetComponentsInChildren<Animator>(true))animator.cullingMode=AnimatorCullingMode.CullCompletely;return;}
-        foreach(var skin in GetComponentsInChildren<SkinnedMeshRenderer>(true))
+        foreach(var r in renderers)if(r!=null)r.forceRenderingOff=!visible;
+        if(!visible){foreach(var animator in animators)if(animator!=null)animator.cullingMode=AnimatorCullingMode.CullCompletely;return;}
+        foreach(var skin in skins)
         {
+            if(skin==null)continue;
             skin.quality=visualLod>0?SkinQuality.Bone2:SkinQuality.Auto;
             skin.shadowCastingMode=visualLod>0?ShadowCastingMode.Off:ShadowCastingMode.On;
             skin.updateWhenOffscreen=false;
         }
-        foreach(var animator in GetComponentsInChildren<Animator>(true))
-            animator.cullingMode=AnimatorCullingMode.CullUpdateTransforms;
+        foreach(var animator in animators)
+            if(animator!=null){animator.enabled=true;animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;}
     }
     void LateUpdate()
     {
         // A newly generated UMA renderer can arrive asynchronously during preparation.
-        if(managed&&Presentation==MeshState.Prepared)ApplyRenderState();
-        else if(managed&&Presentation==MeshState.Visible&&!visibleMeshReady)
+        if(managed&&Presentation==MeshState.Prepared&&(visualDirty||Time.unscaledTime>=nextVisualScan))
+        {visualDirty=true;ApplyRenderState();}
+        else if(managed&&Presentation==MeshState.Visible&&(!visibleMeshReady||visualDirty)&&(visualDirty||Time.unscaledTime>=nextVisualScan))
         {
             // UMA may assemble its renderer after normal activation; do not require a mesh
             // before allowing activation. Apply the presentation settings when it arrives.
@@ -102,7 +130,16 @@ public sealed class PopulationMember : MonoBehaviour
     }
     bool hooked;
 
-    void Awake() => Hook();
+    Covenant.Runtime.TerrainFootprintActor footprintActor;
+    void SyncFootprints()
+    {
+        if (footprintActor == null) footprintActor = GetComponent<Covenant.Runtime.TerrainFootprintActor>();
+        if (footprintActor == null) footprintActor = gameObject.AddComponent<Covenant.Runtime.TerrainFootprintActor>();
+        footprintActor.enabled = isActiveAndEnabled && IsPresented;
+    }
+    void OnEnable() => SyncFootprints();
+    void OnDisable() { if (footprintActor != null) footprintActor.enabled = false; }
+    void Awake() { Hook(); SyncFootprints(); }
 
     public void Hook()
     {
@@ -116,6 +153,7 @@ public sealed class PopulationMember : MonoBehaviour
     void Tint(UMAData data)
     {
         AvatarRevision++;
+        visibleMeshReady=false;visualDirty=true;
         foreach (var slot in data.umaRecipe.slotDataList)
         {
             var overlays = slot?.GetOverlayList();

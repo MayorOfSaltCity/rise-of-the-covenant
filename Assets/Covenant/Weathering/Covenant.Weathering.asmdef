@@ -1,6 +1,7 @@
 {
   "name": "Covenant.Weathering",
   "references": [
+    "Covenant.Runtime",
     "Covenant.Climate",
     "Covenant.Performance",
     "Covenant.Integration",

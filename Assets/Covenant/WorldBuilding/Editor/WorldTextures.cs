@@ -18,6 +18,18 @@ namespace Covenant.WorldBuilding
         static readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
         static readonly Dictionary<string, TerrainLayer> layers = new Dictionary<string, TerrainLayer>();
 
+        static bool IsHD(Texture texture) => texture != null &&
+            AssetDatabase.GetAssetPath(texture).StartsWith("Assets/World/Textures/HD/", StringComparison.Ordinal);
+        static bool HasHD(Material material)
+        {
+            if (material == null) return false;
+            foreach (var property in material.GetTexturePropertyNames())
+                if (IsHD(material.GetTexture(property))) return true;
+            return false;
+        }
+        static bool HasHD(TerrainLayer layer) => layer != null &&
+            (IsHD(layer.diffuseTexture) || IsHD(layer.normalMapTexture) || IsHD(layer.maskMapTexture));
+
         public static Material Mat(string key) => materials[key];
         public static TerrainLayer Layer(string key) => layers[key];
 
@@ -56,7 +68,7 @@ namespace Covenant.WorldBuilding
             Surface(root, "bronze", 2f, .6f, .5f, Grain(Hex("9a6b35"), Hex("5d4a2c"), 6, 19), .8f);
             Surface(root, "gilt", 2f, .75f, .3f, Grain(Hex("d7ae4a"), Hex("a67f2c"), 6, 20), .9f);
             Surface(root, "iron", 2f, .45f, .8f, Grain(Hex("3c3c3e"), Hex("232325"), 16, 21), .7f);
-            Surface(root, "glass", 2f, .8f, .2f, Grain(Hex("1b2730"), Hex("10181f"), 4, 22));
+            WorldWearPolicy.ConfigureWindowGlass(Surface(root, "glass", 2f, .8f, .2f, Grain(Hex("d7e3e6"), Hex("a6bbc1"), 4, 22)));
             Surface(root, "crops", 4f, .02f, 3f, Furrows(Hex("7a5c38"), Hex("7f9a3a"), 23));
             Surface(root, "cloth_red", 2f, .05f, .7f, Weave(Hex("8c2a24"), 24));
             Surface(root, "cloth_blue", 2f, .05f, .7f, Weave(Hex("2c5d7c"), 25));
@@ -72,12 +84,8 @@ namespace Covenant.WorldBuilding
             Water(root, "sea", new Color(.07f, .25f, .34f, .88f), 14f);
             Water(root, "river", new Color(.14f, .36f, .39f, .8f), 7f);
 
-            Ground(root, "grass", 1.5f, Grain(Hex("6f8245"), Hex("4c602e"), 24, 30));
-            Ground(root, "sand", 2f, Grain(Hex("cdb783"), Hex("ad9663"), 24, 31));
-            Ground(root, "rock", 4f, Grain(Hex("857b6e"), Hex("524a43"), 5, 32));
-            Ground(root, "ash", 2f, Grain(Hex("514944"), Hex("2a2523"), 7, 33));
+            BakeLandscapeLayers(root);
             Ground(root, "soil", 6f, Furrows(Hex("6d5033"), Hex("82793c"), 34));
-            Ground(root, "dirt", 1.5f, Grain(Hex("91765189"), Hex("6b5437"), 32, 35));
             CreatePavingLayer(root);
             var physicalShader=Resources.Load<Shader>("CovenantBuildingWear");
             if(physicalShader!=null && physicalShader.isSupported)
@@ -132,6 +140,7 @@ namespace Covenant.WorldBuilding
             {
                 var material=AssetDatabase.LoadAssetAtPath<Material>(path+"/Materials/"+key+".mat");
                 if(material==null)throw new InvalidOperationException("Missing authored material "+key);
+                if(HasHD(material)) return;
                 WorldWearPolicy.Configure(material,shader);
                 var (albedo,normal,mask)=BakePhysical(key,pattern,relief,material.GetFloat("_Roughness"),true);
                 material.SetTexture("_MainTex",albedo);
@@ -173,6 +182,7 @@ namespace Covenant.WorldBuilding
         {
             var material=AssetDatabase.LoadAssetAtPath<Material>(root+"/Materials/"+key+".mat");
             if(material==null) throw new InvalidOperationException("Missing authored wall material "+key);
+            if(HasHD(material)) return;
             WorldWearPolicy.Configure(material,shader);
             const int size=PhysicalSize;
             var colors=new Color[size*size];
@@ -246,27 +256,48 @@ namespace Covenant.WorldBuilding
             Debug.Log("Covenant wall materials rebuilt in place. Pavement, roofs, timber and geometry unchanged.");
         }
 
-        // Render plaster as a continuous porous coat, not as blocks or stone joints.
+        // Worn hand-applied plaster: porous stucco, branching fractures and exposed undercoat.
         static void BakePlasterMaterials(string root,Shader shader)
         {
             folder=root+"/Textures";
-            BakePlaster(root,shader,"plaster",Hex("c3ad88"),Hex("a48d69"),8,.0028f,.00075f,.91f,.85f);
-            BakePlaster(root,shader,"whitewash",Hex("e4ded0"),Hex("c4bcaa"),9,.0015f,.00040f,.94f,.72f);
-            BakePlaster(root,shader,"ochre",Hex("b98a4e"),Hex("936b3a"),10,.0022f,.00060f,.88f,.79f);
+            BakePlaster(root,shader,"plaster",Hex("c3ad88"),Hex("a48d69"),8,.0045f,.0032f,.91f,.85f);
+            BakePlaster(root,shader,"whitewash",Hex("e4ded0"),Hex("c4bcaa"),9,.0031f,.0020f,.94f,.72f);
+            BakePlaster(root,shader,"ochre",Hex("b98a4e"),Hex("936b3a"),10,.0038f,.0027f,.88f,.79f);
         }
 
-        static float PlasterCrack(float u,float v,int seed)
+        static (float crack,float spall) PlasterDamage(float u,float v,int seed)
         {
-            // Two sparse, warped hairline families; integer winding makes both tileable.
-            float n=Noise(u,v,11,11,seed+501);
-            float a=u+v+.11f*Noise(u,v,5,5,seed+502)+.027f*n;
-            float b=u-2*v+.09f*Noise(u,v,6,6,seed+503)-.021f*n;
-            float da=Mathf.Abs(a-Mathf.Round(a)),db=Mathf.Abs(b-Mathf.Round(b));
-            float aa=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.00035f,.0021f,da));
-            float bb=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.0003f,.0017f,db));
-            float gateA=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.44f,.72f,Fbm(u,v,5,seed+504)));
-            float gateB=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.55f,.80f,Fbm(u,v,6,seed+505)));
-            return Mathf.Max(aa*gateA,bb*gateB*.75f);
+            // A warped periodic cell network gives irregular junctions and branching faults,
+            // unlike parallel diagonal hairlines. Gate the edges to leave intact expanses.
+            const int cells=7;
+            float x=u*cells+(Noise(u,v,7,7,seed+501)-.5f)*.56f+(Noise(u,v,43,43,seed+502)-.5f)*.12f;
+            float y=v*cells+(Noise(u,v,8,8,seed+503)-.5f)*.56f+(Noise(u,v,41,41,seed+504)-.5f)*.12f;
+            int ix=Mathf.FloorToInt(x),iy=Mathf.FloorToInt(y);
+            float nearest=100,second=100;
+            Vector2 firstPoint=Vector2.zero,secondPoint=Vector2.zero;
+            for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++)
+            {
+                int cx=ix+i,cy=iy+j;
+                int wx=Wrap(cx,cells),wy=Wrap(cy,cells);
+                var point=new Vector2(cx+.14f+Hash(wx,wy,seed+505)*.72f,
+                    cy+.14f+Hash(wx,wy,seed+506)*.72f);
+                float d=(point-new Vector2(x,y)).sqrMagnitude;
+                if(d<nearest){second=nearest;secondPoint=firstPoint;nearest=d;firstPoint=point;}
+                else if(d<second){second=d;secondPoint=point;}
+            }
+            float edge=(second-nearest)/(2*Mathf.Max(.001f,Vector2.Distance(firstPoint,secondPoint))*cells);
+            float local=Noise(u,v,13,13,seed+507);
+            float gate=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.33f,.58f,local));
+            float width=Mathf.Lerp(.00085f,.0033f,Noise(u,v,24,24,seed+508));
+            float crack=(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(width*.28f,width,edge)))*gate;
+
+            // Isolated irregular patches and flakes along fault edges reveal the coat beneath.
+            float damage=Noise(u,v,8,9,seed+520)*.56f+Noise(u,v,25,22,seed+521)*.30f
+                +Noise(u,v,69,69,seed+522)*.14f;
+            float island=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.66f,.71f,damage));
+            float faultFlake=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.53f,.68f,damage))*
+                (1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.007f,.024f,edge)))*gate;
+            return (crack,Mathf.Max(island,faultFlake));
         }
 
         static void BakePlaster(string root,Shader shader,string key,Color light,Color dark,int seed,
@@ -274,6 +305,7 @@ namespace Covenant.WorldBuilding
         {
             var material=AssetDatabase.LoadAssetAtPath<Material>(root+"/Materials/"+key+".mat");
             if(material==null) throw new InvalidOperationException("Missing authored plaster material "+key);
+            if(HasHD(material)) return;
             WorldWearPolicy.Configure(material,shader);
             const int size=PhysicalSize;
             const float metres=4f;
@@ -281,32 +313,40 @@ namespace Covenant.WorldBuilding
             var heights=new float[size*size];
             var normals=new Color[size*size];
             var masks=new Color[size*size];
-            float peakCrack=0,minAbsorption=1,maxAbsorption=0;
+            Color substrateDark=Color.Lerp(dark,Hex("62594d"),.68f);
+            Color substrateLight=Color.Lerp(dark,Hex("a39680"),.44f);
+            float peakCrack=0,minAbsorption=1,maxAbsorption=0,peakSpall=0;
             for(int y=0;y<size;y++) for(int x=0;x<size;x++)
             {
                 int i=y*size+x;
                 float u=(x+.5f)/size,v=(y+.5f)/size;
                 float coarse=Fbm(u,v,5,seed+510);
-                float grain=Noise(u,v,236,236,seed+511);
-                float fine=Hash(x,y,seed+512);
-                float stroke=Mathf.Sin(2*Mathf.PI*(6*v+.22f*Mathf.Sin(2*Mathf.PI*u)
-                    +.45f*Noise(u,v,3,9,seed+513)))*.5f;
-                float crack=PlasterCrack(u,v,seed);
-                float pit=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.66f,.97f,grain*.7f+fine*.3f));
+                float grain=Noise(u,v,185,185,seed+511);
+                float fine=Noise(u,v,367,367,seed+512);
+                float stroke=Noise(u,v,5,13,seed+513)*.68f+Noise(u,v,19,31,seed+515)*.32f-.5f;
+                var (crack,spall)=PlasterDamage(u,v,seed);
+                float pit=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.62f,.91f,Noise(u,v,121,121,seed+516)*.7f+fine*.3f));
                 float streak=Noise(u,v,14,4,seed+514);
-                float absorption=Mathf.Clamp01(porosity*(.22f+.64f*coarse+.32f*streak)+crack*.20f+pit*.12f);
+                float absorption=Mathf.Clamp01(porosity*(.22f+.64f*coarse+.32f*streak)+crack*.20f+pit*.12f+spall*.25f);
                 minAbsorption=Mathf.Min(minAbsorption,absorption);
                 maxAbsorption=Mathf.Max(maxAbsorption,absorption);
                 peakCrack=Mathf.Max(peakCrack,crack);
+                peakSpall=Mathf.Max(peakSpall,spall);
+                float aggregate=Mathf.Pow(grain,1.6f);
                 Color c=Color.Lerp(dark,light,Mathf.SmoothStep(0,1,Mathf.InverseLerp(.10f,.89f,coarse)));
-                c=Shade(c,(.94f+.12f*grain+(fine-.5f)*.12f)*(1-.28f*crack-.07f*pit));
-                colors[i]=c;
-                float h=trowelDepth*stroke+grainDepth*(grain-.5f+(fine-.5f)*.45f-pit*.55f)
-                    -crack*.0018f;
+                c=Shade(c,(.86f+.23f*grain+(fine-.5f)*.18f)*(1-.58f*crack-.14f*pit));
+                Color substrate=Shade(Color.Lerp(substrateDark,substrateLight,grain),.82f+.32f*fine);
+                c=Color.Lerp(c,substrate,spall);
+                // Broken edges expose pale plaster; their actual shadow is in the normal/AO maps.
+                float rim=4*spall*(1-spall);
+                colors[i]=Color.Lerp(c,Shade(light,1.04f),rim*.24f);
+                float coat=trowelDepth*stroke+grainDepth*(aggregate-.45f+(fine-.5f)*.68f-pit*.72f)-crack*.007f;
+                float backing=-.014f+grainDepth*(grain-.5f)*1.15f+(fine-.5f)*.0015f;
+                float h=Mathf.Lerp(coat,backing,spall);
                 heights[i]=h;
-                float rough=Mathf.Clamp01(baseRoughness+(grain-.5f)*.12f+pit*.04f-crack*.04f);
-                masks[i]=new Color(rough,Mathf.Clamp01(1-crack*.34f-pit*.13f),
-                    Mathf.Clamp01(.5f+h/.012f),absorption);
+                float rough=Mathf.Clamp01(Mathf.Lerp(baseRoughness+(grain-.5f)*.14f+pit*.06f,.98f,spall));
+                masks[i]=new Color(rough,Mathf.Clamp01(1-crack*.53f*(1-spall)-pit*.18f-spall*.24f-rim*.21f),
+                    Mathf.Clamp01(.72f+h/.026f),absorption);
             }
             float step=metres/size;
             for(int y=0;y<size;y++) for(int x=0;x<size;x++)
@@ -325,9 +365,10 @@ namespace Covenant.WorldBuilding
             material.SetFloat("_UseSurfaceMask",1);
             material.SetFloat("_WallPlaster",1);
             material.SetFloat("_Metallic",0);
-            material.SetFloat("_MicroStrength",.18f);
+            material.SetFloat("_MicroStrength",.28f);
+            material.SetFloat("_BumpScale",1.25f);
             EditorUtility.SetDirty(material);
-            Debug.Log($"COVENANT_PLASTER_MATERIAL {key}: absorption={minAbsorption:F2}..{maxAbsorption:F2} peakCrack={peakCrack:F2}");
+            Debug.Log($"COVENANT_PLASTER_MATERIAL {key}: absorption={minAbsorption:F2}..{maxAbsorption:F2} peakCrack={peakCrack:F2} peakSpall={peakSpall:F2}");
         }
 
         [MenuItem("Covenant/World/Rebuild Plaster Materials")]
@@ -418,6 +459,7 @@ namespace Covenant.WorldBuilding
 
         static void BakePavingLayer(TerrainLayer layer)
         {
+            if(HasHD(layer)) return;
             const int size = PhysicalSize;
             var colors = new Color[size*size];
             var heights = new float[size*size];
@@ -456,9 +498,11 @@ namespace Covenant.WorldBuilding
 
         static void CreatePavingLayer(string root)
         {
-            var layer=new TerrainLayer { name="paving", tileSize=Vector2.one*3f };
+            var existing=AssetDatabase.LoadAssetAtPath<TerrainLayer>(root+"/Layers/paving.terrainlayer");
+            if(HasHD(existing)){layers["paving"]=existing;return;}
+            var layer=existing != null ? existing : new TerrainLayer { name="paving", tileSize=Vector2.one*3f };
             BakePavingLayer(layer);
-            AssetDatabase.CreateAsset(layer,root+"/Layers/paving.terrainlayer");
+            if (existing == null) AssetDatabase.CreateAsset(layer,root+"/Layers/paving.terrainlayer");
             layers["paving"]=layer;
         }
 
@@ -682,7 +726,7 @@ namespace Covenant.WorldBuilding
             material.mainTextureScale = Vector2.one;
         }
 
-        static Texture2D Save(string name, Color[] pixels, bool normal, bool clamp, int size=Size, bool linear=false, bool preserveAlpha=false)
+        static Texture2D Save(string name, Color[] pixels, bool normal, bool clamp, int size=Size, bool linear=false, bool preserveAlpha=false, bool landscapeRelief=false)
         {
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false, linear || normal);
             texture.SetPixels(pixels);
@@ -702,9 +746,24 @@ namespace Covenant.WorldBuilding
                 importer.mipmapEnabled=true;
                 importer.textureCompression=TextureImporterCompression.CompressedHQ;
             }
+            if(landscapeRelief)
+            {
+                // Avoid block-compression artifacts in the ground normals and color.
+                importer.filterMode=FilterMode.Trilinear;
+                importer.mipmapEnabled=true;
+                importer.anisoLevel=16;
+                importer.textureCompression=TextureImporterCompression.Uncompressed;
+                importer.convertToNormalmap=false;
+                importer.ClearPlatformTextureSettings("Standalone");
+            }
             importer.maxTextureSize = size;
             var platform=importer.GetDefaultPlatformTextureSettings();
             platform.maxTextureSize=size;
+            if(landscapeRelief)
+            {
+                platform.format=TextureImporterFormat.Automatic;
+                platform.textureCompression=TextureImporterCompression.Uncompressed;
+            }
             importer.SetPlatformTextureSettings(platform);
             importer.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
@@ -736,6 +795,8 @@ namespace Covenant.WorldBuilding
 
         static Material Create(string root, string key)
         {
+            var existing = AssetDatabase.LoadAssetAtPath<Material>(root + "/Materials/" + key + ".mat");
+            if (existing != null) { materials[key] = existing; return existing; }
             var material = new Material(Shader.Find("Standard")) { name = key, enableInstancing = true };
             AssetDatabase.CreateAsset(material, root + "/Materials/" + key + ".mat");
             materials[key] = material;
@@ -744,6 +805,8 @@ namespace Covenant.WorldBuilding
 
         static Material Surface(string root, string key, float metres, float smoothness, float relief, Pattern pattern, float metallic = 0)
         {
+            var existing=AssetDatabase.LoadAssetAtPath<Material>(root+"/Materials/"+key+".mat");
+            if(HasHD(existing)){materials[key]=existing;return existing;}
             var (albedo, normal) = Bake(key, pattern, relief, key.StartsWith("banner"));
             var material = Create(root, key);
             material.mainTexture = albedo;
@@ -785,36 +848,270 @@ namespace Covenant.WorldBuilding
         {
             const string root="Assets/World/Generated";
             folder=root+"/Textures";
-            void Refresh(string key,float metres,Pattern pattern)
-            {
-                var layer=AssetDatabase.LoadAssetAtPath<TerrainLayer>(root+"/Layers/"+key+".terrainlayer");
-                if(layer==null)throw new InvalidOperationException("Missing terrain layer "+key);
-                var (albedo,normal,_)=BakePhysical("ground_"+key,pattern,1.5f,.9f,false);
-                layer.diffuseTexture=albedo;layer.normalMapTexture=normal;layer.tileSize=Vector2.one*metres;
-                EditorUtility.SetDirty(layer);
-            }
-            Refresh("grass",1.5f,Grain(Hex("6f8245"),Hex("4c602e"),24,30));
-            Refresh("dirt",1.5f,Grain(Hex("917651"),Hex("6b5437"),32,35));
-            Refresh("sand",2f,Grain(Hex("cdb783"),Hex("ad9663"),24,31));
-            Refresh("rock",4f,Grain(Hex("857b6e"),Hex("524a43"),12,32));
-            Refresh("ash",2f,Grain(Hex("514944"),Hex("2a2523"),20,33));
+            BakeLandscapeLayers(root);
             AssetDatabase.SaveAssets();
+        }
+
+        // Two rotated periodic noise domains break the visible square lattice without seams.
+        static float ReliefNoise(float u,float v,int frequency,int seed)
+        {
+            int other=Mathf.Max(1,Mathf.RoundToInt(frequency*.65f));
+            float a=Noise(u+v,v-u,frequency,frequency,seed);
+            float b=Noise(2*u-v,u+2*v,other,other,seed+103);
+            return a*.58f+b*.42f;
+        }
+
+        static Vector2 ReliefDomain(float u,float v,int seed)
+        {
+            return new Vector2(u+(Noise(u,v,5,5,seed)-.5f)*.12f,
+                v+(Noise(u,v,5,5,seed+1)-.5f)*.12f);
+        }
+
+        // A surface sample separates base colour and micro-grain from the broad relief pass.
+        delegate (Color color,float microHeight,float macroHeight) LandscapePattern(float u,float v);
+
+        // Heights are defined in metres before computing tangent-space normals.
+        // This avoids arbitrary bump strengths that change with texture resolution.
+        internal static TerrainLayer BakeLandscapeLayers(string root)
+        {
+            folder=root+"/Textures";
+            Color grassLight=Hex("6f8245"),grassDark=Hex("4c602e");
+            Color sandLight=Hex("cdb783"),sandDark=Hex("ad9663");
+            Color dirtLight=Hex("917651"),dirtDark=Hex("6b5437");
+            Color rockLight=Hex("857b6e"),rockDark=Hex("524a43"),ashLight=Hex("514944"),ashDark=Hex("2a2523");
+            Color rootDark=Hex("574735"),rootLight=Hex("82694a"),forestDark=Hex("4f4935"),forestLight=Hex("77734c");
+
+            (Color,float,float) Grass(float u,float v)
+            {
+                var p=ReliefDomain(u,v,600);
+                float swell=ReliefNoise(p.x,p.y,5,601),clumps=ReliefNoise(p.x,p.y,22,602),fine=ReliefNoise(p.x,p.y,115,603);
+                float tuft=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.30f,.74f,clumps));
+                float hollow=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.57f,.85f,ReliefNoise(p.x,p.y,11,604)));
+                // Soft soil undulation with fine, irregular tufts instead of square raised cells.
+                float relief=(swell-.5f)*.025f+tuft*.009f-hollow*.006f;
+                Color c=Color.Lerp(grassDark,grassLight,.28f+.44f*swell+.20f*tuft);
+                return (Shade(c,.94f+.12f*fine),(fine-.5f)*.0015f,relief);
+            }
+
+            (Color,float,float) Sand(float u,float v)
+            {
+                var p=ReliefDomain(u,v,610);
+                float grain=ReliefNoise(p.x,p.y,128,611),broad=ReliefNoise(p.x,p.y,4,612);
+                float fleck=ReliefNoise(p.x,p.y,42,613);
+                // Compacted road centre: millimetre-scale grain, not a rough cobbled surface.
+                return (Shade(Color.Lerp(sandDark,sandLight,.30f+.48f*broad),.96f+.08f*grain),
+                    (grain-.5f)*.0008f+(fleck-.5f)*.0007f,(broad-.5f)*.0015f);
+            }
+
+            (Color,float,float) Shoulder(float u,float v)
+            {
+                var p=ReliefDomain(u,v,620);
+                float broken=ReliefNoise(p.x,p.y,9,621),stones=ReliefNoise(p.x,p.y,28,622),grain=ReliefNoise(p.x,p.y,120,623);
+                float pebble=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.56f,.85f,stones));
+                float ruts=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.56f,.83f,ReliefNoise(p.x,p.y,13,624)));
+                float relief=(broken-.5f)*.015f+pebble*.004f-ruts*.008f;
+                Color c=Color.Lerp(dirtDark,dirtLight,.20f+.60f*broken);
+                return (Shade(c,.94f+.12f*grain+.06f*pebble),(grain-.5f)*.0018f,relief);
+            }
+
+            (Color,float,float) Forest(float u,float v)
+            {
+                var p=ReliefDomain(u,v,630);
+                float warp=ReliefNoise(p.x,p.y,5,631)-.5f;
+                float fineWarp=ReliefNoise(p.x,p.y,18,632)-.5f;
+                // Periodic, branching ridge families with variable width and interrupted runs.
+                float a=u+2*v+.35f*warp+.075f*fineWarp;
+                float b=2*u-v-.33f*warp+.065f*Noise(u,v,21,21,633);
+                float da=Mathf.Abs(a-Mathf.Round(a)),db=Mathf.Abs(b-Mathf.Round(b));
+                float width=Mathf.Lerp(.018f,.066f,Noise(u,v,11,11,634));
+                float primary=(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(width*.12f,width,da)))*
+                    Mathf.SmoothStep(0,1,Mathf.InverseLerp(.22f,.55f,Noise(u,v,6,8,635)));
+                float branch=(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.006f,width*.62f,db)))*
+                    Mathf.SmoothStep(0,1,Mathf.InverseLerp(.38f,.68f,Noise(u,v,9,7,636)));
+                float root=Mathf.Clamp01(Mathf.Max(primary,branch*.72f));
+                float mound=ReliefNoise(p.x,p.y,6,637),litter=ReliefNoise(p.x,p.y,39,638),fine=ReliefNoise(p.x,p.y,114,639);
+                float relief=(mound-.5f)*.035f+root*.046f;
+                Color floor=Shade(Color.Lerp(forestDark,forestLight,.20f+.60f*mound),.92f+.14f*litter);
+                Color bark=Shade(Color.Lerp(rootDark,rootLight,ReliefNoise(p.x,p.y,42,640)),.94f+.12f*fine);
+                return (Color.Lerp(floor,bark,root*.70f),(litter-.5f)*.006f+(fine-.5f)*.0015f,relief);
+            }
+
+            (Color,float,float) Rock(float u,float v)
+            {
+                var p=ReliefDomain(u,v,650);
+                float outcrop=ReliefNoise(p.x,p.y,5,651),grain=ReliefNoise(p.x,p.y,93,652);
+                float seam=ReliefNoise(p.x,p.y,16,653);
+                float fissure=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.018f,.065f,Mathf.Abs(seam-.47f)));
+                Color c=Color.Lerp(rockDark,rockLight,.25f+.53f*outcrop);
+                return (Shade(c,.94f+.12f*grain-.10f*fissure),(grain-.5f)*.002f,
+                    (outcrop-.5f)*.031f-fissure*.009f);
+            }
+
+            (Color,float,float) Ash(float u,float v)
+            {
+                var p=ReliefDomain(u,v,660);
+                float drift=ReliefNoise(p.x,p.y,5,661),soot=ReliefNoise(p.x,p.y,24,662),grain=ReliefNoise(p.x,p.y,112,663);
+                Color c=Color.Lerp(ashDark,ashLight,.25f+.52f*drift);
+                return (Shade(c,.92f+.12f*grain+.07f*soot),(grain-.5f)*.001f,(drift-.5f)*.009f);
+            }
+
+            BakeReliefLayer(root,"rock",4f,Rock,.045f);
+            BakeReliefLayer(root,"ash",2f,Ash,.02f);
+            BakeReliefLayer(root,"grass",3f,Grass,.06f);
+            BakeReliefLayer(root,"sand",2f,Sand,.12f);
+            BakeReliefLayer(root,"dirt",2f,Shoulder,.035f);
+            return BakeReliefLayer(root,"forest_grass",5f,Forest,.04f);
+        }
+
+        // Pass two: rasterise little objects into the texture and physical height field.
+        // Stamps are soft-edged and wrap across tile edges; no extra scene meshes or terrain layers.
+        static void StampLandscape(Color[] color,float[] height,int size,float metres,
+            float u,float v,float rx,float ry,float angle,Color tint,float opacity,float rise)
+        {
+            float cx=u*size,cy=v*size;
+            float px=Mathf.Max(.75f,rx*size/metres),py=Mathf.Max(.75f,ry*size/metres);
+            float c=Mathf.Cos(angle),s=Mathf.Sin(angle);
+            int bound=Mathf.CeilToInt(Mathf.Max(px,py)+1);
+            int ix=Mathf.FloorToInt(cx),iy=Mathf.FloorToInt(cy);
+            for(int y=iy-bound;y<=iy+bound;y++)for(int x=ix-bound;x<=ix+bound;x++)
+            {
+                float dx=x+.5f-cx,dy=y+.5f-cy;
+                float a=(c*dx+s*dy)/px,b=(-s*dx+c*dy)/py;
+                float radius=a*a+b*b;
+                if(radius>=1)continue;
+                float mask=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.22f,1f,radius));
+                int index=Wrap(y,size)*size+Wrap(x,size);
+                color[index]=Color.Lerp(color[index],tint,opacity*mask);
+                height[index]+=rise*mask;
+            }
+        }
+
+        static void ScatterLandscapeDetails(string key,float metres,int size,Color[] color,float[] height)
+        {
+            // Stable per-surface seed, independent of the current world or editor RNG.
+            int seed=7919;
+            foreach(char c in key)seed=unchecked(seed*31+c);
+            var rng=new System.Random(seed);
+            float Range(float a,float b)=>Mathf.Lerp(a,b,(float)rng.NextDouble());
+            float Angle()=>Range(0,Mathf.PI*2);
+            void Stamp(float u,float v,float rx,float ry,Color tint,float opacity,float rise)=>
+                StampLandscape(color,height,size,metres,u,v,rx,ry,Angle(),tint,opacity,rise);
+            void Tuft(float u,float v,int blades,bool dry)
+            {
+                Color low=dry?Hex("786943"):Hex("43552d");
+                Color high=dry?Hex("a49660"):Hex("849653");
+                // A cluster of differently angled narrow blade marks, not a square noise patch.
+                for(int blade=0;blade<blades;blade++)
+                    Stamp(u+Range(-.032f,.032f)/metres,v+Range(-.032f,.032f)/metres,
+                        Range(.0025f,.006f),Range(.012f,.034f),Color.Lerp(low,high,Range(0,1)),
+                        Range(.28f,.52f),Range(.001f,.0035f));
+            }
+
+            float area=metres*metres;
+            int count;
+            if(key=="grass"||key=="forest_grass")
+            {
+                bool forest=key=="forest_grass";
+                count=Mathf.RoundToInt(area*(forest?42:110));
+                for(int i=0;i<count;i++)
+                {
+                    float u=Range(0,1),v=Range(0,1);
+                    // Cluster the blades into irregular local patches with open ground between them.
+                    if(Range(0,1)>.25f+.75f*ReliefNoise(u,v,8,seed))continue;
+                    Tuft(u,v,rng.Next(3,8),Range(0,1)<(forest?.32f:.12f));
+                }
+                if(forest)
+                    for(int i=0;i<Mathf.RoundToInt(area*70);i++)
+                        Stamp(Range(0,1),Range(0,1),Range(.006f,.018f),Range(.015f,.045f),
+                            Color.Lerp(Hex("4e4031"),Hex("9b8050"),Range(0,1)),.38f,Range(.001f,.003f));
+                return;
+            }
+            // Keep sand grains tiny and low, with noticeably larger chips on rough shoulders and rock.
+            bool sand=key=="sand",ash=key=="ash",rock=key=="rock";
+            count=Mathf.RoundToInt(area*(sand?280:ash?180:rock?65:48));
+            Color dark=sand?Hex("a9946b"):ash?Hex("312a26"):rock?Hex("615950"):Hex("6c5740");
+            Color light=sand?Hex("d5c39b"):ash?Hex("75695c"):rock?Hex("a29882"):Hex("a28e6e");
+            for(int i=0;i<count;i++)
+            {
+                float u=Range(0,1),v=Range(0,1);
+                if(!sand&&!ash&&Range(0,1)>.30f+.7f*ReliefNoise(u,v,6,seed))continue;
+                float radius=sand?Range(.0015f,.0045f):ash?Range(.002f,.009f):Range(.008f,.033f);
+                Stamp(u,v,radius,radius*Range(.55f,1.25f),
+                    Color.Lerp(dark,light,Range(0,1)),sand?.24f:.42f,
+                    sand?Range(.00015f,.0006f):ash?Range(.0004f,.0015f):Range(.002f,.009f));
+            }
+            if(key=="dirt")
+                for(int i=0;i<Mathf.RoundToInt(area*5);i++)
+                    Tuft(Range(0,1),Range(0,1),rng.Next(2,5),true);
+        }
+
+        static TerrainLayer BakeReliefLayer(string root,string key,float metres,LandscapePattern pattern,float smoothness)
+        {
+            var existing=AssetDatabase.LoadAssetAtPath<TerrainLayer>(root+"/Layers/"+key+".terrainlayer");
+            if(HasHD(existing)){layers[key]=existing;return existing;}
+            const int size=2048;
+            var color=new Color[size*size];
+            var micro=new float[size*size];
+            var macro=new float[size*size];
+            var normal=new Color[size*size];
+            // Pass one: natural base surface and fine material grain. Cache the separate broad relief.
+            for(int y=0;y<size;y++)for(int x=0;x<size;x++)
+            {
+                var sample=pattern((x+.5f)/size,(y+.5f)/size);
+                int i=y*size+x;color[i]=sample.color;micro[i]=sample.microHeight;macro[i]=sample.macroHeight;
+            }
+            ScatterLandscapeDetails(key,metres,size,color,micro);
+            // Pass three: compose physical slopes at two scales. Fine stamped objects retain
+            // their silhouettes while broad mounds, root ridges and ruts remain smooth.
+            float step=metres/size;
+            int fineRadius=Mathf.Max(1,Mathf.RoundToInt(.0035f/step));
+            int broadRadius=Mathf.Max(1,Mathf.RoundToInt(.020f/step));
+            Vector2 Gradient(float[] field,int x,int y,int radius)
+            {
+                float span=2*radius*step;
+                return new Vector2((field[y*size+Wrap(x+radius,size)]-field[y*size+Wrap(x-radius,size)])/span,
+                    (field[Wrap(y+radius,size)*size+x]-field[Wrap(y-radius,size)*size+x])/span);
+            }
+            for(int y=0;y<size;y++)for(int x=0;x<size;x++)
+            {
+                var slope=Vector2.ClampMagnitude(Gradient(micro,x,y,fineRadius),.85f)+
+                    Vector2.ClampMagnitude(Gradient(macro,x,y,broadRadius),.75f);
+                var n=new Vector3(-slope.x,-slope.y,1).normalized;
+                normal[y*size+x]=new Color(n.x*.5f+.5f,n.y*.5f+.5f,n.z*.5f+.5f,1);
+            }
+            string path=root+"/Layers/"+key+".terrainlayer";
+            var layer=AssetDatabase.LoadAssetAtPath<TerrainLayer>(path);
+            if(layer==null)
+            {
+                layer=new TerrainLayer{name=key};
+                AssetDatabase.CreateAsset(layer,path);
+            }
+            layer.diffuseTexture=Save("ground_"+key,color,false,false,size,landscapeRelief:true);
+            layer.normalMapTexture=Save("ground_"+key+"_n",normal,true,false,size,landscapeRelief:true);
+            layer.tileSize=Vector2.one*metres;
+            layer.normalScale=.75f;
+            layer.smoothness=smoothness;layer.metallic=0;
+            layer.smoothnessSource=TerrainLayerSmoothnessSource.Constant;
+            layers[key]=layer;
+            EditorUtility.SetDirty(layer);
+            return layer;
         }
 
         static void Ground(string root, string key, float metres, Pattern pattern)
         {
+            var existing=AssetDatabase.LoadAssetAtPath<TerrainLayer>(root+"/Layers/"+key+".terrainlayer");
+            if(HasHD(existing)){layers[key]=existing;return;}
             var (albedo, normal, _) = BakePhysical("ground_" + key, pattern, 1.5f, .9f, false);
-            var layer = new TerrainLayer
-            {
-                name = key,
-                diffuseTexture = albedo,
-                normalMapTexture = normal,
-                tileSize = Vector2.one * metres,
-                smoothness = 0,
-                metallic = 0,
-                smoothnessSource = TerrainLayerSmoothnessSource.Constant
-            };
-            AssetDatabase.CreateAsset(layer, root + "/Layers/" + key + ".terrainlayer");
+            var layer = existing != null ? existing : new TerrainLayer();
+            layer.name = key;
+            layer.diffuseTexture = albedo;
+            layer.normalMapTexture = normal;
+            layer.tileSize = Vector2.one * metres;
+            layer.smoothness = 0;
+            layer.metallic = 0;
+            layer.smoothnessSource = TerrainLayerSmoothnessSource.Constant;
+            if (existing == null) AssetDatabase.CreateAsset(layer, root + "/Layers/" + key + ".terrainlayer");
+            EditorUtility.SetDirty(layer);
             layers[key] = layer;
         }
     }

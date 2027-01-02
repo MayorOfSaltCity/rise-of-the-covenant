@@ -1,68 +1,57 @@
-# Asset index
+# Local asset index
 
-This repository keeps game source and documentation online. Art, animation clips/controllers, prefabs, scenes, terrain, materials, textures, archives and their associated metadata are local assets represented by this Markdown inventory.
+Asset payloads live on Paul's local machine. Game source remains tracked. Preserve original .meta files locally. A fresh clone needs the local asset library; never regenerate authored terrain or scenes to fill missing content.
 
-Snapshot: `d6135f210469a650be5cfbec7d1f78326b04fa13` on `main`. Entries describe files actually tracked at that snapshot, not uncommitted or ignored local imports. No content or GUID has been inferred. Blob IDs identify exact Git objects; metadata rows identify the corresponding original `.meta` blobs.
+The previously tracked asset inventory records paths and sizes at removal. Blob IDs describe the previously committed version, which can differ from local edits. Blob IDs are not Unity GUIDs.
 
-## For online agents
+Removal affects future commits, not historical Git objects. Other machines must back up their assets before syncing tracked deletions and restore them afterward. Online agents must request relevant local serialized content or metadata when needed.
 
-Search the inventories for original Unity paths. Use retained C#, shaders, assembly definitions and configuration to understand APIs. An indexed asset is not present in the current checkout: do not create placeholders, regenerate authored worlds or assume a GUID from a blob ID. Request the relevant local `.meta` or serialized content when a change depends on GUIDs, scene bindings or importer settings. Record asset changes in the inventory when Paul provides them.
+## Local-only imports
 
-## Local assets and syncing
+- [HD texture maps](asset-index/assets-040.md) (131 maps in 29 sets, with map roles, paths, Unity GUIDs and SHA-256 hashes). Imported locally into `Assets/World/Textures/HD/`; preserve image and metadata files together.
+- [Realistic Terrain Textures Lite](asset-index/assets-039.md) (118 files, including the folder `.meta` file). Restore the directory and its `.meta` files separately on a fresh checkout.
 
-Preserve a separate copy of the complete local Assets and indexed Design files before syncing this removal commit: Git can delete tracked files during checkout/pull even when new ignore rules match them. Restore those local files from that copy afterward, including their original `.meta` files. A fresh clone contains source, not a complete playable Unity project. Restore assets from Paul's local library; licensed UMA/FantasyGarment and other previously ignored imports are not enumerated here.
+## Previously tracked assets
 
-This is removal from the current tree, not a history purge. Previous commits and other branches still contain their assets; repository storage and historical downloads are not reduced by this commit. Local-only parked commits cannot be inspected or repaired through GitHub.
+- [assets-001.md](asset-index/assets-001.md) (200 files)
+- [assets-002.md](asset-index/assets-002.md) (200 files)
+- [assets-003.md](asset-index/assets-003.md) (200 files)
+- [assets-004.md](asset-index/assets-004.md) (200 files)
+- [assets-005.md](asset-index/assets-005.md) (200 files)
+- [assets-006.md](asset-index/assets-006.md) (200 files)
+- [assets-007.md](asset-index/assets-007.md) (200 files)
+- [assets-008.md](asset-index/assets-008.md) (200 files)
+- [assets-009.md](asset-index/assets-009.md) (200 files)
+- [assets-010.md](asset-index/assets-010.md) (200 files)
+- [assets-011.md](asset-index/assets-011.md) (200 files)
+- [assets-012.md](asset-index/assets-012.md) (200 files)
+- [assets-013.md](asset-index/assets-013.md) (200 files)
+- [assets-014.md](asset-index/assets-014.md) (200 files)
+- [assets-015.md](asset-index/assets-015.md) (200 files)
+- [assets-016.md](asset-index/assets-016.md) (200 files)
+- [assets-017.md](asset-index/assets-017.md) (200 files)
+- [assets-018.md](asset-index/assets-018.md) (200 files)
+- [assets-019.md](asset-index/assets-019.md) (200 files)
+- [assets-020.md](asset-index/assets-020.md) (200 files)
+- [assets-021.md](asset-index/assets-021.md) (200 files)
+- [assets-022.md](asset-index/assets-022.md) (200 files)
+- [assets-023.md](asset-index/assets-023.md) (200 files)
+- [assets-024.md](asset-index/assets-024.md) (200 files)
+- [assets-025.md](asset-index/assets-025.md) (200 files)
+- [assets-026.md](asset-index/assets-026.md) (200 files)
+- [assets-027.md](asset-index/assets-027.md) (200 files)
+- [assets-028.md](asset-index/assets-028.md) (200 files)
+- [assets-029.md](asset-index/assets-029.md) (200 files)
+- [assets-030.md](asset-index/assets-030.md) (200 files)
+- [assets-031.md](asset-index/assets-031.md) (200 files)
+- [assets-032.md](asset-index/assets-032.md) (200 files)
+- [assets-033.md](asset-index/assets-033.md) (200 files)
+- [assets-034.md](asset-index/assets-034.md) (200 files)
+- [assets-035.md](asset-index/assets-035.md) (200 files)
+- [assets-036.md](asset-index/assets-036.md) (200 files)
+- [assets-037.md](asset-index/assets-037.md) (200 files)
+- [assets-038.md](asset-index/assets-038.md) (188 files)
 
-## Inventories
+## Earlier main-branch snapshot
 
-| Collection | Files | Bytes |
-| --- | ---: | ---: |
-| [Assets/Covenant (1)](asset-index/01-assets-covenant-1.md) | 2 | 4646 |
-| [Assets/EEJANAI_Team (1)](asset-index/02-assets-eejanai-team-1.md) | 131 | 82993042 |
-| [Assets/Idle MoCap (1)](asset-index/03-assets-idle-mocap-1.md) | 48 | 20942754 |
-| [Assets/Kevin Iglesias (1)](asset-index/04-assets-kevin-iglesias-1.md) | 200 | 47752160 |
-| [Assets/Kevin Iglesias (2)](asset-index/04-assets-kevin-iglesias-2.md) | 200 | 60175637 |
-| [Assets/Kevin Iglesias (3)](asset-index/04-assets-kevin-iglesias-3.md) | 200 | 46600642 |
-| [Assets/Kevin Iglesias (4)](asset-index/04-assets-kevin-iglesias-4.md) | 200 | 5203415 |
-| [Assets/Kevin Iglesias (5)](asset-index/04-assets-kevin-iglesias-5.md) | 200 | 449237 |
-| [Assets/Kevin Iglesias (6)](asset-index/04-assets-kevin-iglesias-6.md) | 118 | 1477015 |
-| [Assets/Magic Pig Games (Infinity PBR) (1)](asset-index/05-assets-magic-pig-games-infinity-pbr--1.md) | 200 | 248099525 |
-| [Assets/Magic Pig Games (Infinity PBR) (2)](asset-index/05-assets-magic-pig-games-infinity-pbr--2.md) | 200 | 217206994 |
-| [Assets/Magic Pig Games (Infinity PBR) (3)](asset-index/05-assets-magic-pig-games-infinity-pbr--3.md) | 200 | 130171233 |
-| [Assets/Magic Pig Games (Infinity PBR) (4)](asset-index/05-assets-magic-pig-games-infinity-pbr--4.md) | 200 | 142994435 |
-| [Assets/Magic Pig Games (Infinity PBR) (5)](asset-index/05-assets-magic-pig-games-infinity-pbr--5.md) | 200 | 144582202 |
-| [Assets/Magic Pig Games (Infinity PBR) (6)](asset-index/05-assets-magic-pig-games-infinity-pbr--6.md) | 200 | 160910260 |
-| [Assets/Magic Pig Games (Infinity PBR) (7)](asset-index/05-assets-magic-pig-games-infinity-pbr--7.md) | 200 | 182222764 |
-| [Assets/Magic Pig Games (Infinity PBR) (8)](asset-index/05-assets-magic-pig-games-infinity-pbr--8.md) | 200 | 172595944 |
-| [Assets/Magic Pig Games (Infinity PBR) (9)](asset-index/05-assets-magic-pig-games-infinity-pbr--9.md) | 200 | 203521896 |
-| [Assets/Magic Pig Games (Infinity PBR) (10)](asset-index/05-assets-magic-pig-games-infinity-pbr--10.md) | 85 | 49901813 |
-| [Assets/Medieval Props Pack 01.meta (1)](asset-index/06-assets-medieval-props-pack-01-meta-1.md) | 1 | 172 |
-| [Assets/Medieval Props Pack 01 (1)](asset-index/07-assets-medieval-props-pack-01-1.md) | 200 | 17807367 |
-| [Assets/Medieval Props Pack 01 (2)](asset-index/07-assets-medieval-props-pack-01-2.md) | 200 | 363789364 |
-| [Assets/Medieval Props Pack 01 (3)](asset-index/07-assets-medieval-props-pack-01-3.md) | 200 | 146957054 |
-| [Assets/Medieval Props Pack 01 (4)](asset-index/07-assets-medieval-props-pack-01-4.md) | 82 | 192964323 |
-| [Assets/Realistic Tree (1)](asset-index/08-assets-realistic-tree-1.md) | 200 | 12222141 |
-| [Assets/Realistic Tree (2)](asset-index/08-assets-realistic-tree-2.md) | 200 | 9510967 |
-| [Assets/Realistic Tree (3)](asset-index/08-assets-realistic-tree-3.md) | 200 | 64216390 |
-| [Assets/Realistic Tree (4)](asset-index/08-assets-realistic-tree-4.md) | 89 | 143249625 |
-| [Assets/Resources (1)](asset-index/09-assets-resources-1.md) | 2 | 1402568 |
-| [Assets/Scenes.meta (1)](asset-index/10-assets-scenes-meta-1.md) | 1 | 172 |
-| [Assets/Scenes (1)](asset-index/11-assets-scenes-1.md) | 6 | 7595491 |
-| [Assets/World (1)](asset-index/12-assets-world-1.md) | 200 | 11195058 |
-| [Assets/World (2)](asset-index/12-assets-world-2.md) | 200 | 7467818 |
-| [Assets/World (3)](asset-index/12-assets-world-3.md) | 200 | 9148059 |
-| [Assets/World (4)](asset-index/12-assets-world-4.md) | 200 | 8760372 |
-| [Assets/World (5)](asset-index/12-assets-world-5.md) | 200 | 8412405 |
-| [Assets/World (6)](asset-index/12-assets-world-6.md) | 200 | 10505079 |
-| [Assets/World (7)](asset-index/12-assets-world-7.md) | 200 | 14141877 |
-| [Assets/World (8)](asset-index/12-assets-world-8.md) | 200 | 54693121 |
-| [Assets/World (9)](asset-index/12-assets-world-9.md) | 200 | 13325097 |
-| [Assets/World (10)](asset-index/12-assets-world-10.md) | 200 | 17822654 |
-| [Assets/World (11)](asset-index/12-assets-world-11.md) | 200 | 15322372 |
-| [Assets/World (12)](asset-index/12-assets-world-12.md) | 200 | 13622422 |
-| [Assets/World (13)](asset-index/12-assets-world-13.md) | 200 | 260571993 |
-| [Assets/World (14)](asset-index/12-assets-world-14.md) | 200 | 99077652 |
-| [Assets/World (15)](asset-index/12-assets-world-15.md) | 58 | 23544599 |
-| [Design/Geography (1)](asset-index/13-design-geography-1.md) | 2 | 3388351 |
-| [Design/Hearthspire (1)](asset-index/14-design-hearthspire-1.md) | 1 | 2898157 |
+The [main snapshot inventory](asset-index-main-snapshot.md) records assets tracked at `d6135f210469a650be5cfbec7d1f78326b04fa13`, including the Design images. Its original collection inventories remain alongside the later numbered inventories. These are historical snapshots, not instructions to restore asset payloads to Git.

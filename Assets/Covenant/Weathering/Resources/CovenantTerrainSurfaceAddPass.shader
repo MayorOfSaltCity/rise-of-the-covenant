@@ -1,0 +1,116 @@
+Shader "Hidden/Covenant/Terrain Surface AddPass"
+{
+ Properties
+ {
+  [HideInInspector] _Control ("Control", 2D) = "red" {}
+  [HideInInspector] _Splat0 ("Layer 0", 2D) = "white" {}
+  [HideInInspector] _Splat1 ("Layer 1", 2D) = "white" {}
+  [HideInInspector] _Splat2 ("Layer 2", 2D) = "white" {}
+  [HideInInspector] _Splat3 ("Layer 3", 2D) = "white" {}
+  [HideInInspector] _Normal0 ("Normal 0", 2D) = "bump" {}
+  [HideInInspector] _Normal1 ("Normal 1", 2D) = "bump" {}
+  [HideInInspector] _Normal2 ("Normal 2", 2D) = "bump" {}
+  [HideInInspector] _Normal3 ("Normal 3", 2D) = "bump" {}
+  [HideInInspector] _NormalScale0 ("Normal scale 0", Float) = 1
+  [HideInInspector] _NormalScale1 ("Normal scale 1", Float) = 1
+  [HideInInspector] _NormalScale2 ("Normal scale 2", Float) = 1
+  [HideInInspector] _NormalScale3 ("Normal scale 3", Float) = 1
+  [HideInInspector] _Metallic0 ("Metallic 0", Range(0,1)) = 0
+  [HideInInspector] _Metallic1 ("Metallic 1", Range(0,1)) = 0
+  [HideInInspector] _Metallic2 ("Metallic 2", Range(0,1)) = 0
+  [HideInInspector] _Metallic3 ("Metallic 3", Range(0,1)) = 0
+  [HideInInspector] _Smoothness0 ("Smoothness 0", Range(0,1)) = 0
+  [HideInInspector] _Smoothness1 ("Smoothness 1", Range(0,1)) = 0
+  [HideInInspector] _Smoothness2 ("Smoothness 2", Range(0,1)) = 0
+  [HideInInspector] _Smoothness3 ("Smoothness 3", Range(0,1)) = 0
+  [HideInInspector] _CovenantHeightMaps ("Layer heights", 2DArray) = "" {}
+  [HideInInspector] _CovenantHeightEnabled ("Height binding", Float) = 0
+  _HeightRelief ("Height relief strength", Range(0,0.4)) = 0.12
+  [HideInInspector] _MainTex ("Base map", 2D) = "white" {}
+  [HideInInspector] _BaseColor ("Base color", Color) = (1,1,1,1)
+  [HideInInspector] _TerrainHolesTexture ("Holes", 2D) = "white" {}
+  [HideInInspector] _CovenantDepressionMask ("Depressions", 2D) = "black" {}
+ }
+ SubShader
+ {
+  Tags { "Queue"="Geometry-99" "RenderType"="Opaque" "TerrainCompatible"="True" }
+  LOD 200
+  CGPROGRAM
+  #pragma surface surf Standard vertex:CovenantTerrainVert finalcolor:CovenantFinalColor finalgbuffer:CovenantFinalGBuffer decal:add fullforwardshadows
+  #pragma target 3.5
+  #pragma require 2darray
+  #pragma multi_compile_fog
+  #pragma multi_compile_local __ _NORMALMAP
+  #pragma multi_compile_local __ _ALPHATEST_ON
+  #pragma instancing_options assumeuniformscaling nomatrices nolightprobe nolightmap forwardadd
+  #define TERRAIN_SPLAT_ADDPASS
+  #define TERRAIN_STANDARD_SHADER
+  #define TERRAIN_SURFACE_OUTPUT SurfaceOutputStandard
+  // Extend Unity terrain input with position and geometric normal.
+  #define Input CovenantUnityTerrainInput
+  #include "TerrainSplatmapCommon.cginc"
+  #undef Input
+  struct Input
+  {
+   float4 tc;
+   UNITY_FOG_COORDS(0)
+   float3 covenantPosition;
+   float3 covenantNormal;
+  };
+  void CovenantTerrainVert(inout appdata_full v, out Input data)
+  {
+   CovenantUnityTerrainInput original;
+   SplatmapVert(v, original);
+   UNITY_INITIALIZE_OUTPUT(Input, data);
+   data.tc = original.tc;
+   UNITY_TRANSFER_FOG(data, UnityObjectToClipPos(v.vertex));
+   data.covenantPosition = mul(unity_ObjectToWorld, v.vertex).xyz;
+   data.covenantNormal = UnityObjectToWorldNormal(v.normal);
+  }
+  CovenantUnityTerrainInput CovenantOriginalInput(Input IN)
+  {
+   CovenantUnityTerrainInput original;
+   UNITY_INITIALIZE_OUTPUT(CovenantUnityTerrainInput, original);
+   original.tc = IN.tc;
+   #if defined(FOG_LINEAR) || defined(FOG_EXP) || defined(FOG_EXP2)
+    original.fogCoord = IN.fogCoord;
+   #endif
+   return original;
+  }
+  void CovenantFinalColor(Input IN, SurfaceOutputStandard o, inout fixed4 color)
+  { SplatmapFinalColor(CovenantOriginalInput(IN), o, color); }
+  void CovenantFinalGBuffer(Input IN, SurfaceOutputStandard o, inout half4 g0, inout half4 g1, inout half4 g2, inout half4 emission)
+  { SplatmapFinalGBuffer(CovenantOriginalInput(IN), o, g0, g1, g2, emission); }
+  #include "CovenantTerrainSurfaceWeather.cginc"
+  sampler2D _CovenantDepressionMask;
+  #include "CovenantTerrainHeight.cginc"
+  half _Metallic0,_Metallic1,_Metallic2,_Metallic3;
+  half _Smoothness0,_Smoothness1,_Smoothness2,_Smoothness3;
+  void surf(Input IN, inout SurfaceOutputStandard o)
+  {
+   half4 control;
+   half weight;
+   fixed4 mixed;
+   half4 smoothness=half4(_Smoothness0,_Smoothness1,_Smoothness2,_Smoothness3);
+   o.Normal = half3(0,0,1);
+   SplatmapMix(CovenantOriginalInput(IN),smoothness,control,weight,mixed,o.Normal);
+   // The renderer supplies the correct paint weights and UVs for this four-layer pass.
+   o.Albedo=mixed.rgb * CovenantTerrainRelief(IN.tc.xy, control);
+   o.Alpha=weight;
+   o.Smoothness=mixed.a;
+   o.Metallic=dot(control,half4(_Metallic0,_Metallic1,_Metallic2,_Metallic3));
+   // Climate globals are shared with the existing weather simulation.
+   half basin = tex2D(_CovenantDepressionMask, IN.tc.xy).r;
+   half3 weatherColor = o.Albedo;
+   half3 weatherNormal = o.Normal;
+   half weatherSmoothness = o.Smoothness;
+   CovenantApplyTerrainWeather(IN.covenantPosition, normalize(IN.covenantNormal), basin,
+       weatherColor, weatherNormal, weatherSmoothness);
+   o.Albedo = weatherColor;
+   o.Normal = weatherNormal;
+   o.Smoothness = weatherSmoothness;
+  }
+  ENDCG
+ }
+ FallBack "Hidden/TerrainEngine/Splatmap/Standard-AddPass"
+}

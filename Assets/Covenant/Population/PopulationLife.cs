@@ -11,6 +11,8 @@ using UnityEngine;
 public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcActivityTick, IConsumableSource
 {
     PopulationMember member;
+    Combatant cachedCombatant;
+    Combatant Actor { get { if(cachedCombatant==null)cachedCombatant=GetComponent<Combatant>();return cachedCombatant; } }
     FreeWillController freeWill;
     AttackDefinition fist, armedStrike;
     AttackController voluntaryAttack;
@@ -83,7 +85,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     public event Action<PopulationLife,CivilianRescueEvidence> Rescued;
     void ObserveRescue()
     {
-        var actor=GetComponent<Combatant>();
+        var actor=Actor;
         if(actor==null||!actor.Active)return;
         bool threatened=freeWill?.Get(member.StableId)?.Action==FreeWillController.Intent.Fight;
         foreach(var zone in CivilianDangerZone.ActiveZones)
@@ -224,6 +226,8 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     RoutineSlot OverrideDuty(RoutineSlot slot)
     {
         constructionWorking=false;industryWorking=false;
+        if(playerContact!=null&&playerContact.IsConversingWith(member))
+            return new RoutineSlot{Activity=NpcActivity.Idle,Destination=null};
         var p=freeWill?.Get(member.Sheet.StableId);
         if(p==null||points==null)return slot;
         if(HasShelterRoute&&p.Action!=FreeWillController.Intent.Fight)return new RoutineSlot{Activity=NpcActivity.Travel,Destination=shelterAnchor};
@@ -444,13 +448,13 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
     {
         if(member==null||!member.IsPresented||roster.IsDead(member.Sheet.StableId))return;
         ObserveRescue();
-        var actor=GetComponent<Covenant.Combat.Combatant>();
+        var actor=Actor;
         if(actor!=null&&!actor.Active){if(motion!=null)motion.enabled=false;animationDriver.Dispose();configured=false;return;}
         // Appearance may stream in after navigation. Missing clips do not disable an NPC's ability to route.
-        var humanoid=System.Array.Find(GetComponentsInChildren<Animator>(true),a=>a.avatar!=null&&a.avatar.isValid&&a.avatar.isHuman);
+        var humanoid=member.HumanoidAnimator;
         bool animated=animationDriver.Ensure(humanoid,library,member.Sheet,seed,member.AvatarRevision);
-        if(!animated&&!warned&&member.HasGeneratedMesh&&member.AvatarRevision>0&&GetComponentInChildren<Animator>()!=null)
-        {var candidate=humanoid??GetComponentInChildren<Animator>();var clips=library!=null?library.For(member.Sheet):null;
+        if(!animated&&!warned&&member.HasGeneratedMesh&&member.AvatarRevision>0&&member.AnyAnimator!=null)
+        {var candidate=humanoid??member.AnyAnimator;var clips=library!=null?library.For(member.Sheet):null;
             string reason=candidate.avatar==null?"avatar missing":!candidate.avatar.isValid?"avatar invalid":!candidate.avatar.isHuman?"avatar not humanoid":library==null?"Resources/PopulationAnimationLibrary missing":clips==null?"sex-specific clip set missing":clips.idle==null?"idle clip missing":clips.walk==null?"walk clip missing":!clips.idle.humanMotion?"idle clip not humanoid":!clips.walk.humanMotion?"walk clip not humanoid":"animation graph unavailable";
             Debug.LogWarning("Population animation not ready: "+reason+"; "+member.Sheet.StableId,this);warned=true;}
         if(navigation!=null&&navigation.Ready&&clock!=null&&Time.time>=retry&&(!configured||revision!=navigation.Revision))
@@ -459,6 +463,7 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         }
         var velocity=motion!=null&&motion.enabled?motion.Velocity:Vector3.zero;velocity.y=0;
         speed=Mathf.Lerp(speed,velocity.magnitude,1-Mathf.Exp(-Time.deltaTime*9));
+        // Every presented living NPC must animate every frame, regardless of visual LOD.
         if(animated)animationDriver.Tick(speed,Task(),Time.deltaTime);
         if(motion!=null&&Time.time-lastPositionTime>5f)
         {
@@ -468,10 +473,12 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         }
     }
 
+    float nextSocialSearch;
+    PopulationLife socialPartner;
     PopulationMotionTask Task()
     {
         if(!configured)return PopulationMotionTask.None;
-        if(playerContact!=null&&playerContact.IsConversingWith(member)&&freeWill?.Get(member.Sheet.StableId)?.Action!=FreeWillController.Intent.Fight)
+        if(playerContact!=null&&playerContact.IsConversingWith(member))
         {
             var face=playerContact.transform.position-transform.position;face.y=0;
             if(face.sqrMagnitude>.02f)transform.rotation=Quaternion.RotateTowards(transform.rotation,Quaternion.LookRotation(face),Time.deltaTime*180);
@@ -481,15 +488,20 @@ public sealed class PopulationLife : MonoBehaviour, INpcActivityExecutor, INpcAc
         if(current==NpcActivity.Socialise)
         {
             // Only talk when a nearby resident is actually socialising; alternate speaker/listener.
-            var neighbours=Physics.OverlapSphereNonAlloc(transform.position,3f,socialBuffer);
-            PopulationLife partner=null;
-            for(int i=0;i<neighbours;i++)
+            if(Time.time>=nextSocialSearch)
             {
-                var other=socialBuffer[i].GetComponentInParent<PopulationLife>();
-                if(other==null||other==this||other.current!=NpcActivity.Socialise||!other.configured)continue;
-                if(partner==null||string.CompareOrdinal(other.member.Sheet.StableId,partner.member.Sheet.StableId)<0)partner=other;
+                nextSocialSearch=Time.time+.25f;
+                socialPartner=null;
+                var neighbours=Physics.OverlapSphereNonAlloc(transform.position,3f,socialBuffer);
+                for(int i=0;i<neighbours;i++)
+                {
+                    var other=socialBuffer[i].GetComponentInParent<PopulationLife>();
+                    if(other==null||other==this||other.current!=NpcActivity.Socialise||!other.configured)continue;
+                    if(socialPartner==null||string.CompareOrdinal(other.member.Sheet.StableId,socialPartner.member.Sheet.StableId)<0)socialPartner=other;
+                }
             }
-            if(partner==null)return PopulationMotionTask.Observe;
+            var partner=socialPartner;
+            if(partner==null||!partner.isActiveAndEnabled||!partner.member.IsPresented||!partner.configured||partner.current!=NpcActivity.Socialise||(partner.transform.position-transform.position).sqrMagnitude>9f)return PopulationMotionTask.Observe;
             var face=partner.transform.position-transform.position;face.y=0;
             if(face.sqrMagnitude>.02f)transform.rotation=Quaternion.RotateTowards(transform.rotation,Quaternion.LookRotation(face),Time.deltaTime*180);
             bool first=string.CompareOrdinal(member.Sheet.StableId,partner.member.Sheet.StableId)<0;

@@ -3,7 +3,7 @@ using Covenant.Quests;
 using Covenant.Persistence;
 namespace Covenant.Integration {
  public sealed class QuestWorldClock:MonoBehaviour,IWorldClock,IAdvanceableQuestClock,ISaveParticipant {
- [SerializeField] WorldSaveService service;[SerializeField,Min(0)]float rate=60;
+ [SerializeField] WorldSaveService service;[SerializeField,Min(0)]float rate=20;
  double seconds; bool suspended, skipFrame;
  void OnApplicationPause(bool paused){suspended=paused;skipFrame=true;}
  void OnApplicationFocus(bool focused){skipFrame=true;}

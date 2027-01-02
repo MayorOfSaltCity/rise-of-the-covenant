@@ -251,20 +251,24 @@ namespace Covenant.WorldBuilding
         }
 
         [MenuItem("Covenant/World/Rebuild Building Bevels")]
-        public static void Rebuild()
+        public static void Rebuild()=>RebuildSelected(null);
+
+        internal static void RebuildSelected(ISet<string> keys)
         {
+            if(keys!=null&&keys.Count==0)return;
             if(EditorApplication.isPlayingOrWillChangePlaymode)
                 throw new InvalidOperationException("Stop Play mode before rebuilding building bevels.");
             CovenantPrefabLibraryAudit.RequireIdle();
             if(!AssetDatabase.IsValidFolder(Buildings))throw new InvalidOperationException("Assemble the world first.");
             if(!AssetDatabase.IsValidFolder(Output))AssetDatabase.CreateFolder(Root,"ArchitectureBevel");
             var paths=AssetDatabase.FindAssets("t:Prefab",new[]{Buildings}).Select(AssetDatabase.GUIDToAssetPath).OrderBy(x=>x).ToArray();
-            int changed=0,solidCount=0,oldTriangles=0,newTriangles=0;
+            int changed=0,solidCount=0,oldTriangles=0,newTriangles=0,finalised=0;
             try
             {
                 for(int i=0;i<paths.Length;i++)
                 {
                     string path=paths[i],key=Path.GetFileNameWithoutExtension(path);
+                    if(keys!=null&&!keys.Contains(key))continue;
                     EditorUtility.DisplayProgressBar("Building bevels",key,(float)i/Mathf.Max(1,paths.Length));
                     var prefab=PrefabUtility.LoadPrefabContents(path);
                     try
@@ -272,6 +276,10 @@ namespace Covenant.WorldBuilding
                         var filter=prefab.GetComponent<MeshFilter>();var renderer=prefab.GetComponent<MeshRenderer>();
                         var collider=prefab.GetComponent<MeshCollider>();
                         if(filter==null||renderer==null||filter.sharedMesh==null)continue;
+                        // The old six-quad bevel algorithm assumes independent cuboids.
+                        // It cannot bevel a sliced and welded boundary without reopening joints.
+                        if(collider!=null&&collider.sharedMesh!=null&&collider.sharedMesh.name.EndsWith(" finalised",StringComparison.Ordinal))
+                        {finalised++;continue;}
                         var source=filter.sharedMesh;
                         string sourcePath=AssetDatabase.GetAssetPath(source);
                         if(sourcePath.StartsWith(Output+"/",StringComparison.Ordinal))
@@ -308,6 +316,7 @@ namespace Covenant.WorldBuilding
                     string next=AssetDatabase.GetAssetPath(original.sharedMesh),old=AssetDatabase.GetAssetPath(filter.sharedMesh);
                     if(!next.StartsWith(Output+"/",StringComparison.Ordinal))continue;
                     string key=Path.GetFileNameWithoutExtension(next).Replace("_Bevel","");
+                    if(keys!=null&&!keys.Contains(key))continue;
                     string oldName=Path.GetFileNameWithoutExtension(old);
                     if(oldName!=key&&oldName!=key+"_Rigid"&&oldName!=key+"_RigidV2"&&oldName!=key+"_Bevel")continue;
                     if(!old.StartsWith(Buildings+"/",StringComparison.Ordinal)&&!old.StartsWith(Cloth+"/",StringComparison.Ordinal)&&!old.StartsWith(Output+"/",StringComparison.Ordinal))continue;
@@ -315,7 +324,8 @@ namespace Covenant.WorldBuilding
                     filter.sharedMesh=original.sharedMesh;PrefabUtility.RecordPrefabInstancePropertyModifications(filter);
                     EditorSceneManager.MarkSceneDirty(filter.gameObject.scene);repaired++;
                 }
-                if(changed==0)throw new InvalidOperationException("No generated solid buildings were eligible for beveling.");
+                if(changed==0&&finalised==0)throw new InvalidOperationException("No generated solid buildings were eligible for beveling.");
+                if(finalised>0)Debug.Log("Preserved "+finalised+" finalised building meshes; legacy cuboid bevels do not apply to welded shells.");
                 Debug.Log($"COVENANT_BUILDING_BEVELS prefabs={changed} solids={solidCount} renderTriangles={oldTriangles}->{newTriangles} repairedInstances={repaired}. Save scene if instances were repaired.");
             }
             finally{EditorUtility.ClearProgressBar();}

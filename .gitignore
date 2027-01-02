@@ -62,7 +62,6 @@ sysinfo.txt
 Thumbs.db
 Desktop.ini
 
-
 # Local asset library; online inventory: docs/asset-index.md
 /Assets/**
 !/Assets/**/
@@ -106,6 +105,20 @@ Desktop.ini
 !/Assets/**/*.md.meta
 !/Assets/**/*.txt
 !/Assets/**/*.txt.meta
+
+# Keep complete third-party local imports ignored, including bundled source.
+/Assets/UMA/
+/Assets/UMA.meta
+/Assets/FantasyGarment/
+/Assets/FantasyGarment.meta
+/Assets/Synty/
+/Assets/Synty.meta
+/Assets/Standard Assets/
+/Assets/Standard Assets.meta
+/Assets/DownloadCache/
+/Assets/DownloadCache.meta
+/Assets/ObjectiveEnvironment_Assets/Realistic Terrain Textures Lite/
+/Assets/ObjectiveEnvironment_Assets/Realistic Terrain Textures Lite.meta
 
 # Local design images
 /Design/**/*.png

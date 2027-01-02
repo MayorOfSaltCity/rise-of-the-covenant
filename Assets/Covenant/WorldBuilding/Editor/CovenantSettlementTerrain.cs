@@ -37,6 +37,18 @@ public static class CovenantSettlementTerrain
         streets=data.streets; pedestrian=data.pedestrian; return true;
     }
 
+    // The grading network includes the derived entrance links, unlike the regional plan.
+    internal static bool TryReadPaintNetwork(out Street[] streets)
+    {
+        string path=Folder+"/streets.json";
+        if(!File.Exists(path))return TryReadRegionalNetwork(out streets,out _);
+        var data=JsonUtility.FromJson<StreetData>(File.ReadAllText(path));
+        if(data==null||data.streets==null||data.streets.Length==0||
+            data.streets.Any(s=>s.half<=0||string.IsNullOrEmpty(s.paint)))
+            throw new InvalidOperationException("Saved street network is invalid: "+path);
+        streets=data.streets;return true;
+    }
+
     internal static void SaveRegionalNetwork(IEnumerable<Street> streets,IEnumerable<Street> pedestrian)
     {
         Directory.CreateDirectory(Folder);
