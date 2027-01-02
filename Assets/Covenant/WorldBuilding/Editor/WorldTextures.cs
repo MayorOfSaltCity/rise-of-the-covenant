@@ -18,6 +18,11 @@ namespace Covenant.WorldBuilding
         static readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
         static readonly Dictionary<string, TerrainLayer> layers = new Dictionary<string, TerrainLayer>();
 
+        static bool IsHD(Texture texture) => texture != null &&
+            AssetDatabase.GetAssetPath(texture).StartsWith("Assets/World/Textures/HD/", StringComparison.Ordinal);
+        static bool HasHD(Material material) => material != null && IsHD(material.mainTexture);
+        static bool HasHD(TerrainLayer layer) => layer != null && IsHD(layer.diffuseTexture);
+
         public static Material Mat(string key) => materials[key];
         public static TerrainLayer Layer(string key) => layers[key];
 
@@ -128,6 +133,7 @@ namespace Covenant.WorldBuilding
             {
                 var material=AssetDatabase.LoadAssetAtPath<Material>(path+"/Materials/"+key+".mat");
                 if(material==null)throw new InvalidOperationException("Missing authored material "+key);
+                if(HasHD(material)) return;
                 WorldWearPolicy.Configure(material,shader);
                 var (albedo,normal,mask)=BakePhysical(key,pattern,relief,material.GetFloat("_Roughness"),true);
                 material.SetTexture("_MainTex",albedo);
@@ -169,6 +175,7 @@ namespace Covenant.WorldBuilding
         {
             var material=AssetDatabase.LoadAssetAtPath<Material>(root+"/Materials/"+key+".mat");
             if(material==null) throw new InvalidOperationException("Missing authored wall material "+key);
+            if(HasHD(material)) return;
             WorldWearPolicy.Configure(material,shader);
             const int size=PhysicalSize;
             var colors=new Color[size*size];
@@ -291,6 +298,7 @@ namespace Covenant.WorldBuilding
         {
             var material=AssetDatabase.LoadAssetAtPath<Material>(root+"/Materials/"+key+".mat");
             if(material==null) throw new InvalidOperationException("Missing authored plaster material "+key);
+            if(HasHD(material)) return;
             WorldWearPolicy.Configure(material,shader);
             const int size=PhysicalSize;
             const float metres=4f;
@@ -444,6 +452,7 @@ namespace Covenant.WorldBuilding
 
         static void BakePavingLayer(TerrainLayer layer)
         {
+            if(HasHD(layer)) return;
             const int size = PhysicalSize;
             var colors = new Color[size*size];
             var heights = new float[size*size];
@@ -482,6 +491,8 @@ namespace Covenant.WorldBuilding
 
         static void CreatePavingLayer(string root)
         {
+            var existing=AssetDatabase.LoadAssetAtPath<TerrainLayer>(root+"/Layers/paving.terrainlayer");
+            if(HasHD(existing)){layers["paving"]=existing;return;}
             var layer=new TerrainLayer { name="paving", tileSize=Vector2.one*3f };
             BakePavingLayer(layer);
             AssetDatabase.CreateAsset(layer,root+"/Layers/paving.terrainlayer");
@@ -785,6 +796,8 @@ namespace Covenant.WorldBuilding
 
         static Material Surface(string root, string key, float metres, float smoothness, float relief, Pattern pattern, float metallic = 0)
         {
+            var existing=AssetDatabase.LoadAssetAtPath<Material>(root+"/Materials/"+key+".mat");
+            if(HasHD(existing)){materials[key]=existing;return existing;}
             var (albedo, normal) = Bake(key, pattern, relief, key.StartsWith("banner"));
             var material = Create(root, key);
             material.mainTexture = albedo;
@@ -1025,6 +1038,8 @@ namespace Covenant.WorldBuilding
 
         static TerrainLayer BakeReliefLayer(string root,string key,float metres,LandscapePattern pattern,float smoothness)
         {
+            var existing=AssetDatabase.LoadAssetAtPath<TerrainLayer>(root+"/Layers/"+key+".terrainlayer");
+            if(HasHD(existing)){layers[key]=existing;return existing;}
             const int size=2048;
             var color=new Color[size*size];
             var micro=new float[size*size];
@@ -1075,6 +1090,8 @@ namespace Covenant.WorldBuilding
 
         static void Ground(string root, string key, float metres, Pattern pattern)
         {
+            var existing=AssetDatabase.LoadAssetAtPath<TerrainLayer>(root+"/Layers/"+key+".terrainlayer");
+            if(HasHD(existing)){layers[key]=existing;return;}
             var (albedo, normal, _) = BakePhysical("ground_" + key, pattern, 1.5f, .9f, false);
             var layer = new TerrainLayer
             {
