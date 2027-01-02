@@ -30,6 +30,7 @@ public sealed class PopulationAnimationDriver
         {
             if(!candidate.enabled)candidate.enabled=true;
             if(candidate.cullingMode!=AnimatorCullingMode.AlwaysAnimate)candidate.cullingMode=AnimatorCullingMode.AlwaysAnimate;
+            if(candidate.updateMode!=AnimatorUpdateMode.Normal)candidate.updateMode=AnimatorUpdateMode.Normal;
         }
         if(graph.IsValid()&&candidate!=null&&animator==candidate&&avatar==candidate.avatar&&library==source&&avatarRevision==revision)return true;
         if(candidate==null||candidate.avatar==null||!candidate.avatar.isValid||!candidate.avatar.isHuman||
@@ -39,7 +40,9 @@ public sealed class PopulationAnimationDriver
         animator.applyRootMotion=false;
         var neutral=(seed&1)==1&&set.idleAlt!=null?set.idleAlt:set.idle;
         graph=PlayableGraph.Create("Population animation "+sheet.StableId);
-        graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+        // Unity evaluates the pose every game frame, independently of AI/routine
+        // update frequency. Tick only supplies locomotion/task blend parameters.
+        graph.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
         mixer=AnimationMixerPlayable.Create(graph,4);
         idle=Connect(neutral,0);walk=Connect(set.walk,1);run=Connect(set.run!=null?set.run:set.walk,3);
         idle.SetApplyFootIK(true);walk.SetApplyFootIK(false);run.SetApplyFootIK(false);walkIk=runIk=false;
@@ -103,7 +106,6 @@ public sealed class PopulationAnimationDriver
         if(runIk!=useRunIk){run.SetApplyFootIK(useRunIk);runIk=useRunIk;}
         mixer.SetInputWeight(1,walking);mixer.SetInputWeight(2,task);mixer.SetInputWeight(3,running);
         Wrap(idle);Wrap(walk);Wrap(run);
-        graph.Evaluate(delta);
     }
 
     void Start(PopulationMotionTask task)

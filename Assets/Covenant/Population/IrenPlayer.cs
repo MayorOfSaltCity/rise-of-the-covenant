@@ -26,8 +26,9 @@ public sealed class IrenPlayer:MonoBehaviour,ISaveParticipant {
  if(GetComponent<IrenMinimap>()==null)gameObject.AddComponent<IrenMinimap>();
  Covenant.Runtime.TerrainGrounding.PlaceActor(transform,transform.position,transform.rotation);
  save=WorldSaveService.Instance;save?.Register(this);}
- void LateUpdate(){if(motion==null)return;var life=GameLifecycle.Instance;if(life==null||!life.Modes.AcceptsMovement)return;
- if(member!=null&&animationDriver.Ensure(member.HumanoidAnimator,library,member.Sheet,1,member.AvatarRevision))animationDriver.Tick(Vector3.ProjectOnPlane(motion.Velocity,Vector3.up).magnitude,PopulationMotionTask.None,Time.deltaTime);
+ void LateUpdate(){if(motion==null)return;var life=GameLifecycle.Instance;bool moving=life!=null&&life.Modes.AcceptsMovement;
+ if(member!=null&&animationDriver.Ensure(member.HumanoidAnimator,library,member.Sheet,1,member.AvatarRevision))animationDriver.Tick(moving?Vector3.ProjectOnPlane(motion.Velocity,Vector3.up).magnitude:0,PopulationMotionTask.None,Time.deltaTime);
+ if(!moving)return;
  var camera=Camera.main;if(camera!=null&&(orbit==null||orbit.gameObject!=camera.gameObject)){orbit=camera.GetComponent<OrbitCamera>();if(orbit==null)orbit=camera.gameObject.AddComponent<OrbitCamera>();orbit.SetTarget(transform);if(camera.GetComponent<UnderwaterCamera>()==null)camera.gameObject.AddComponent<UnderwaterCamera>();motion.SetMovementReference(camera.transform);}
  if(!actions.Condition.Conscious)life.Enter(GameMode.Death);}
  void OnGUI(){if(actions==null||GameLifecycle.Instance==null||!GameLifecycle.Instance.Modes.AcceptsMovement)return;RefreshHudLabels();var old=GUI.matrix;float s=Mathf.Min(Screen.width/960f,Screen.height/540f);GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-960*s)/2,(Screen.height-540*s)/2,0),Quaternion.identity,new Vector3(s,s,1));GUILayout.BeginArea(new Rect(12,132,260,126),GUI.skin.box);GUILayout.Label("IREN");Bar(healthLabel,actions.Condition.Health,new Color(.7f,.15f,.15f));Bar(staminaLabel,actions.Condition.Stamina,new Color(.25f,.65f,.3f));GUILayout.Label(needsLabel);GUILayout.EndArea();GUI.matrix=old;}
