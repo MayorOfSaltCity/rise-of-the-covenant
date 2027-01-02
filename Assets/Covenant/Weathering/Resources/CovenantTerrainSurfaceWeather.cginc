@@ -95,5 +95,19 @@ inline void CovenantApplyTerrainWeather(float3 worldPos, float3 geometricNormal,
         }
     }
     tangentNormal=normalize(lerp(tangentNormal,snowNormal,snow*lerp(.45,.92,snowDepth)));
+    // The footprint field is a depression: derive its slope from adjacent texels.
+    // Use the known 512-pixel field resolution, independent of global texture metadata.
+    if(_CovenantFootprintRegion.w>.5 && rippleDetail>.001 &&
+        max(wet,snowAmount)>.02 && all(uv>1.0/512.0) && all(uv<1-1.0/512.0))
+    {
+        const float stepUV=1.0/512.0;
+        float2 gx=float2(stepUV,0), gz=float2(0,stepUV);
+        float2 gradient=float2(
+            tex2D(_CovenantFootprintMask,uv+gx).r-tex2D(_CovenantFootprintMask,uv-gx).r,
+            tex2D(_CovenantFootprintMask,uv+gz).r-tex2D(_CovenantFootprintMask,uv-gz).r);
+        half strength=lerp(.22,.38,saturate(snowAmount))*max(wet,snowAmount)*flat*rippleDetail;
+        // Unity terrain tangent points along +X and bitangent along +Z.
+        tangentNormal=normalize(tangentNormal+half3(gradient*strength,0));
+    }
 }
 #endif
