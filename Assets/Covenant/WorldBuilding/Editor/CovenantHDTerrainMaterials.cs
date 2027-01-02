@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -13,6 +14,65 @@ public static class CovenantHDTerrainMaterials
         {"rock", "rocky_terrain_02"}, {"soil", "farm_soil"},
         {"dirt", "grass_path_3"}, {"paving", "cobblestone_floor_09"}
     };
+
+    static Texture2D PackSmoothness(string set)
+    {
+        string prefix = Root + set + "/" + set;
+        string source = prefix + "_rough_4k.exr";
+        if (set == "grass_path_3") source = prefix + "_rough_4k.jpg";
+        var rough = AssetDatabase.LoadAssetAtPath<Texture2D>(source);
+        if (!rough) throw new InvalidOperationException("Missing roughness: " + source);
+        string output = prefix + "_terrain_diffuse_smoothness.png";
+        var diffuse = AssetDatabase.LoadAssetAtPath<Texture2D>(prefix + "_diff_4k.jpg");
+        if (!diffuse) throw new InvalidOperationException("Missing diffuse: " + prefix);
+        int size = 2048;
+        var previous = RenderTexture.active;
+        var rt = RenderTexture.GetTemporary(size, size, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
+        var pixels = new Texture2D(size, size, TextureFormat.RGBA32, false, true);
+        try
+        {
+            Graphics.Blit(rough, rt);
+            RenderTexture.active = rt;
+            pixels.ReadPixels(new Rect(0, 0, size, size), 0, 0);
+            var roughness = pixels.GetPixels32();
+            Graphics.Blit(diffuse, rt);
+            pixels.ReadPixels(new Rect(0, 0, size, size), 0, 0);
+            var colors = pixels.GetPixels32();
+            for (int i = 0; i < colors.Length; i++)
+            {
+                var p = colors[i];
+                if (QualitySettings.activeColorSpace == ColorSpace.Linear)
+                {
+                    p.r = (byte)Mathf.RoundToInt(Mathf.LinearToGammaSpace(p.r / 255f) * 255f);
+                    p.g = (byte)Mathf.RoundToInt(Mathf.LinearToGammaSpace(p.g / 255f) * 255f);
+                    p.b = (byte)Mathf.RoundToInt(Mathf.LinearToGammaSpace(p.b / 255f) * 255f);
+                }
+                p.a = (byte)(255 - roughness[i].r);
+                colors[i] = p;
+            }
+            pixels.SetPixels32(colors);
+            pixels.Apply();
+            File.WriteAllBytes(output, pixels.EncodeToPNG());
+        }
+        finally
+        {
+            RenderTexture.active = previous;
+            RenderTexture.ReleaseTemporary(rt);
+            UnityEngine.Object.DestroyImmediate(pixels);
+        }
+        AssetDatabase.ImportAsset(output, ImportAssetOptions.ForceSynchronousImport);
+        var importer = (TextureImporter)AssetImporter.GetAtPath(output);
+        importer.sRGBTexture = true;
+        importer.alphaSource = TextureImporterAlphaSource.FromInput;
+        importer.alphaIsTransparency = false;
+        importer.mipmapEnabled = true;
+        importer.maxTextureSize = size;
+        importer.wrapMode = TextureWrapMode.Repeat;
+        importer.anisoLevel = 8;
+        importer.textureCompression = TextureImporterCompression.Compressed;
+        importer.SaveAndReimport();
+        return AssetDatabase.LoadAssetAtPath<Texture2D>(output);
+    }
 
     [MenuItem("Covenant/World/Apply HD Terrain Materials")]
     public static void Apply()
@@ -46,15 +106,17 @@ public static class CovenantHDTerrainMaterials
                 throw new InvalidOperationException("Unsaved terrain layer: " + layer.name);
         if (!EditorUtility.DisplayDialog("Apply HD terrain materials",
             "Replace albedo and normal maps on existing shared terrain layers? Heights, paint weights and layer order remain unchanged.", "Apply", "Cancel")) return;
+        var packed = new Dictionary<string, Texture2D>();
+        foreach (var pair in Sets) packed.Add(pair.Key, PackSmoothness(pair.Value));
         foreach (var layer in layers)
         {
             Undo.RecordObject(layer, "Apply HD terrain textures");
             var map = maps[layer.name];
-            layer.diffuseTexture = map.diffuse;
+            layer.diffuseTexture = packed[layer.name];
             layer.normalMapTexture = map.normal;
             layer.normalScale = 1f;
             layer.metallic = 0f;
-            layer.smoothness = 0f;
+            layer.smoothness = 1f;
             layer.maskMapTexture = null;
             EditorUtility.SetDirty(layer);
         }
@@ -64,6 +126,6 @@ public static class CovenantHDTerrainMaterials
             terrain.Flush();
         }
         AssetDatabase.SaveAssets();
-        Debug.Log("HD terrain textures applied to " + layers.Count + " layers. Sand and ash unchanged. Roughness and height integration pending.");
+        Debug.Log("HD terrain textures applied to " + layers.Count + " layers. Sand and ash unchanged. Smoothness packed from roughness; height integration pending.");
     }
 }
