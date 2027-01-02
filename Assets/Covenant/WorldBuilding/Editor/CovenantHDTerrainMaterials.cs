@@ -74,6 +74,53 @@ public static class CovenantHDTerrainMaterials
         return AssetDatabase.LoadAssetAtPath<Texture2D>(output);
     }
 
+    // Unity terrain mask convention: R metallic, G AO, B height, A smoothness.
+    static Texture2D PackTerrainMask(string set)
+    {
+        string prefix = Root + set + "/" + set;
+        var height = AssetDatabase.LoadAssetAtPath<Texture2D>(prefix + "_disp_4k.png");
+        var rough = AssetDatabase.LoadAssetAtPath<Texture2D>(prefix + (set == "grass_path_3" ? "_rough_4k.jpg" : "_rough_4k.exr"));
+        if (!height || !rough) throw new InvalidOperationException("Missing height or roughness: " + prefix);
+        const int size = 2048;
+        string output = prefix + "_terrain_mask.png";
+        var previous = RenderTexture.active;
+        var rt = RenderTexture.GetTemporary(size, size, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
+        var pixels = new Texture2D(size, size, TextureFormat.RGBA32, false, true);
+        try
+        {
+            Graphics.Blit(height, rt);
+            RenderTexture.active = rt;
+            pixels.ReadPixels(new Rect(0, 0, size, size), 0, 0);
+            var heights = pixels.GetPixels32();
+            Graphics.Blit(rough, rt);
+            pixels.ReadPixels(new Rect(0, 0, size, size), 0, 0);
+            var values = pixels.GetPixels32();
+            for (int i = 0; i < values.Length; i++)
+                values[i] = new Color32(0, 255, heights[i].r, (byte)(255 - values[i].r));
+            pixels.SetPixels32(values);
+            pixels.Apply();
+            File.WriteAllBytes(output, pixels.EncodeToPNG());
+        }
+        finally
+        {
+            RenderTexture.active = previous;
+            RenderTexture.ReleaseTemporary(rt);
+            UnityEngine.Object.DestroyImmediate(pixels);
+        }
+        AssetDatabase.ImportAsset(output, ImportAssetOptions.ForceSynchronousImport);
+        var importer = (TextureImporter)AssetImporter.GetAtPath(output);
+        importer.sRGBTexture = false;
+        importer.alphaSource = TextureImporterAlphaSource.FromInput;
+        importer.alphaIsTransparency = false;
+        importer.mipmapEnabled = true;
+        importer.maxTextureSize = size;
+        importer.wrapMode = TextureWrapMode.Repeat;
+        importer.anisoLevel = 8;
+        importer.textureCompression = TextureImporterCompression.Compressed;
+        importer.SaveAndReimport();
+        return AssetDatabase.LoadAssetAtPath<Texture2D>(output);
+    }
+
     [MenuItem("Covenant/World/Apply HD Terrain Materials")]
     public static void Apply()
     {
@@ -108,6 +155,8 @@ public static class CovenantHDTerrainMaterials
             "Replace albedo and normal maps on existing shared terrain layers? Heights, paint weights and layer order remain unchanged.", "Apply", "Cancel")) return;
         var packed = new Dictionary<string, Texture2D>();
         foreach (var pair in Sets) packed.Add(pair.Key, PackSmoothness(pair.Value));
+        var masks = new Dictionary<string, Texture2D>();
+        foreach (var pair in Sets) masks.Add(pair.Key, PackTerrainMask(pair.Value));
         foreach (var layer in layers)
         {
             Undo.RecordObject(layer, "Apply HD terrain textures");
@@ -117,7 +166,9 @@ public static class CovenantHDTerrainMaterials
             layer.normalScale = 1f;
             layer.metallic = 0f;
             layer.smoothness = 1f;
-            layer.maskMapTexture = null;
+            layer.maskMapTexture = masks[layer.name];
+            layer.maskMapRemapMin = Vector4.zero;
+            layer.maskMapRemapMax = Vector4.one;
             EditorUtility.SetDirty(layer);
         }
         foreach (var terrain in terrains)
@@ -126,6 +177,6 @@ public static class CovenantHDTerrainMaterials
             terrain.Flush();
         }
         AssetDatabase.SaveAssets();
-        Debug.Log("HD terrain textures applied to " + layers.Count + " layers. Sand and ash unchanged. Smoothness packed from roughness; height integration pending.");
+        Debug.Log("HD terrain textures applied to " + layers.Count + " layers. Sand and ash unchanged. Smoothness and height masks generated; custom shader height sampling pending.");
     }
 }
