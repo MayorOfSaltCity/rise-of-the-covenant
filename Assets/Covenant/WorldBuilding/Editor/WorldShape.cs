@@ -16,6 +16,19 @@ namespace Covenant.WorldBuilding
         public WorldShape(int timberSeed = 0) { this.timberSeed=timberSeed; }
         internal WorldInteriorDesign Interior { get; set; }
         internal bool HasUpperStorey { get; set; }
+        readonly List<WorldFloorMaterials.Surface> floors = new List<WorldFloorMaterials.Surface>();
+        internal void FloorSurface(string material, float x, float y, float z, float w, float d)
+        {
+            if(w<=.001f||d<=.001f)return;
+            floors.Add(new WorldFloorMaterials.Surface(material,
+                matrix.MultiplyPoint3x4(V(x-w/2,y,z-d/2)), matrix.MultiplyPoint3x4(V(x+w/2,y,z-d/2)),
+                matrix.MultiplyPoint3x4(V(x-w/2,y,z+d/2))));
+        }
+        internal List<WorldFloorMaterials.Surface> FloorSurfaces()
+        {
+            string ground = Interior != null && Interior.Kind == BuildingInterior.Use.Residence ? WorldFloorMaterials.Boards : WorldFloorMaterials.Stone;
+            return floors.Select(f => f.Material == WorldFloorMaterials.Ground ? f.WithMaterial(ground) : f).ToList();
+        }
 
         public void At(Vector3 position, float yaw, Action build)
         {
@@ -285,6 +298,10 @@ namespace Covenant.WorldBuilding
         }
 
         public Mesh ToMesh(string name, out string[] materials,bool finalise=false)
-            => finalizer.Bake(name,out materials,finalise||HasWindowPortals);
+        {
+            var mesh = finalizer.Bake(name,out materials,finalise||HasWindowPortals);
+            materials = WorldFloorMaterials.Partition(mesh,materials,FloorSurfaces(),out _);
+            return mesh;
+        }
     }
 }

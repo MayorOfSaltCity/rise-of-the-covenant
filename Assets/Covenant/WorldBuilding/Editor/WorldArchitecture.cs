@@ -23,7 +23,11 @@ namespace Covenant.WorldBuilding
 
         // ---- Shared details ----
 
-        static void Plinth(WorldShape s, string material, float w, float d) => s.Box(material, 0, -4, 0, w + .4f, 4.35f, d + .4f);
+        static void Plinth(WorldShape s, string material, float w, float d)
+        {
+            s.Box(material, 0, -4, 0, w + .4f, 4.35f, d + .4f);
+            s.FloorSurface(WorldFloorMaterials.Ground,0,.35f,0,w+.4f,d+.4f);
+        }
 
         static void Window(WorldShape s, float x, float y, float z, float yaw, float w = .9f, float h = 1.2f) =>
             s.At(V(x, y, z), yaw, () =>
@@ -193,6 +197,7 @@ namespace Covenant.WorldBuilding
                     Board(s,"timber",(px+next)/2,to-thickness,(z0+z1)/2,next-px,thickness,z1-z0);
                     px=next;
                 }
+                s.FloorSurface(WorldFloorMaterials.Boards,(a+b)/2,to,(z0+z1)/2,b-a,z1-z0);
             }
             Floor(-upperW/2,left,-upperD/2,upperD/2);
             Floor(right,upperW/2,-upperD/2,upperD/2);
@@ -204,6 +209,7 @@ namespace Covenant.WorldBuilding
                 float z=start+(i+.5f)*run;
                 // Each riser exactly meets the next; the final tread is flush with the landing.
                 Board(s,"timber",x,from+i*rise,z,stairWidth,rise,run);
+                s.FloorSurface(WorldFloorMaterials.Boards,x,from+(i+1)*rise,z,stairWidth,run);
             }
             foreach(int sign in new[]{-1,1})
             {
@@ -481,6 +487,7 @@ namespace Covenant.WorldBuilding
             for (int i = 0; i < 7; i++)
                 s.Beam("charred", V(-4 + (float)r.NextDouble() * 3, .4f, -4 + (float)r.NextDouble() * 8), V((float)r.NextDouble() * 4, 1 + (float)r.NextDouble() * 4, -4 + (float)r.NextDouble() * 8), .28f);
             s.Box("charred", 0, .3f, 0, 6.8f, .15f, 7.8f);
+            s.FloorSurface(WorldFloorMaterials.Charred,0,.45f,0,6.8f,7.8f);
         }
 
         static void DetentionYard(WorldShape s, Random r)
@@ -541,6 +548,7 @@ namespace Covenant.WorldBuilding
             foreach (var x in new[] { -w / 2 + .3f, 0, w / 2 - .3f })
                 foreach (var z in new[] { -d / 2 + .3f, 0, d / 2 - .3f }) s.Box("darktimber", x, -3, z, .35f, floor + 3, .35f);
             s.Box("timber", 0, floor, .8f, w + 1, .3f, d + 2.4f);
+            s.FloorSurface(WorldFloorMaterials.Ground,0,floor+.3f,.8f,w+1,d+2.4f);
             RoomWalls(s,"whitewash",w,d,floor+.3f,3,0,floor+.3f,1.8f,2.3f);
             s.Interior=WorldInteriorDesign.Residence(w,d,floor+.3f,0);
             foreach (var x in new[] { -w / 2, w / 2 }) foreach (var z in new[] { -d / 2, d / 2 }) s.Box("timber", x, floor + .3f, z, .25f, 3, .25f);
@@ -1100,6 +1108,16 @@ namespace Covenant.WorldBuilding
             One("VaultEntrance", VaultEntrance);
         }
 
+        internal static void VisitFloorSurfaces(Action<string,List<WorldFloorMaterials.Surface>> visit)
+        {
+            VisitDesigns((key,design,seed) =>
+            {
+                if (!IsBuilding(key)) return;
+                var shape = new WorldShape(seed); design(shape,new Random(seed));
+                var floors = shape.FloorSurfaces(); if (floors.Count > 0) visit(key,floors);
+            });
+        }
+
         // Existing worlds can upgrade generated prefabs in place without reassembling the map.
         [MenuItem("Covenant/World/Upgrade Building Interiors")]
         public static void UpgradeInteriors()=>UpgradeBuildings(false);
@@ -1224,6 +1242,7 @@ namespace Covenant.WorldBuilding
         static void ApplyShape(string folder,string key,WorldShape shape,GameObject instance)
         {
             string root=Path.GetDirectoryName(folder).Replace('\\','/');
+            WorldFloorMaterials.Ensure(root);
             var shell=shape.ToMesh(IsBuilding(key)?key+" finalised":key,out var names,IsBuilding(key));
             var shellMaterials=Materials(root,names);
             var mesh=PersistMesh(shell,folder+"/"+key+".asset");
