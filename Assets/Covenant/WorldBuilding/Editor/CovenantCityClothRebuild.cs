@@ -299,9 +299,57 @@ public static class CovenantCityClothRebuild
             }
             points.Add(p);uv.Add(new Vector2(u*(xmax-xmin),v*(zmax-zmin)));pins.Add(pinned);
         }
-        patch=MakePatch(points,uv,pins,us.Count,vs.Count,true);
+        // Relax the sheet under gravity in the editor, retaining its authored anchors.
+        RelaxDrape(points,pins,us.Count,vs.Count);
+        patch=MakePatch(points,uv,pins,us.Count,vs.Count,true,seed);
         return true;
     }
+    static void RelaxDrape(List<Vector3> points,List<bool> pins,int width,int height)
+    {
+        var rest=points.ToArray();
+        var previous=points.ToArray();
+        const float dt=1f/60f;
+        for(int frame=0;frame<120;frame++)
+        {
+            for(int i=0;i<points.Count;i++)
+            {
+                if(pins[i])continue;
+                Vector3 p=points[i];
+                points[i]=p+(p-previous[i])*.88f+Vector3.down*(9.81f*dt*dt);
+                previous[i]=p;
+            }
+            for(int iteration=0;iteration<10;iteration++)
+            {
+                for(int y=0;y<height;y++)for(int x=0;x<width;x++)
+                {
+                    int i=y*width+x;
+                    if(x+1<width)Constrain(i,i+1,1);
+                    if(y+1<height)Constrain(i,i+width,1);
+                    if(x+1<width&&y+1<height){Constrain(i,i+width+1,.7f);Constrain(i+1,i+width,.7f);}
+                    if(x+2<width)Constrain(i,i+2,.12f);
+                    if(y+2<height)Constrain(i,i+2*width,.12f);
+                }
+                // Bound sag relative to the authored roof to avoid dropping into goods or people.
+                for(int i=0;i<points.Count;i++)
+                {
+                    if(pins[i]){points[i]=rest[i];continue;}
+                    Vector3 p=points[i];
+                    p.y=Mathf.Max(p.y,rest[i].y-.32f);
+                    points[i]=p;
+                }
+            }
+        }
+        void Constrain(int a,int b,float stiffness)
+        {
+            float wa=pins[a]?0:1,wb=pins[b]?0:1;
+            if(wa+wb==0)return;
+            Vector3 d=points[b]-points[a];float length=d.magnitude;
+            if(length<.00001f)return;
+            Vector3 correction=d*((length-Vector3.Distance(rest[a],rest[b]))/length*stiffness/(wa+wb));
+            points[a]+=correction*wa;points[b]-=correction*wb;
+        }
+    }
+
     static List<float> Steps(int segments,float[] extra)
     {
         var steps=Enumerable.Range(0,segments+1).Select(i=>i/(float)segments).ToList();
@@ -323,14 +371,32 @@ public static class CovenantCityClothRebuild
         }
         return MakePatch(points,uv,pins,nx+1,ny+1,false);
     }
-    static Patch MakePatch(List<Vector3> points,List<Vector2> uv,List<bool> pins,int width,int height,bool awning)
+    static Patch MakePatch(List<Vector3> points,List<Vector2> uv,List<bool> pins,int width,int height,bool awning,uint seed=0)
     {
         var triangles=new List<int>();var colours=new Color[points.Count];var weights=new BoneWeight[points.Count];
         var coefficients=new ClothSkinningCoefficient[points.Count];
         for(int y=0;y<height-1;y++)for(int x=0;x<width-1;x++)
         {
             int a=y*width+x,b=a+1,c=a+width,d=c+1;
-            if(awning){triangles.Add(a);triangles.Add(c);triangles.Add(b);triangles.Add(b);triangles.Add(c);triangles.Add(d);}
+            if(awning)
+            {
+                // Deterministic irregular holes and edge tears, never cut an anchor cell.
+                bool anchored=pins[a]||pins[b]||pins[c]||pins[d];
+                float u=(x+.5f)/(width-1),v=(y+.5f)/(height-1);
+                float phase=(seed%997)*.013f;
+                float noise=Mathf.PerlinNoise(u*21+phase,v*19+phase);
+                bool torn=false;
+                for(int h=0;h<2+(int)(seed%3);h++)
+                {
+                    float hu=.18f+.64f*Mathf.PerlinNoise(phase+h*3.7f,2.1f);
+                    float hv=.18f+.64f*Mathf.PerlinNoise(phase+h*5.3f,8.2f);
+                    float du=(u-hu)/.045f,dv=(v-hv)/.065f;
+                    torn|=du*du+dv*dv<.65f+noise*.65f;
+                }
+                torn|=v>.91f&&noise>.62f;
+                if(!anchored&&torn)continue;
+                triangles.Add(a);triangles.Add(c);triangles.Add(b);triangles.Add(b);triangles.Add(c);triangles.Add(d);
+            }
             else{triangles.Add(a);triangles.Add(b);triangles.Add(c);triangles.Add(b);triangles.Add(d);triangles.Add(c);}
         }
         float cap=awning ? .75f : 1.25f;
