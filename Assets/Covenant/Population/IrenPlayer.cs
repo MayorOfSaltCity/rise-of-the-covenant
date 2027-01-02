@@ -7,6 +7,8 @@ using Covenant.Persistence;
 public sealed class IrenPlayer:MonoBehaviour,ISaveParticipant {
  PopulationMember member; PopulationAnimationLibrary library; CharacterMotion motion; CharacterActions actions; Combatant combat; PlayerMotionInput input; CharacterController motor; WorldSaveService save;
  OrbitCamera orbit;
+ void OnEnable(){var actor=GetComponent<Covenant.Runtime.TerrainFootprintActor>();if(actor==null)actor=gameObject.AddComponent<Covenant.Runtime.TerrainFootprintActor>();actor.IsPlayer=true;}
+ void OnDisable(){var actor=GetComponent<Covenant.Runtime.TerrainFootprintActor>();if(actor!=null)actor.IsPlayer=false;}
  string healthLabel,staminaLabel,needsLabel;
  int hudHealth=-1,hudStamina=-1,hudHunger=-1,hudThirst=-1;
  void RefreshHudLabels(){var condition=actions.Condition;int h=Mathf.RoundToInt(condition.Health),s=Mathf.RoundToInt(condition.Stamina),hu=Mathf.RoundToInt(condition.Hunger),t=Mathf.RoundToInt(condition.Thirst);

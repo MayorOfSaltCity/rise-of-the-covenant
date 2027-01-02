@@ -29,6 +29,15 @@ namespace Covenant.WorldBuilding
                 foreach (var terrain in root.GetComponentsInChildren<Terrain>(true))
                     if (terrain.terrainData) tiles.Add(terrain);
             if (tiles.Count == 0) throw new InvalidOperationException("No terrain tiles found.");
+            GenerateForTiles(tiles);
+            AssetDatabase.SaveAssets();
+            Debug.Log("Generated terrain depression masks. Bind terrain weather materials next.");
+        }
+
+        internal static Dictionary<TerrainData, Texture2D> GenerateForTiles(List<Terrain> tiles)
+        {
+            if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/World/Generated", "TerrainDepressions");
+            var masks = new Dictionary<TerrainData, Texture2D>();
             var done = new HashSet<TerrainData>();
             foreach (var terrain in tiles)
             {
@@ -67,9 +76,9 @@ namespace Covenant.WorldBuilding
                 mask.SetPixels32(pixels);
                 mask.Apply(true,false);
                 EditorUtility.SetDirty(mask);
+                masks.Add(data, mask);
             }
-            AssetDatabase.SaveAssets();
-            Debug.Log("Generated "+done.Count+" terrain depression masks. Material binding is a separate step.");
+            return masks;
         }
 
         static float Height(Terrain terrain,List<Terrain> tiles,float[,] heights,int x,int z,float dx,float dz)

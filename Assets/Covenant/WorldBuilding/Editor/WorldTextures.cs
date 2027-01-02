@@ -20,8 +20,15 @@ namespace Covenant.WorldBuilding
 
         static bool IsHD(Texture texture) => texture != null &&
             AssetDatabase.GetAssetPath(texture).StartsWith("Assets/World/Textures/HD/", StringComparison.Ordinal);
-        static bool HasHD(Material material) => material != null && IsHD(material.mainTexture);
-        static bool HasHD(TerrainLayer layer) => layer != null && IsHD(layer.diffuseTexture);
+        static bool HasHD(Material material)
+        {
+            if (material == null) return false;
+            foreach (var property in material.GetTexturePropertyNames())
+                if (IsHD(material.GetTexture(property))) return true;
+            return false;
+        }
+        static bool HasHD(TerrainLayer layer) => layer != null &&
+            (IsHD(layer.diffuseTexture) || IsHD(layer.normalMapTexture) || IsHD(layer.maskMapTexture));
 
         public static Material Mat(string key) => materials[key];
         public static TerrainLayer Layer(string key) => layers[key];
@@ -493,9 +500,9 @@ namespace Covenant.WorldBuilding
         {
             var existing=AssetDatabase.LoadAssetAtPath<TerrainLayer>(root+"/Layers/paving.terrainlayer");
             if(HasHD(existing)){layers["paving"]=existing;return;}
-            var layer=new TerrainLayer { name="paving", tileSize=Vector2.one*3f };
+            var layer=existing != null ? existing : new TerrainLayer { name="paving", tileSize=Vector2.one*3f };
             BakePavingLayer(layer);
-            AssetDatabase.CreateAsset(layer,root+"/Layers/paving.terrainlayer");
+            if (existing == null) AssetDatabase.CreateAsset(layer,root+"/Layers/paving.terrainlayer");
             layers["paving"]=layer;
         }
 
@@ -788,6 +795,8 @@ namespace Covenant.WorldBuilding
 
         static Material Create(string root, string key)
         {
+            var existing = AssetDatabase.LoadAssetAtPath<Material>(root + "/Materials/" + key + ".mat");
+            if (existing != null) { materials[key] = existing; return existing; }
             var material = new Material(Shader.Find("Standard")) { name = key, enableInstancing = true };
             AssetDatabase.CreateAsset(material, root + "/Materials/" + key + ".mat");
             materials[key] = material;
@@ -1093,17 +1102,16 @@ namespace Covenant.WorldBuilding
             var existing=AssetDatabase.LoadAssetAtPath<TerrainLayer>(root+"/Layers/"+key+".terrainlayer");
             if(HasHD(existing)){layers[key]=existing;return;}
             var (albedo, normal, _) = BakePhysical("ground_" + key, pattern, 1.5f, .9f, false);
-            var layer = new TerrainLayer
-            {
-                name = key,
-                diffuseTexture = albedo,
-                normalMapTexture = normal,
-                tileSize = Vector2.one * metres,
-                smoothness = 0,
-                metallic = 0,
-                smoothnessSource = TerrainLayerSmoothnessSource.Constant
-            };
-            AssetDatabase.CreateAsset(layer, root + "/Layers/" + key + ".terrainlayer");
+            var layer = existing != null ? existing : new TerrainLayer();
+            layer.name = key;
+            layer.diffuseTexture = albedo;
+            layer.normalMapTexture = normal;
+            layer.tileSize = Vector2.one * metres;
+            layer.smoothness = 0;
+            layer.metallic = 0;
+            layer.smoothnessSource = TerrainLayerSmoothnessSource.Constant;
+            if (existing == null) AssetDatabase.CreateAsset(layer, root + "/Layers/" + key + ".terrainlayer");
+            EditorUtility.SetDirty(layer);
             layers[key] = layer;
         }
     }

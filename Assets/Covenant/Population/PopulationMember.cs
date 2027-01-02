@@ -54,7 +54,7 @@ public sealed class PopulationMember : MonoBehaviour
     public bool HasGeneratedMesh { get { CacheVisuals();foreach(var skin in skins)if(skin!=null&&skin.sharedMesh!=null&&skin.sharedMesh.vertexCount>0)return true;return false; } }
     public void InitializePresentation()
     {
-        managed=true;Presentation=MeshState.MemoryOnly;visualLod=-1;
+        managed=true;Presentation=MeshState.MemoryOnly;visualLod=-1;SyncFootprints();
     }
     public void PreparePresentation()
     {
@@ -100,6 +100,7 @@ public sealed class PopulationMember : MonoBehaviour
     }
     void ApplyRenderState()
     {
+        SyncFootprints();
         if(!managed)return;
         CacheVisuals();
         bool visible=Presentation==MeshState.Visible;
@@ -129,7 +130,16 @@ public sealed class PopulationMember : MonoBehaviour
     }
     bool hooked;
 
-    void Awake() => Hook();
+    Covenant.Runtime.TerrainFootprintActor footprintActor;
+    void SyncFootprints()
+    {
+        if (footprintActor == null) footprintActor = GetComponent<Covenant.Runtime.TerrainFootprintActor>();
+        if (footprintActor == null) footprintActor = gameObject.AddComponent<Covenant.Runtime.TerrainFootprintActor>();
+        footprintActor.enabled = isActiveAndEnabled && IsPresented;
+    }
+    void OnEnable() => SyncFootprints();
+    void OnDisable() { if (footprintActor != null) footprintActor.enabled = false; }
+    void Awake() { Hook(); SyncFootprints(); }
 
     public void Hook()
     {

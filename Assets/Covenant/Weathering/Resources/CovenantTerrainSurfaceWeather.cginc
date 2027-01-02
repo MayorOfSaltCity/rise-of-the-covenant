@@ -39,8 +39,10 @@ inline void CovenantApplyTerrainWeather(float3 worldPos, float3 geometricNormal,
     half puddle=smoothstep(.15,.65,pool*saturate(basin)*flat*(.65+patch*.7))*(1-snow);
     half footprint=0;
     float2 uv=(p-_CovenantFootprintRegion.xy)*_CovenantFootprintRegion.z;
+    #ifndef COVENANT_DISTANT_TERRAIN
     if(_CovenantFootprintRegion.w>.5 && all(uv>=0) && all(uv<=1))
         footprint=tex2D(_CovenantFootprintMask,uv).r;
+    #endif
     half mud=footprint*wet*flat*(1-snow);
     snow*=1-footprint*.7;
     snowDepth*=1-footprint*.8;
@@ -52,6 +54,7 @@ inline void CovenantApplyTerrainWeather(float3 worldPos, float3 geometricNormal,
     smoothness=lerp(smoothness,.62,max(wet,rain)*(1-snow));
     smoothness=lerp(smoothness,.94,puddle);
     smoothness=lerp(smoothness,lerp(.48,.22,snowDepth),snow);
+    #ifndef COVENANT_DISTANT_TERRAIN
     // Two staggered ripple fields avoid synchronized, repeating rain rings.
     // Fade subpixel ripples to prevent distant shimmer and wasted work.
     float2 ripple=0;
@@ -97,7 +100,8 @@ inline void CovenantApplyTerrainWeather(float3 worldPos, float3 geometricNormal,
     tangentNormal=normalize(lerp(tangentNormal,snowNormal,snow*lerp(.45,.92,snowDepth)));
     // The footprint field is a depression: derive its slope from adjacent texels.
     // Use the known 512-pixel field resolution, independent of global texture metadata.
-    if(_CovenantFootprintRegion.w>.5 && rippleDetail>.001 &&
+    UNITY_BRANCH
+    if(footprint>.001 && _CovenantFootprintRegion.w>.5 && rippleDetail>.001 &&
         max(wet,snowAmount)>.02 && all(uv>1.0/512.0) && all(uv<1-1.0/512.0))
     {
         const float stepUV=1.0/512.0;
@@ -109,5 +113,6 @@ inline void CovenantApplyTerrainWeather(float3 worldPos, float3 geometricNormal,
         // Unity terrain tangent points along +X and bitangent along +Z.
         tangentNormal=normalize(tangentNormal+half3(gradient*strength,0));
     }
+    #endif
 }
 #endif

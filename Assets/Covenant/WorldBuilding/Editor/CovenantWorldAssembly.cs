@@ -51,6 +51,7 @@ public static class CovenantWorldAssembly
     public static void Assemble()
     {
         CovenantPrefabLibraryAudit.RequireIdle();
+        CovenantTerrainWeatherBinding.RequireShaders();
         refitting = false;
         worksFolder=null;
         ResetLayout();
@@ -59,7 +60,7 @@ public static class CovenantWorldAssembly
         var existingScene=EditorSceneManager.OpenScene(ScenePath,OpenSceneMode.Single);
         if(existingScene.GetRootGameObjects().Any(g=>g.name==WorldName))
             throw new InvalidOperationException("GameWorld already contains an authored world. Run Covenant > World > Refit Settlements to Landscape instead.");
-        if (AssetDatabase.IsValidFolder(Root)) AssetDatabase.DeleteAsset(Root);
+        // Retain materials, packed maps, roof choices and asset GUIDs across assembly.
         Directory.CreateDirectory(Root + "/Terrain");
         AssetDatabase.Refresh();
         WorldTextures.Build(Root);
@@ -96,6 +97,7 @@ public static class CovenantWorldAssembly
         Paint(terrains);
         CovenantSettlementDressing.GenerateForests(scene);
         CovenantLandscapeRelief.Apply(terrains.Cast<Terrain>().ToArray(),roads.Select(r=>new CovenantSettlementTerrain.Street(r.a,r.b,r.half,r.paint)));
+        CovenantTerrainWeatherBinding.Refresh(terrains.Cast<Terrain>().ToList());
         Atmosphere(scene);
 
         EditorSceneManager.MarkSceneDirty(scene);
@@ -247,7 +249,15 @@ public static class CovenantWorldAssembly
                     for (int i = 0; i < TileRes; i++)
                         heights[j, i] = height[tx * 256 + i, tz * 256 + j] / MaxHeight;
                 data.SetHeights(0, 0, heights);
-                AssetDatabase.CreateAsset(data, $"{Root}/Terrain/tile_{tx}_{tz}.asset");
+                string path = $"{Root}/Terrain/tile_{tx}_{tz}.asset";
+                var retained = AssetDatabase.LoadAssetAtPath<TerrainData>(path);
+                if (retained != null)
+                {
+                    EditorUtility.CopySerialized(data, retained);
+                    UnityEngine.Object.DestroyImmediate(data); data = retained;
+                    EditorUtility.SetDirty(data);
+                }
+                else AssetDatabase.CreateAsset(data, path);
                 data.terrainLayers = layers;
                 var obj = Terrain.CreateTerrainGameObject(data);
                 obj.name = $"Terrain_{tx}_{tz}";
@@ -257,7 +267,7 @@ public static class CovenantWorldAssembly
                 terrains[tx, tz].allowAutoConnect = false;
                 terrains[tx, tz].heightmapPixelError = 6;
                 terrains[tx, tz].basemapDistance = 900;
-                terrains[tx, tz].materialTemplate = TerrainMaterial();
+                terrains[tx, tz].materialTemplate = CovenantTerrainWeatherBinding.ExistingMaterial(data) ?? TerrainMaterial();
                 // Rendering only: Built-in Standard uses layer normal maps with instancing.
                 terrains[tx, tz].drawInstanced = true;
             }
@@ -269,9 +279,15 @@ public static class CovenantWorldAssembly
     {
         var path = Root + "/Materials/terrain.mat";
         var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-        if (material != null) return material;
-        material = new Material(Shader.Find("Nature/Terrain/Standard"));
-        AssetDatabase.CreateAsset(material, path);
+        var shader = Resources.Load<Shader>("CovenantTerrainSurface");
+        if (shader == null || !shader.isSupported)
+            throw new InvalidOperationException("Covenant terrain surface shader unavailable.");
+        if (material == null)
+        {
+            material = new Material(shader);
+            AssetDatabase.CreateAsset(material, path);
+        }
+        else { material.shader = shader; EditorUtility.SetDirty(material); }
         return material;
     }
 
@@ -1270,12 +1286,14 @@ public static class CovenantWorldAssembly
     public static void RefitSettlements()
     {
         CovenantPrefabLibraryAudit.RequireIdle();
+        CovenantTerrainWeatherBinding.RequireShaders();
         if(!Application.isBatchMode&&!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
         var scene=EditorSceneManager.OpenScene(ScenePath,OpenSceneMode.Single);
         world=scene.GetRootGameObjects().Single(g=>g.name==WorldName).transform;
         refitting=true;ResetLayout();LoadHeights();worksFolder=null;
         var terrains=new Terrain[TilesX,TilesZ];var oldHeight=new float[GridW,GridH];
         var regionalTiles=world.Find("Terrain").GetComponentsInChildren<Terrain>(true);
+        CovenantTerrainHeightBinding.Validate(regionalTiles.ToList());
         if(regionalTiles.Length!=TilesX*TilesZ)
             throw new InvalidOperationException($"Regional grid expects {TilesX} x {TilesZ} terrain objects ({TilesX*TilesZ}), found {regionalTiles.Length}. Check scene tile layout before refitting.");
         foreach(var terrain in regionalTiles)
@@ -1443,6 +1461,7 @@ public static class CovenantWorldAssembly
             if(AssetDatabase.LoadAssetAtPath<TerrainLayer>(Root+"/Layers/"+CovenantLandscapeRelief.ForestLayer+".terrainlayer")!=null)
                 CovenantLandscapeRelief.Apply(terrains.Cast<Terrain>().ToArray(),roads.Select(r=>new CovenantSettlementTerrain.Street(r.a,r.b,r.half,r.paint)));
             EditorSceneManager.MarkSceneDirty(scene);
+            CovenantTerrainWeatherBinding.Refresh(terrains.Cast<Terrain>().ToList());
             if(!EditorSceneManager.SaveScene(scene))throw new InvalidOperationException("Unable to save refit scene");
             SaveRegionalNetwork(regionalRoads,regionalFootways);
             AssetDatabase.SaveAssets();

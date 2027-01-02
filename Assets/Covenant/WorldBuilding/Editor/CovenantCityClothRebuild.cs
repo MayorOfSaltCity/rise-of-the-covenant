@@ -24,6 +24,50 @@ public static class CovenantCityClothRebuild
     [MenuItem("Covenant/World/Rebuild City Cloth")]
     public static void Rebuild()=>RebuildSelected(null);
 
+    [MenuItem("Covenant/World/Apply City Fabric Maps")]
+    public static void ApplyFabricMaps()
+    {
+        if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Exit Play mode first.");
+        CovenantPrefabLibraryAudit.RequireIdle();
+        var shader=Shader.Find("Covenant/City Fabric");
+        const string prefix="Assets/World/Textures/HD/hessian_230/hessian_230";
+        var albedo=AssetDatabase.LoadAssetAtPath<Texture2D>(prefix+"_diff_4k.jpg");
+        var normal=AssetDatabase.LoadAssetAtPath<Texture2D>(prefix+"_nor_gl_4k.exr");
+        var roughness=AssetDatabase.LoadAssetAtPath<Texture2D>(prefix+"_rough_4k.exr");
+        if(!shader||!shader.isSupported||ShaderUtil.ShaderHasError(shader)||!albedo||!normal||!roughness)
+            throw new InvalidOperationException("City fabric shader and indexed hessian maps are required.");
+        if(!AssetDatabase.IsValidFolder(Output))throw new InvalidOperationException("No generated city fabric materials found.");
+        int count=0;
+        foreach(var guid in AssetDatabase.FindAssets("t:Material",new[]{Output}))
+        {
+            var material=AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid));
+            if(!material||!material.name.StartsWith("cloth_",StringComparison.Ordinal))continue;
+            Undo.RecordObject(material,"Apply city fabric maps");
+            material.shader=shader;BindFabricMaps(material,albedo,normal,roughness);
+            EditorUtility.SetDirty(material);count++;
+        }
+        AssetDatabase.SaveAssets();
+        Debug.Log("Updated "+count+" city awning materials. Heraldry, meshes and cloth constraints preserved.");
+    }
+
+    static void BindFabricMaps(Material material,Texture2D albedo,Texture2D normal,Texture2D roughness)
+    {
+        material.SetTexture("_MainTex",albedo);material.SetFloat("_Metallic",0);material.SetFloat("_Glossiness",.12f);
+        if(normal)
+        {
+            material.SetTexture("_BumpMap",normal);material.SetFloat("_BumpScale",1);
+            material.SetTextureScale("_BumpMap",material.GetTextureScale("_MainTex"));
+            material.SetTextureOffset("_BumpMap",material.GetTextureOffset("_MainTex"));
+            material.EnableKeyword("_NORMALMAP");
+        }
+        if(roughness)
+        {
+            material.SetTexture("_RoughnessMap",roughness);material.SetFloat("_UseRoughnessMap",1);
+            material.SetTextureScale("_RoughnessMap",material.GetTextureScale("_MainTex"));
+            material.SetTextureOffset("_RoughnessMap",material.GetTextureOffset("_MainTex"));
+        }
+    }
+
     internal static void RebuildSelected(ISet<string> keys)
     {
         if(keys!=null&&keys.Count==0)return;
@@ -433,11 +477,7 @@ public static class CovenantCityClothRebuild
             var roughness=AssetDatabase.LoadAssetAtPath<Texture2D>(prefix+"_rough_4k.exr");
             if(albedo!=null)
             {
-                fresh.SetTexture("_MainTex",albedo);
-                fresh.SetFloat("_Metallic",0);
-                fresh.SetFloat("_Glossiness",.12f);
-                if(normal!=null&&fresh.HasProperty("_BumpMap"))fresh.SetTexture("_BumpMap",normal);
-                if(roughness!=null&&fresh.HasProperty("_RoughnessMap"))fresh.SetTexture("_RoughnessMap",roughness);
+                BindFabricMaps(fresh,albedo,normal,roughness);
             }
             else Debug.LogWarning("HD hessian missing; preserving authored cloth texture.");
         }

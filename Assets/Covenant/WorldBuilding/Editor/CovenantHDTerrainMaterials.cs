@@ -139,6 +139,8 @@ public static class CovenantHDTerrainMaterials
                 if (layer && Sets.ContainsKey(layer.name)) layers.Add(layer);
         }
         if (layers.Count == 0) throw new InvalidOperationException("No matching terrain layers found.");
+        Covenant.WorldBuilding.CovenantTerrainWeatherBinding.RequireShaders();
+        Covenant.WorldBuilding.CovenantTerrainHeightBinding.Validate(terrains);
         var maps = new Dictionary<string, (Texture2D diffuse, Texture2D normal)>();
         foreach (var pair in Sets)
         {
@@ -166,6 +168,7 @@ public static class CovenantHDTerrainMaterials
             layer.normalScale = 1f;
             layer.metallic = 0f;
             layer.smoothness = 1f;
+            layer.smoothnessSource = TerrainLayerSmoothnessSource.DiffuseAlphaChannel;
             layer.maskMapTexture = masks[layer.name];
             layer.maskMapRemapMin = Vector4.zero;
             layer.maskMapRemapMax = Vector4.one;
@@ -177,6 +180,9 @@ public static class CovenantHDTerrainMaterials
             terrain.Flush();
         }
         AssetDatabase.SaveAssets();
-        Debug.Log("HD terrain textures applied to " + layers.Count + " layers. Sand and ash unchanged. Smoothness and height masks generated; custom shader height sampling pending.");
+        Covenant.WorldBuilding.CovenantTerrainWeatherBinding.Refresh(terrains);
+        AssetDatabase.SaveAssets();
+        UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+        Debug.Log("HD terrain textures, height bindings and weather materials applied to " + layers.Count + " layers. Sand and ash unchanged.");
     }
 }

@@ -271,7 +271,9 @@ namespace Covenant.Weathering
                 var material = terrain.materialTemplate;
                 if (!material || !material.shader || material.shader.name != "Covenant/Terrain Surface" ||
                     !material.shader.isSupported || !material.HasProperty("_CovenantDepressionMask") ||
-                    !material.GetTexture("_CovenantDepressionMask"))
+                    !material.GetTexture("_CovenantDepressionMask") ||
+                    !material.HasProperty("_CovenantHeightMaps") || !material.GetTexture("_CovenantHeightMaps") ||
+                    !material.HasProperty("_CovenantHeightEnabled") || material.GetFloat("_CovenantHeightEnabled") < .5f)
                 {
                     Debug.LogWarning("Terrain weather material missing on " + terrain.name +
                         ". Generate depression masks and bind terrain weather materials in the editor.", terrain);
