@@ -38,7 +38,7 @@ Shader "Covenant/Terrain Surface"
   Tags { "Queue"="Geometry-100" "RenderType"="Opaque" "TerrainCompatible"="True" }
   LOD 200
   CGPROGRAM
-  #pragma surface surf Standard vertex:SplatmapVert finalcolor:SplatmapFinalColor finalgbuffer:SplatmapFinalGBuffer addshadow fullforwardshadows
+  #pragma surface surf Standard vertex:CovenantTerrainVert finalcolor:CovenantFinalColor finalgbuffer:CovenantFinalGBuffer addshadow fullforwardshadows
   #pragma target 3.0
   #pragma multi_compile_fog
   #pragma multi_compile_local __ _NORMALMAP
@@ -46,8 +46,41 @@ Shader "Covenant/Terrain Surface"
   #pragma instancing_options assumeuniformscaling nomatrices nolightprobe nolightmap forwardadd
   #define TERRAIN_STANDARD_SHADER
   #define TERRAIN_SURFACE_OUTPUT SurfaceOutputStandard
-  #define TERRAIN_INSTANCED_PERPIXEL_NORMAL
+  // Extend Unity terrain input with position and geometric normal.
+  #define Input CovenantUnityTerrainInput
   #include "TerrainSplatmapCommon.cginc"
+  #undef Input
+  struct Input
+  {
+   float4 tc;
+   UNITY_FOG_COORDS(0)
+   float3 covenantPosition;
+   float3 covenantNormal;
+  };
+  void CovenantTerrainVert(inout appdata_full v, out Input data)
+  {
+   CovenantUnityTerrainInput original;
+   SplatmapVert(v, original);
+   UNITY_INITIALIZE_OUTPUT(Input, data);
+   data.tc = original.tc;
+   UNITY_TRANSFER_FOG(data, UnityObjectToClipPos(v.vertex));
+   data.covenantPosition = mul(unity_ObjectToWorld, v.vertex).xyz;
+   data.covenantNormal = UnityObjectToWorldNormal(v.normal);
+  }
+  CovenantUnityTerrainInput CovenantOriginalInput(Input IN)
+  {
+   CovenantUnityTerrainInput original;
+   UNITY_INITIALIZE_OUTPUT(CovenantUnityTerrainInput, original);
+   original.tc = IN.tc;
+   #if defined(FOG_LINEAR) || defined(FOG_EXP) || defined(FOG_EXP2)
+    original.fogCoord = IN.fogCoord;
+   #endif
+   return original;
+  }
+  void CovenantFinalColor(Input IN, SurfaceOutputStandard o, inout fixed4 color)
+  { SplatmapFinalColor(CovenantOriginalInput(IN), o, color); }
+  void CovenantFinalGBuffer(Input IN, SurfaceOutputStandard o, inout half4 g0, inout half4 g1, inout half4 g2, inout half4 emission)
+  { SplatmapFinalGBuffer(CovenantOriginalInput(IN), o, g0, g1, g2, emission); }
   #include "CovenantTerrainSurfaceWeather.cginc"
   sampler2D _CovenantDepressionMask;
   sampler2D _Mask0, _Mask1, _Mask2, _Mask3;
@@ -60,7 +93,8 @@ Shader "Covenant/Terrain Surface"
    half weight;
    fixed4 mixed;
    half4 smoothness=half4(_Smoothness0,_Smoothness1,_Smoothness2,_Smoothness3);
-   SplatmapMix(IN,smoothness,control,weight,mixed,o.Normal);
+   o.Normal = half3(0,0,1);
+   SplatmapMix(CovenantOriginalInput(IN),smoothness,control,weight,mixed,o.Normal);
    // Blue channel stores imported micro-height, not terrain elevation.
    // Preserve painted weights and use only the active layer samples.
    half height = 0;
@@ -72,6 +106,16 @@ Shader "Covenant/Terrain Surface"
    o.Alpha=weight;
    o.Smoothness=mixed.a;
    o.Metallic=dot(control,half4(_Metallic0,_Metallic1,_Metallic2,_Metallic3));
+   // Climate globals are shared with the existing weather simulation.
+   half basin = tex2D(_CovenantDepressionMask, IN.tc.xy).r;
+   half3 weatherColor = o.Albedo;
+   half3 weatherNormal = o.Normal;
+   half weatherSmoothness = o.Smoothness;
+   CovenantApplyTerrainWeather(IN.covenantPosition, normalize(IN.covenantNormal), basin,
+       weatherColor, weatherNormal, weatherSmoothness);
+   o.Albedo = weatherColor;
+   o.Normal = weatherNormal;
+   o.Smoothness = weatherSmoothness;
   }
   ENDCG
  }
