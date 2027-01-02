@@ -29,7 +29,13 @@ inline void CovenantApplyTerrainWeather(float3 worldPos, float3 geometricNormal,
     float2 p=worldPos.xz;
     half flat=smoothstep(.65,.97,saturate(geometricNormal.y));
     half patch=CovenantWeatherNoise(p*.72);
-    half snow=smoothstep(.025,.19,snowAmount-(1-patch)*.66)*flat;
+    // Accumulated climate snow drives coverage in both directions:
+    // sheltered depressions retain snow longer as the climate amount falls.
+    half retention=saturate(flat*.75+basin*.25);
+    half threshold=lerp(.72,.06,retention)*lerp(.65,1.15,patch);
+    half snow=smoothstep(threshold,threshold+.18,snowAmount);
+    snow*=smoothstep(.35,.78,saturate(geometricNormal.y));
+    half snowDepth=saturate((snowAmount-threshold)*1.6)*snow;
     half puddle=smoothstep(.15,.65,pool*saturate(basin)*flat*(.65+patch*.7))*(1-snow);
     half footprint=0;
     float2 uv=(p-_CovenantFootprintRegion.xy)*_CovenantFootprintRegion.z;
@@ -37,13 +43,15 @@ inline void CovenantApplyTerrainWeather(float3 worldPos, float3 geometricNormal,
         footprint=tex2D(_CovenantFootprintMask,uv).r;
     half mud=footprint*wet*flat*(1-snow);
     snow*=1-footprint*.7;
+    snowDepth*=1-footprint*.8;
     albedo*=lerp(1,.58,max(wet,rain)*(1-snow));
     albedo*=1-mud*.28;
     albedo=lerp(albedo,albedo*.55,puddle);
-    albedo=lerp(albedo,lerp(half3(.73,.80,.87),half3(.94,.96,.98),patch),snow);
+    half3 snowColor=lerp(half3(.73,.80,.87),half3(.94,.96,.98),saturate(snowDepth*.7+patch*.3));
+    albedo=lerp(albedo,snowColor,snow);
     smoothness=lerp(smoothness,.62,max(wet,rain)*(1-snow));
     smoothness=lerp(smoothness,.94,puddle);
-    smoothness=lerp(smoothness,.25,snow);
+    smoothness=lerp(smoothness,lerp(.48,.22,snowDepth),snow);
     // Two staggered ripple fields avoid synchronized, repeating rain rings.
     // Fade subpixel ripples to prevent distant shimmer and wasted work.
     float2 ripple=0;
@@ -71,6 +79,21 @@ inline void CovenantApplyTerrainWeather(float3 worldPos, float3 geometricNormal,
     half3 waterNormal=normalize(half3(ripple.x,ripple.y,1));
     tangentNormal=normalize(lerp(tangentNormal,waterNormal,puddle));
     // Snow accumulation softens the original relief rather than displacing terrain.
-    tangentNormal=normalize(lerp(tangentNormal,half3(0,0,1),snow*.8));
+    half3 snowNormal=half3(0,0,1);
+    if(snow>.001 && pixelWidth<.085)
+    {
+        // Fine granular relief, attenuated as the surface becomes subpixel.
+        float grain=CovenantWeatherNoise(p*24);
+        float2 gradient=float2(ddx(grain),ddy(grain));
+        float2 dx=ddx(p),dy=ddy(p);
+        float determinant=dx.x*dy.y-dx.y*dy.x;
+        if(abs(determinant)>1e-9)
+        {
+            float2 slope=float2(dy.y*gradient.x-dx.y*gradient.y,
+                dx.x*gradient.y-dy.x*gradient.x)/determinant;
+            snowNormal=normalize(half3(clamp(-slope*.006,-.18,.18)*rippleDetail,1));
+        }
+    }
+    tangentNormal=normalize(lerp(tangentNormal,snowNormal,snow*lerp(.45,.92,snowDepth)));
 }
 #endif
