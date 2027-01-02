@@ -1334,6 +1334,7 @@ public static class CovenantWorldAssembly
             Each(p,25,(x,z,d)=>retain[x,z]=Mathf.Max(retain[x,z],1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(17,25,d))));
         }
         for(int z=0;z<GridH;z++)for(int x=0;x<GridW;x++)height[x,z]=oldHeight[x,z]; // Preserve existing regional geography during settlement correction.
+        CovenantInlandElevation.ApplyRequested(height);
 
         var towns=world.Cast<Transform>().Where(r=>r.name.StartsWith("C0",StringComparison.Ordinal)).SelectMany(r=>r.Cast<Transform>()).ToArray();
         if(towns.Length<20)throw new InvalidOperationException("Existing settlement hierarchy missing");
