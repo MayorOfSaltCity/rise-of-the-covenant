@@ -358,6 +358,23 @@ public static class CovenantCityClothRebuild
         string path=Output+"/"+source.name+"_Fabric.mat";
         var material=AssetDatabase.LoadAssetAtPath<Material>(path);
         var fresh=new Material(source){shader=shader,name=source.name+"_Fabric"};
+        // Keep banner heraldry intact; only replace plain awning cloth with woven hessian.
+        if(source.name.StartsWith("cloth_",StringComparison.Ordinal))
+        {
+            const string prefix="Assets/World/Textures/HD/hessian_230/hessian_230";
+            var albedo=AssetDatabase.LoadAssetAtPath<Texture2D>(prefix+"_diff_4k.jpg");
+            var normal=AssetDatabase.LoadAssetAtPath<Texture2D>(prefix+"_nor_gl_4k.exr");
+            var roughness=AssetDatabase.LoadAssetAtPath<Texture2D>(prefix+"_rough_4k.exr");
+            if(albedo!=null)
+            {
+                fresh.SetTexture("_MainTex",albedo);
+                fresh.SetFloat("_Metallic",0);
+                fresh.SetFloat("_Glossiness",.12f);
+                if(normal!=null&&fresh.HasProperty("_BumpMap"))fresh.SetTexture("_BumpMap",normal);
+                if(roughness!=null&&fresh.HasProperty("_RoughnessMap"))fresh.SetTexture("_RoughnessMap",roughness);
+            }
+            else Debug.LogWarning("HD hessian missing; preserving authored cloth texture.");
+        }
         if(material==null){AssetDatabase.CreateAsset(fresh,path);material=fresh;}
         else{EditorUtility.CopySerialized(fresh,material);UnityEngine.Object.DestroyImmediate(fresh);EditorUtility.SetDirty(material);}
         return material;
