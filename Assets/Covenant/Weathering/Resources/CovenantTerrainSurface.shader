@@ -119,7 +119,7 @@ Shader "Covenant/Terrain Surface"
   }
   ENDCG
  }
- Dependency "AddPassShader" = "Hidden/TerrainEngine/Splatmap/Standard-AddPass"
+ Dependency "AddPassShader" = "Hidden/Covenant/Terrain Surface AddPass"
  Dependency "BaseMapShader" = "Hidden/TerrainEngine/Splatmap/Standard-Base"
  Dependency "BaseMapGenShader" = "Hidden/TerrainEngine/Splatmap/Standard-BaseGen"
  FallBack "Nature/Terrain/Standard"
