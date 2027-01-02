@@ -682,7 +682,7 @@ public static class CovenantSettlementDressing
         return null;
     }
 
-    static Material ConvertMaterial(Material source)
+    internal static Material ConvertMaterial(Material source)
     {
         Require(source != null, "Source prop material is missing.");
         if (converted.TryGetValue(source, out var existing)) return existing;
